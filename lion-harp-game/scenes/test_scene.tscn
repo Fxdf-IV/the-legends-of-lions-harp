@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cnmiujw1dreb4" path="res://scripts/test_scene.gd" id="1_scene_script"]
 [ext_resource type="PackedScene" uid="uid://cpqifjrtsipbd" path="res://scenes/heroes/Azlan/hero_azlan.tscn" id="2_hero_azlan"]
-[ext_resource type="Texture2D" uid="uid://d22h211gfss36" path="res://assets/textures/PNG/floor_ground_sand.png" id="2_qjeyg"]
+[ext_resource type="Texture2D" uid="uid://bl4i4qrt6o1y1" path="res://assets/textures/PNG/floor_ground_dirt.png" id="2_qjeyg"]
 [ext_resource type="PackedScene" uid="uid://c7kbm7fvoiby0" path="res://scenes/enemies/enemy_zombie.tscn" id="3_enemy_zombie"]
 [ext_resource type="Shader" uid="uid://bcifh4c4uqba6" path="res://assets/shaders/damage_vignette.gdshader" id="4_vignette_shader"]
 
@@ -15,10 +15,6 @@ script = ExtResource("1_scene_script")
 
 [node name="Floor" type="Sprite2D" parent="." unique_id=1813096751]
 z_index = -10
-texture_filter = 1
-texture_repeat = 2
-position = Vector2(637.00006, 359.50003)
-scale = Vector2(0.16850002, 0.10062501)
 texture = ExtResource("2_qjeyg")
 region_enabled = true
 region_rect = Rect2(-4000, -4000, 8000, 8000)
