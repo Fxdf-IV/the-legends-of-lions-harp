@@ -86,8 +86,10 @@ func _start_dash() -> void:
 	_set_invulnerable(true)
 	modulate = DASH_MODULATE
 
-	# Durante o dash o herói atravessa inimigos (layer 2 removida da mask)
-	set_collision_mask_value(2, false)
+	# Layer "fantasma": hero vai para layer 8 (fora do mask=3 dos inimigos)
+	# Inimigos não detectam hero na layer 8 → não se movem nem bloqueiam o dash
+	collision_layer = 8
+	collision_mask  = 1  # hero só vê layer 1 (paredes futuras)
 
 	var dex_bonus: float = RunData.get_attribute("DEX") * 0.02
 	var dash_dir: Vector2 = _get_input_direction()
@@ -99,8 +101,9 @@ func _start_dash() -> void:
 	await get_tree().create_timer(DASH_IFRAME_DURATION).timeout
 	_set_invulnerable(false)
 	modulate = NORMAL_MODULATE
-	# Restaura colisão com inimigos após o dash
-	set_collision_mask_value(2, true)
+	# Restaura layers de jogo normal
+	collision_layer = 1
+	collision_mask  = 3
 	state = HeroState.IDLE
 
 	await get_tree().create_timer(DASH_COOLDOWN - DASH_IFRAME_DURATION).timeout
