@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://djbjpmdb0alag"]
+
+[ext_resource type="Script" uid="uid://cnmiujw1dreb4" path="res://scripts/test_scene.gd" id="1_scene_script"]
+[ext_resource type="PackedScene" uid="uid://cpqifjrtsipbd" path="res://scenes/heroes/Azlan/hero_azlan.tscn" id="2_hero_azlan"]
+[ext_resource type="Texture2D" uid="uid://d22h211gfss36" path="res://assets/textures/PNG/floor_ground_sand.png" id="2_qjeyg"]
+[ext_resource type="PackedScene" uid="uid://c7kbm7fvoiby0" path="res://scenes/enemies/enemy_zombie.tscn" id="3_enemy_zombie"]
+[ext_resource type="Shader" uid="uid://bcifh4c4uqba6" path="res://assets/shaders/damage_vignette.gdshader" id="4_vignette_shader"]
+
+[sub_resource type="ShaderMaterial" id="1_vignette_mat"]
+shader = ExtResource("4_vignette_shader")
+shader_parameter/intensity = 0.0
+
+[node name="TestScene" type="Node2D" unique_id=571542255]
+script = ExtResource("1_scene_script")
+
+[node name="Floor" type="Sprite2D" parent="." unique_id=1813096751]
+z_index = -10
+texture_filter = 1
+texture_repeat = 2
+position = Vector2(637.00006, 359.50003)
+scale = Vector2(0.16850002, 0.10062501)
+texture = ExtResource("2_qjeyg")
+region_enabled = true
+region_rect = Rect2(-4000, -4000, 8000, 8000)
+
+[node name="hero_azlan" parent="." unique_id=1841916702 instance=ExtResource("2_hero_azlan")]
+position = Vector2(641, 351)
+
+[node name="Camera2D" type="Camera2D" parent="hero_azlan" unique_id=1475694078]
+position_smoothing_enabled = true
+
+[node name="EnemyZombie_1" parent="." unique_id=1686026391 instance=ExtResource("3_enemy_zombie")]
+position = Vector2(300, 200)
+
+[node name="EnemyZombie_2" parent="." unique_id=410501555 instance=ExtResource("3_enemy_zombie")]
+position = Vector2(950, 500)
+
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=1782717692]
+layer = 10
+
+[node name="DamageVignette" type="ColorRect" parent="UILayer" unique_id=1072546476]
+material = SubResource("1_vignette_mat")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2

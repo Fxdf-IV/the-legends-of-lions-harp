@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://cpqifjrtsipbd"]
+
+[ext_resource type="Script" uid="uid://cvxow5dubj0vg" path="res://scripts/heroes/hero_azlan.gd" id="1_azlan_script"]
+[ext_resource type="Texture2D" uid="uid://bkuu8alph3e36" path="res://assets/sprites/heroes/Azlan/Azlan-Default(F).webp" id="2_sprite_default"]
+[ext_resource type="Texture2D" uid="uid://dhhpbdhr16v8k" path="res://assets/sprites/heroes/Azlan/Azlan-Raged(F).webp" id="3_sprite_ultimate"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_8k2vn"]
+radius = 22.0
+height = 70.0
+
+[sub_resource type="CapsuleShape2D" id="2_hurtbox_shape"]
+radius = 22.0
+height = 70.0
+
+[node name="hero_azlan" type="CharacterBody2D" unique_id=1844269169]
+collision_layer = 1
+collision_mask = 1
+script = ExtResource("1_azlan_script")
+sprite_default = ExtResource("2_sprite_default")
+sprite_ultimate = ExtResource("3_sprite_ultimate")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=723418816]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("2_sprite_default")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1884054321]
+shape = SubResource("CapsuleShape2D_8k2vn")
+
+[node name="Hurtbox" type="Area2D" parent="." unique_id=855659679]
+collision_layer = 4
+collision_mask = 0
+monitorable = true
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=1011624859]
+shape = SubResource("2_hurtbox_shape")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=184510237]
