@@ -58,25 +58,23 @@ func _ready() -> void:
 	_hurtbox.add_to_group("hurtbox")
 
 func _unhandled_input(_event: InputEvent) -> void:
-	# Reservado para inputs especiais que não sejam movimento nem ultimate
 	pass
+
+func _input(event: InputEvent) -> void:
+	# Detecta o Shift DIRETAMENTE pelo código físico da tecla, sem depender do Input Map.
+	# Isso é mais confiável que is_action_just_pressed() para teclas modificadoras como Shift.
+	if event is InputEventKey and event.physical_keycode == KEY_SHIFT and event.pressed and not event.echo:
+		_is_ultimate_active = not _is_ultimate_active
+		print("[Ultimate] detectado via _input | ativo=", _is_ultimate_active)
+		if _is_ultimate_active:
+			_sprite.texture = sprite_ultimate
+			print("[Ultimate] sprite trocado para: ", sprite_ultimate)
+		else:
+			_sprite.texture = sprite_default
+			print("[Ultimate] sprite restaurado para: ", sprite_default)
 
 func _physics_process(delta: float) -> void:
 	# Função que roda 60 vezes por segundo, lidando com a física e movimento.
-	
-	# ======= BOTÃO DA ULTIMATE (Shift Esquerdo) =======
-	# Verificado aqui, no _physics_process, para evitar problemas com o Shift
-	# sendo interceptado como tecla modificadora antes de chegar ao _unhandled_input.
-	# Input.is_action_just_pressed() detecta exatamente o frame em que a tecla é apertada.
-	if Input.is_action_just_pressed("ultimate"):
-		# Troca direta: sem EventBus, sem sinais — direto no sprite para garantir o teste
-		_is_ultimate_active = not _is_ultimate_active
-		# DEBUG: imprime no painel Output do Godot para confirmar que o Shift foi detectado
-		print("[Ultimate] ativo=", _is_ultimate_active, " | sprite_default=", sprite_default, " | sprite_ultimate=", sprite_ultimate)
-		if _is_ultimate_active:
-			_sprite.texture = sprite_ultimate  # Sprite Raged
-		else:
-			_sprite.texture = sprite_default   # Sprite Normal
 	
 	# Dependendo do estado atual, o herói faz coisas diferentes:
 	match state:
