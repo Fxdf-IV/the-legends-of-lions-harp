@@ -86,6 +86,9 @@ func _start_dash() -> void:
 	_set_invulnerable(true)
 	modulate = DASH_MODULATE
 
+	# Durante o dash o herói atravessa inimigos (layer 2 removida da mask)
+	set_collision_mask_value(2, false)
+
 	var dex_bonus: float = RunData.get_attribute("DEX") * 0.02
 	var dash_dir: Vector2 = _get_input_direction()
 	if dash_dir == Vector2.ZERO:
@@ -96,6 +99,8 @@ func _start_dash() -> void:
 	await get_tree().create_timer(DASH_IFRAME_DURATION).timeout
 	_set_invulnerable(false)
 	modulate = NORMAL_MODULATE
+	# Restaura colisão com inimigos após o dash
+	set_collision_mask_value(2, true)
 	state = HeroState.IDLE
 
 	await get_tree().create_timer(DASH_COOLDOWN - DASH_IFRAME_DURATION).timeout

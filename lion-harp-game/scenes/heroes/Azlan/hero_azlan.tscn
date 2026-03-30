@@ -14,7 +14,7 @@ height = 70.0
 
 [node name="hero_azlan" type="CharacterBody2D" unique_id=1844269169]
 collision_layer = 1
-collision_mask = 1
+collision_mask = 3
 script = ExtResource("1_azlan_script")
 sprite_default = ExtResource("2_sprite_default")
 sprite_ultimate = ExtResource("3_sprite_ultimate")
