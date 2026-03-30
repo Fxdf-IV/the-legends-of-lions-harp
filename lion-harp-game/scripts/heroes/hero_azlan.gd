@@ -9,10 +9,10 @@ extends CharacterBody2D
 @export var dash_speed_multiplier: float = 6.0  # 200 * 6 * 0.25s = ~300px
 
 const DASH_IFRAME_DURATION: float = 0.25
-const DASH_COOLDOWN: float = 0.6
+const DASH_COOLDOWN: float = 1
 
 # Efeito visual de i-frames: branco brilhante + leve transparência = "fantasma"
-const DASH_MODULATE: Color   = Color(1.6, 1.6, 1.6, 0.75)
+const DASH_MODULATE: Color   = Color(1.6, 1.6, 1.6, 0.850)
 const NORMAL_MODULATE: Color = Color(1.0, 1.0, 1.0, 1.0)
 
 # ─── Estado ──────────────────────────────────────────────────────────────────
