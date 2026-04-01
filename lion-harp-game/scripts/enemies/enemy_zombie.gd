@@ -6,9 +6,9 @@ extends CharacterBody2D
 
 # ─── Configuração ───────────────────────────────────────────────────────────────────
 @export var move_speed: float = 80.0
-@export var max_hp: float = 30.0   # Vida máxima do zumbi
+@export var max_hp: float = 30.0 # Vida máxima do zumbi
 
-var _hp: float = max_hp            # Vida atual
+var _hp: float = max_hp # Vida atual
 
 # ─── Estado ──────────────────────────────────────────────────────────────────
 # Referência ao alvo cacheada no _ready — NUNCA buscar em _process
@@ -44,7 +44,7 @@ func _on_hitbox_area_entered(area: Area2D) -> void:
 	if area.is_in_group("hurtbox"):
 		var hero = area.get_parent()
 		if hero.has_method("take_damage"):
-			hero.take_damage(1, self)
+			hero.take_damage(1, self )
 
 # ─── Receber Dano (Combo do Herói) ───────────────────────────────────────────────
 func _on_combo_hit(move: ComboMove, _index: int) -> void:
@@ -77,8 +77,16 @@ func _on_combo_hit(move: ComboMove, _index: int) -> void:
 func take_damage(amount: float) -> void:
 	_hp -= amount
 	print("[EnemyZombie] Recebeu %.1f de dano | HP restante: %.1f" % [amount, _hp])
-	EventBus.emit_signal("enemy_damaged", self, amount)
+	# Flash vermelho semi-transparente ao tomar dano
+	_flash_damage()
+	EventBus.emit_signal("enemy_damaged", self , amount)
 	if _hp <= 0.0:
 		print("[EnemyZombie] Morreu!")
-		EventBus.emit_signal("enemy_killed", self)
+		EventBus.emit_signal("enemy_killed", self )
 		queue_free()
+
+func _flash_damage() -> void:
+	# Pico vermelho (0.05s) → volta suave ao normal (0.25s)
+	var tween: Tween = create_tween()
+	tween.tween_property(self , "modulate", Color(1.5, 0.1, 0.1, 0.72), 0.05)
+	tween.tween_property(self , "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.25)

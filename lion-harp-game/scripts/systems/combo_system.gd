@@ -10,8 +10,8 @@ extends Node
 const COMBO_WINDOW: float = 0.8
 
 # ─── Estado interno ───────────────────────────────────────────────────────────
-var _combo_index: int = 0          # Qual movimento do combo será executado a seguir
-var _is_attacking: bool = false    # Bloqueia novos ataques enquanto true
+var _combo_index: int = 0 # Qual movimento do combo será executado a seguir
+var _is_attacking: bool = false # Bloqueia novos ataques enquanto true
 var _combo_reset_timer: float = 0.0 # Conta o tempo desde o último ataque para resetar
 
 # ─── Referências (injetadas via setup()) ─────────────────────────────────────

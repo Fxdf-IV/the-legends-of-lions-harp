@@ -5,7 +5,7 @@ extends Node
 
 # ─── Constantes ──────────────────────────────────────────────────────────────
 const MAX_ATTRIBUTE: int = 20
-const MAX_WEAPON_SLOTS: int = 3
+const MAX_WEAPON_SLOTS: int = 8  # 8 slots para teste completo do arsenal
 
 # ─── Herói ───────────────────────────────────────────────────────────────────
 # Identifica o tipo de herói ativo — usado por can_equip_weapon() para checar proficiência
@@ -22,7 +22,7 @@ var attributes: Dictionary = {
 }
 
 # ─── Arsenal ─────────────────────────────────────────────────────────────────
-var weapon_slots: Array = [null, null, null]  # Array[WeaponData] — tipado quando WeaponData existir
+var weapon_slots: Array = [null, null, null, null, null, null, null, null]  # 8 slots
 var active_slot: int = 0
 
 # ─── Progressão ───────────────────────────────────────────────────────────────
@@ -109,7 +109,7 @@ func consume_next_attack_flag(flag: String):
 # ─── Reset ───────────────────────────────────────────────────────────────────
 func reset() -> void:
 	attributes = {"FOR": 0, "DEX": 0, "CON": 0, "INT": 0, "WIS": 0, "CHA": 0}
-	weapon_slots = [null, null, null]
+	weapon_slots = [null, null, null, null, null, null, null, null]
 	active_slot = 0
 	current_level = 1
 	current_xp = 0

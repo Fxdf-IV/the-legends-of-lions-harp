@@ -73,13 +73,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Ataque — botão esquerdo do mouse ou tecla Z
 	if event.is_action_pressed("attack"):
 		EventBus.emit_signal("attack_requested")
-	# Troca de arma por slots 1/2/3
-	if event.is_action_pressed("weapon_slot_1"):
-		RunData.switch_weapon(0)
-	if event.is_action_pressed("weapon_slot_2"):
-		RunData.switch_weapon(1)
-	if event.is_action_pressed("weapon_slot_3"):
-		RunData.switch_weapon(2)
+	# Troca de arma — teclado numérico 1-8 (ou teclas 1-8 da fileira superior)
+	for i in range(8):
+		if event.is_action_pressed("weapon_slot_%d" % (i + 1)):
+			RunData.switch_weapon(i)
+			break
 
 func _input(event: InputEvent) -> void:
 	# Detecta o Shift DIRETAMENTE pelo código físico da tecla, sem depender do Input Map.

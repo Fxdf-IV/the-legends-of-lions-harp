@@ -14,12 +14,20 @@ const ZOOM_MIN: float = 0.5
 const ZOOM_MAX: float = 3.0
 const ZOOM_SMOOTH: float = 8.0  # velocidade de suavização do zoom
 
+# Respawn: distância mínima e máxima do herói para nascerem os novos inimigos
+const SPAWN_MIN_DIST: float = 250.0
+const SPAWN_MAX_DIST: float = 480.0
+const SPAWN_PER_KILL: int   = 2      # Quantos inimigos nascem a cada morte
+
 var _target_zoom: float = 1.0
+var _enemy_scene: PackedScene   = null  # Cache da cena carregada uma só vez
 
 # ─── Godot ───────────────────────────────────────────────────────────────────
 func _ready() -> void:
 	EventBus.hero_damaged.connect(_on_hero_damaged)
 	EventBus.weapon_switched.connect(_on_weapon_switched_debug)
+	EventBus.enemy_killed.connect(_on_enemy_killed)  # Sistema de respawn
+	_enemy_scene = load("res://scenes/enemies/enemy_zombie.tscn")
 	call_deferred("_inject_targets")
 	call_deferred("_equip_test_weapons")
 	_target_zoom = _camera.zoom.x
@@ -56,10 +64,35 @@ func _unhandled_input(event: InputEvent) -> void:
 			_target_zoom = clampf(_target_zoom - ZOOM_STEP, ZOOM_MIN, ZOOM_MAX)
 			get_viewport().set_input_as_handled()
 
-# ─── Injeção de alvos ────────────────────────────────────────────────────────
+# ─── Injeção de alvos ───────────────────────────────────────────────────────────────────
 func _inject_targets() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		enemy.set_target(_hero)
+
+# ─── Respawn de inimigos ───────────────────────────────────────────────────────────────────
+func _on_enemy_killed(_dead_enemy: Node) -> void:
+	# Sempre que um inimigo morre, nascem SPAWN_PER_KILL novos
+	for i in range(SPAWN_PER_KILL):
+		_spawn_enemy()
+	print("[TestScene] Inimigo eliminado — %d novos nasceram (total: %d)" % [
+		SPAWN_PER_KILL, get_tree().get_nodes_in_group("enemy").size()
+	])
+
+func _spawn_enemy() -> void:
+	if _enemy_scene == null:
+		return
+
+	# Posição aleatória ao redor do herói, dentro de um anel de distância mín/máx
+	# Isso garante que não nascem em cima do jogador
+	var angle: float = randf() * TAU
+	var dist:  float = randf_range(SPAWN_MIN_DIST, SPAWN_MAX_DIST)
+	var offset: Vector2 = Vector2(cos(angle), sin(angle)) * dist
+	var spawn_pos: Vector2 = _hero.global_position + offset
+
+	var enemy = _enemy_scene.instantiate()
+	add_child(enemy)
+	enemy.global_position = spawn_pos
+	enemy.set_target(_hero)
 
 # ─── Flash de dano por borda (vignette) ────────────────────────────────────────
 # Shader controla o gradiente — apenas animamos o parâmetro "intensity".
