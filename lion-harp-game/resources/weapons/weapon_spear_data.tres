@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "thrust"
+weapon_animation = "spear/attack_1"
+duration = 0.6
+damage_frame = 12
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 20
+damage_multiplier = 1.0
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "swing_horizontal"
+weapon_animation = "spear/attack_2"
+duration = 0.25
+damage_frame = 5
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 8
+damage_multiplier = 0.7
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "swing_vertical"
+weapon_animation = "spear/attack_3"
+duration = 0.25
+damage_frame = 5
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 8
+damage_multiplier = 0.7
+
+[sub_resource type="Resource" id="move_3"]
+script = ExtResource("2_combo_move")
+body_animation = "swing_horizontal"
+weapon_animation = "spear/attack_4"
+duration = 0.25
+damage_frame = 5
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 8
+damage_multiplier = 0.7
+
+[sub_resource type="Resource" id="move_4"]
+script = ExtResource("2_combo_move")
+body_animation = "thrust"
+weapon_animation = "spear/attack_5"
+duration = 0.7
+damage_frame = 14
+movement_impulse = Vector2(80, 0)
+can_cancel_after_frame = 22
+damage_multiplier = 1.5
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Lança"
+weapon_type = 2
+hand_offset = Vector2(0, 0)
+proficiency_required = ["azlan"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2"), SubResource("move_3"), SubResource("move_4")]
+base_damage = 10.0
+primary_attr = "DEX"
+secondary_attr = "FOR"

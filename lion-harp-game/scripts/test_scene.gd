@@ -19,8 +19,26 @@ var _target_zoom: float = 1.0
 # ─── Godot ───────────────────────────────────────────────────────────────────
 func _ready() -> void:
 	EventBus.hero_damaged.connect(_on_hero_damaged)
+	EventBus.weapon_switched.connect(_on_weapon_switched_debug)
 	call_deferred("_inject_targets")
+	call_deferred("_equip_test_weapons")
 	_target_zoom = _camera.zoom.x
+
+func _equip_test_weapons() -> void:
+	# Carrega os 3 recursos de arma de teste e equipa nos slots 0/1/2
+	var sword = load("res://resources/weapons/weapon_long_sword_data.tres")
+	var axe   = load("res://resources/weapons/weapon_heavy_axe_data.tres")
+	var spear = load("res://resources/weapons/weapon_spear_data.tres")
+	RunData.equip_weapon(sword, 0)
+	RunData.equip_weapon(axe,   1)
+	RunData.equip_weapon(spear, 2)
+	RunData.switch_weapon(0)  # Começa com a espada equipada
+	print("[TestScene] Arsenal de teste carregado: Espada(0) | Machado(1) | Lança(2)")
+
+func _on_weapon_switched_debug(from: int, to: int) -> void:
+	var weapon = RunData.get_active_weapon()
+	var name = weapon.weapon_name if weapon else "vazio"
+	print("[TestScene] Arma trocada: slot %d → slot %d | Arma ativa: %s" % [from, to, name])
 
 func _process(delta: float) -> void:
 	# Suaviza o zoom em direção ao alvo — evita corte brusco

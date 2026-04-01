@@ -17,7 +17,14 @@ signal ultimate_deactivated()
 
 # ─── Arsenal ─────────────────────────────────────────────────────────────────
 signal weapon_switched(from_slot: int, to_slot: int)
-signal weapon_slot_changed(slot_index: int, weapon_data: Object)  # WeaponData quando existir
+signal weapon_slot_changed(slot_index: int, weapon_data: Object)
+signal weapon_equipped(slot: int, weapon: WeaponData)
+
+# ─── Combate / Combo ─────────────────────────────────────────────────────────
+signal attack_requested()
+signal combo_hit(move: ComboMove, combo_index: int)
+signal combo_finished()
+signal apply_movement_impulse(impulse: Vector2)
 
 # ─── Atributos ────────────────────────────────────────────────────────────────
 signal attribute_changed(attr: String, new_value: int)

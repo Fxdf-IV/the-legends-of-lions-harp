@@ -7,6 +7,13 @@ extends Node
 const MAX_ATTRIBUTE: int = 20
 const MAX_WEAPON_SLOTS: int = 3
 
+# ─── Herói ───────────────────────────────────────────────────────────────────
+# Identifica o tipo de herói ativo — usado por can_equip_weapon() para checar proficiência
+var hero_type: String = "azlan"
+
+# Se true, o herói pode equipar qualquer arma independente de proficiência (item especial futuro)
+var can_ignore_proficiency: bool = false
+
 # ─── Atributos ────────────────────────────────────────────────────────────────
 # FOR, DEX, CON = físicos | INT, WIS, CHA = arcanos
 var attributes: Dictionary = {
@@ -49,6 +56,30 @@ func switch_weapon(slot: int) -> void:
 	active_slot = slot
 	EventBus.emit_signal("weapon_switched", previous_slot, active_slot)
 
+func equip_weapon(weapon: WeaponData, slot: int) -> bool:
+	# Equipa uma arma no slot indicado (0–2). Retorna false se proficiência insuficiente.
+	if slot < 0 or slot >= MAX_WEAPON_SLOTS:
+		push_error("RunData.equip_weapon: slot inválido %d" % slot)
+		return false
+	if not can_equip_weapon(weapon):
+		return false
+	weapon_slots[slot] = weapon
+	EventBus.emit_signal("weapon_equipped", slot, weapon)
+	print("[RunData] Equipado '%s' no slot %d" % [weapon.weapon_name, slot])
+	return true
+
+func can_equip_weapon(weapon: WeaponData) -> bool:
+	# Verifica proficiência: se can_ignore_proficiency=true ou lista vazia, sempre permite
+	if can_ignore_proficiency:
+		return true
+	if weapon.proficiency_required.is_empty():
+		return true
+	return hero_type in weapon.proficiency_required
+
+func get_active_weapon() -> WeaponData:
+	# Retorna a arma do slot ativo, ou null se vazio
+	return weapon_slots[active_slot] as WeaponData
+
 func get_equipped_weapon_count() -> int:
 	var count: int = 0
 	for w in weapon_slots:
@@ -57,15 +88,23 @@ func get_equipped_weapon_count() -> int:
 	return count
 
 # ─── Flags de próximo ataque ─────────────────────────────────────────────────
-func set_next_attack_flag(flag: String, value) -> void:
+# Nova API: set_attack_flag / consume_attack_flag (nomes do GDD)
+func set_attack_flag(flag: String, value) -> void:
 	_next_attack_flags[flag] = value
 
-func consume_next_attack_flag(flag: String):
+func consume_attack_flag(flag: String, default_value = null):
 	if _next_attack_flags.has(flag):
 		var val = _next_attack_flags[flag]
 		_next_attack_flags.erase(flag)
 		return val
-	return null
+	return default_value
+
+# API legada preservada como alias (hero_azlan.gd ainda a usa)
+func set_next_attack_flag(flag: String, value) -> void:
+	set_attack_flag(flag, value)
+
+func consume_next_attack_flag(flag: String):
+	return consume_attack_flag(flag, null)
 
 # ─── Reset ───────────────────────────────────────────────────────────────────
 func reset() -> void:
@@ -76,3 +115,4 @@ func reset() -> void:
 	current_xp = 0
 	xp_to_next_level = 100
 	_next_attack_flags = {}
+	can_ignore_proficiency = false

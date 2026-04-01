@@ -32,8 +32,13 @@ var _dash_on_cooldown: bool = false   # Controle de recarga do dash
 
 # ─── Referências de Nós (Nodes) da Cena ──────────────────────────────────────
 # @onready carrega o nó assim que o jogo inicia, salvando desempenho.
-@onready var _sprite: Sprite2D = $Sprite2D
+@onready var _sprite: Sprite2D = $body_pivot/Sprite2D
 @onready var _hurtbox: Area2D = $Hurtbox # Área que recebe os golpes dos inimigos
+# Novos nós do sistema de arsenal
+@onready var _body_anim: AnimationPlayer = $BodyAnimPlayer
+@onready var _weapon_anim: AnimationPlayer = $WeaponAnimPlayer
+@onready var _weapon_sprite: Sprite2D = $body_pivot/weapon_anchor/weapon_sprite
+@onready var _combo_system: ComboSystem = $ComboSystem
 
 # ─── Texturas (Imagens) do Herói ──────────────────────────────────────────────
 # Permite arrastar imagens diferentes pelo Inspecionador para trocar a arte.
@@ -43,22 +48,38 @@ var _dash_on_cooldown: bool = false   # Controle de recarga do dash
 # ─── Funções Principais do Godot (Ciclo de Vida) ─────────────────────────────
 func _ready() -> void:
 	# _ready é executado 1 vez quando o herói nasce na tela.
-	
-	# 'Escutar' sinais globais do jogo. Se o jogo disparar a ativação da ultimate,
-	# o herói obedece rodando suas próprias funções de resposta.
+
+	# Escuta sinais globais do jogo
 	EventBus.ultimate_activated.connect(_on_ultimate_activated)
 	EventBus.ultimate_deactivated.connect(_on_ultimate_deactivated)
 	EventBus.weapon_switched.connect(_on_weapon_switched)
+	EventBus.apply_movement_impulse.connect(_on_apply_movement_impulse)
+	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 
 	# Aplica a imagem inicial se ela foi configurada
 	if sprite_default:
 		_sprite.texture = sprite_default
 
-	# Coloca o Hurtbox no grupo 'hurtbox' para que os ataques inimigos saibam o que acertar
+	# Registra no grupo para que inimigos possam encontrar o herói
+	add_to_group("hero")
+
+	# Coloca o Hurtbox no grupo para que os ataques inimigos saibam o que acertar
 	_hurtbox.add_to_group("hurtbox")
 
-func _unhandled_input(_event: InputEvent) -> void:
-	pass
+	# Inicializa o ComboSystem com referências aos AnimationPlayers
+	_combo_system.setup(self, _body_anim, _weapon_anim)
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Ataque — botão esquerdo do mouse ou tecla Z
+	if event.is_action_pressed("attack"):
+		EventBus.emit_signal("attack_requested")
+	# Troca de arma por slots 1/2/3
+	if event.is_action_pressed("weapon_slot_1"):
+		RunData.switch_weapon(0)
+	if event.is_action_pressed("weapon_slot_2"):
+		RunData.switch_weapon(1)
+	if event.is_action_pressed("weapon_slot_3"):
+		RunData.switch_weapon(2)
 
 func _input(event: InputEvent) -> void:
 	# Detecta o Shift DIRETAMENTE pelo código físico da tecla, sem depender do Input Map.
@@ -167,6 +188,28 @@ func _on_weapon_switched(_from_slot: int, _to_slot: int) -> void:
 	RunData.set_next_attack_flag("guaranteed_crit", true)
 	var knockback_bonus: float = RunData.get_attribute("FOR") * 0.05
 	RunData.set_next_attack_flag("knockback_multiplier", 1.0 + knockback_bonus)
+	# Atualiza visual da arma para o slot recém ativado
+	_update_weapon_visual(RunData.get_active_weapon())
+
+func _on_apply_movement_impulse(impulse: Vector2) -> void:
+	# Aplica impulso na direção que o herói está olhando (usada pelo thrust da lança, etc.)
+	velocity += impulse.rotated(rotation)
+
+func _on_weapon_equipped(slot: int, weapon: WeaponData) -> void:
+	# Atualiza o sprite da arma se o slot equipado for o ativo
+	if slot == RunData.active_slot:
+		_update_weapon_visual(weapon)
+
+func _update_weapon_visual(weapon: WeaponData) -> void:
+	# Atualiza o sprite da arma renderizado na mão do herói
+	if weapon == null:
+		_weapon_sprite.texture = null
+		_weapon_sprite.visible = false
+		return
+	_weapon_sprite.texture = weapon.sprite
+	_weapon_sprite.position = weapon.hand_offset
+	_weapon_sprite.visible = weapon.sprite != null
+	print("[HeroAzlan] Arma visual atualizada: '%s'" % weapon.weapon_name)
 
 func take_damage(amount: int, source: Node = null) -> void:
 	# Inimigos chamam essa função quando tocam o herói

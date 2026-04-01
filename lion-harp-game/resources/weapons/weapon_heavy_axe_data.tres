@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "swing_horizontal"
+weapon_animation = "axe/attack_1"
+duration = 0.55
+damage_frame = 10
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 18
+damage_multiplier = 1.0
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "swing_vertical"
+weapon_animation = "axe/attack_2"
+duration = 0.55
+damage_frame = 10
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 18
+damage_multiplier = 1.0
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "spin_360"
+weapon_animation = "axe/attack_3"
+duration = 0.8
+damage_frame = 15
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 25
+damage_multiplier = 1.8
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Machado Pesado"
+weapon_type = 1
+hand_offset = Vector2(0, 0)
+proficiency_required = ["azlan"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2")]
+base_damage = 18.0
+primary_attr = "FOR"
+secondary_attr = "DEX"
