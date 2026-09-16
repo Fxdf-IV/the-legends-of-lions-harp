@@ -1,6 +1,6 @@
 # Lion’s Harp — guia de implementação 3D isométrica
 
-Versão 3.0 · 16/09/2026. Leia este documento antes de modificar código. Referências vigentes: GDD v3.0, DESIGN.md, PLANO_PROTOTIPO.md e MIGRACAO_3D.md. O código existente ainda é legado 2D; as estruturas abaixo são o alvo da migração, não uma descrição de recursos já entregues.
+Versão 3.0 · 16/09/2026. Leia este documento antes de modificar código. Referências vigentes: GDD v3.0, DESIGN.md, PLANO_PROTOTIPO.md e MIGRACAO_3D.md. A base 0.1 é legado 2D. A arena M1 isolada já valida câmera/física/navegação 3D na worktree prototype, branch codex/isometric-3d-m1. As estruturas completas abaixo continuam sendo o alvo da migração; rig, três armas e run ainda não foram migrados.
 
 ## 1. Escopo e precedência
 

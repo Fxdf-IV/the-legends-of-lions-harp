@@ -1,6 +1,6 @@
 # Migração para 3D isométrico
 
-Decisão do autor em 16/09/2026. Este registro torna a direção 3D obrigatória para novos trabalhos. Nesta revisão, somente documentos são alterados; o código, assets e builds 0.1 continuam 2D até os marcos de implementação abaixo.
+Decisão do autor em 16/09/2026. Este registro torna a direção 3D obrigatória para novos trabalhos. A revisão inicial alterou somente documentos. A continuação M0/M1 criou uma arena 3D de referência na branch codex/isometric-3d-m1; o pacote 0.1 permanece histórico 2D. M2–M5 ainda não estão concluídos.
 
 ## Documentos vigentes
 
@@ -40,4 +40,4 @@ O GDD conserva os kits e o catálogo do jogo completo, distinguindo-os do protó
 
 ## Conclusão desta revisão
 
-Documentação pode estar concluída antes de existir uma build 3D. Nenhuma captura, resultado de teste ou métrica da versão 0.1 comprova implementação ou desempenho 3D. A primeira evidência válida será a arena tridimensional do marco M1 do plano atualizado.
+Documentação pode estar concluída antes de existir uma build 3D. Nenhuma captura, resultado de teste ou métrica da versão 0.1 comprova implementação ou desempenho 3D. A primeira evidência válida é a arena tridimensional M1, com relatório e capturas próprios na worktree prototype. Ela não comprova os marcos posteriores.

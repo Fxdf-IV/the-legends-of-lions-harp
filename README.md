@@ -19,8 +19,8 @@ Primeiro: uma fatia de 5–8 minutos com Azlan, três armas, Fogo/Raio/Plasma, u
 
 ## Estado do código
 
-Esta revisão migra a documentação. O executável 0.1 e o código atual continuam **2D legados**. A implementação mais completa está na branch codex/prototype e na worktree `.worktrees/prototype/lion-harp-game`; a pasta `lion-harp-game` da raiz contém uma base anterior. Nenhuma build 3D está sendo anunciada aqui.
+A primeira arena **3D M1** está implementada na branch `codex/isometric-3d-m1`, na worktree `.worktrees/prototype/lion-harp-game`. Inclui câmera ortográfica, movimento/mira, dash, espada, navegação, treinamento de dois minutos, pausa e reinício. Usa geometria provisória; não é ainda o protótipo polido de 5–8 minutos.
 
-O pacote 0.1 em `output/windows` permanece como referência histórica de regras e fluxo. Seus testes e benchmarks não validam o futuro motor de combate 3D. Iniciar a migração pelo marco M0/M1 do plano atualizado, reaproveitando a lógica da versão completa.
+A raiz `lion-harp-game` contém uma base anterior. O código 0.1 da branch `codex/prototype` e o pacote em `output/windows` permanecem como referência histórica 2D. A cena principal da branch M1 já abre em 3D. O executável novo fica em `output/windows3d/LionsHarp-3D-M1.exe` na raiz de entrega; na worktree, use o mesmo caminho relativo após executar `tools/build_3d.ps1`.
 
-Documentos v2.3 e guias 2D anteriores foram arquivados em `docs/archive/2d/`. Consulte os documentos v3.0 para novos trabalhos.
+Documentos v2.3 e guias 2D anteriores estão em `docs/archive/2d/`. Consulte os documentos v3.0 para novos trabalhos. O relatório M1 e suas limitações ficam em `.worktrees/prototype/docs/implementation/M1-3D.md` a partir da raiz editorial, ou em `docs/implementation/M1-3D.md` na worktree.

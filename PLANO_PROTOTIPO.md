@@ -6,7 +6,7 @@ Revisão 3.0 · 16/09/2026 · Base: GDD v3.0. Substitui o plano 2D de 15/09, arq
 
 Existe uma build 0.1 em 2D na branch codex/prototype. Ela valida parte das regras e do fluxo, mas não valida câmera, física, animação, arte ou performance 3D. A raiz contém uma base de código anterior; iniciar a migração técnica a partir dos sistemas completos da worktree prototype, não reimplementar save e progressão a partir da base antiga.
 
-A nova entrega deve abrir sem editor e percorrer menu ambientado em 3D → taverna 3D navegável → escolha de kit → dungeon 3D → resultado → taverna. Mundo ortográfico isométrico, UI plana legível, salvamento e reinício completos. Nenhum marco técnico abaixo foi executado por esta atualização documental.
+A nova entrega deve abrir sem editor e percorrer menu ambientado em 3D → taverna 3D navegável → escolha de kit → dungeon 3D → resultado → taverna. Mundo ortográfico isométrico, UI plana legível, salvamento e reinício completos. A revisão documental inicial não executou marcos técnicos. Continuação em 16/09: M0/M1 implementados como arena de referência na branch codex/isometric-3d-m1, com 22 verificações 3D e 33 de duração/limpeza. M2–M5 permanecem abertos. Ver docs/implementation/M1-3D.md na worktree prototype.
 
 ## 2. Recorte
 
