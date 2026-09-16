@@ -1,439 +1,155 @@
-# 🦁 The Legends of Lion's Harp — Guia para IA de Código
+# Lion’s Harp — guia de implementação 3D isométrica
 
-> Este arquivo define as regras, padrões e contexto de design que a IA deve seguir em TODOS os momentos ao trabalhar neste projeto. Leia este arquivo inteiro antes de escrever ou modificar qualquer código.
+Versão 3.0 · 16/09/2026. Leia este documento antes de modificar código. Referências vigentes: GDD v3.0, DESIGN.md, PLANO_PROTOTIPO.md e MIGRACAO_3D.md. O código existente ainda é legado 2D; as estruturas abaixo são o alvo da migração, não uma descrição de recursos já entregues.
 
----
+## 1. Escopo e precedência
 
-## 1. CONTEXTO DO PROJETO
+Godot 4.6.1, GDScript, Windows x64 primeiro. Mundo 3D estilizado com câmera isométrica ortográfica. Protótipo de 5–8 minutos antes da demo de 15 minutos. Manter Azlan, Espada Longa, Machado Pesado, Lança, Fogo, Raio, Plasma, Forja e Altar. Demo posterior: três bosses, 4–6 infusões e duas fusões; armas adicionais dependem de definição explícita.
 
-**Jogo:** The Legends of Lion's Harp
-**Gênero:** Action Roguelite (Survivor-like) com Gestão de Taverna
-**Engine:** Godot 4
-**Linguagem:** GDScript (principal). C# apenas se performance exigir — não migrar sem instrução explícita do dev.
-**Fase atual:** Demo — escopo reduzido e deliberado (ver Seção 7)
+A instrução atual do autor prevalece sobre documentos históricos. Não continuar arquitetura Sprite2D/CharacterBody2D porque ela já existe. Preservar contratos de gameplay independentes da dimensão, não a representação espacial antiga. Sem salto, combate aéreo, câmera livre ou pisos de combate sobrepostos no recorte inicial.
 
-### Loop Principal
-```
-Aventura na Dungeon (~15 min na demo) → Coleta de Recursos → Gestão na Taverna → Nova Run
-```
+## 2. Regras de trabalho
 
-### Sistemas Core (que a IA deve conhecer profundamente)
-- **Arsenal de 3 Slots:** o jogador carrega 3 armas alternáveis via teclas 1/2/3 ou scroll
-- **ComboSystem:** cada arma define seu próprio moveset via `ComboMove` Resources — corpo e arma animam em camadas separadas e sincronizadas
-- **Infusões:** poderes da run oferecidos no level up (como bênçãos no Hades) — independentes das armas
-- **Fusão Elite:** quando 2 infusões DIFERENTES chegam ao nível máximo, as armas se transformam e interagem
-- **Atributos:** FOR, DEX, CON (físicos) e INT, WIS, CHA (arcanos) — máximo 20 por run
-- **Evolução de Kit:** upgrade inicial ao entrar na dungeon + 1 upgrade por boss derrotado (máx nível 3 por habilidade)
+- Ler as implementações existentes e adaptar incrementalmente; evitar recriar sistemas equivalentes.
+- Manter EventBus, GameManager, RunData, AudioManager e SaveManager. Não adicionar autoloads sem necessidade justificada.
+- Preservar dados do jogador, backups e resultado idempotente. Não usar save real em testes.
+- Nunca trocar cenas/resources de dimensão por simples renomeação de classes. Migrar coordenadas, consultas, animação e testes juntos.
+- Não fazer buscas de nós/grupos por string a cada frame. Cachear referências; limitar navegação, efeitos e população.
+- Ataques usam estado e tempo de simulação; sem await/timer solto que sobreviva a dash, troca, pausa ou morte.
+- Separar lógica de gameplay, representação 3D e UI. Signals locais internos são possíveis; eventos entre sistemas usam EventBus.
+- Comentar decisões não triviais, tipar APIs públicas, manter nomes do GDD. Debug só em cenários de QA ou com comentário DEBUG.
 
----
+## 3. Organização de arquivos
 
-## 2. COMPORTAMENTO DA IA
+Preservar caminhos de scripts/resources já usados, salvo migração explícita de referências. Autoloads reais vivem em `scripts/autoloads/`.
 
-### ✅ SEMPRE fazer
-- Ler os arquivos relevantes antes de modificar qualquer coisa
-- Perguntar antes de criar um novo sistema se já pode existir um parecido
-- Comentar funções não triviais explicando o "por quê", não só o "o quê"
-- Seguir os padrões de nomenclatura e estrutura de pastas deste guia
-- Implementar o mínimo necessário para a funcionalidade funcionar — sem over-engineering
-- Ao adicionar uma feature, verificar se ela é escopo da demo (Seção 7) antes de implementar
-- Respeitar os autoloads existentes: **EventBus, GameManager, RunData** já estão implementados — não recriar
-
-### ❌ NUNCA fazer
-- Reescrever um sistema existente sem instrução explícita
-- Criar arquivos fora da estrutura de pastas definida
-- Usar `get_node()` com string dentro de `_process()` ou `_physics_process()`
-- Criar singletons além dos já definidos — GameManager, RunData, EventBus, AudioManager, SaveManager
-- Implementar sistemas fora do escopo da demo sem aprovação
-- Inventar nomes de sistemas, heróis ou mecânicas — usar sempre os nomes do GDD
-- Usar `await` dentro de loops de física
-- Deixar `print()` de debug no código sem um comentário `# DEBUG`
-- Criar animações combinadas "personagem_com_arma" — corpo e arma sempre em camadas separadas
-
-### ⚠️ Quando não souber
-Se não tiver certeza de como integrar com um sistema existente:
-1. Descreva o que pretende fazer em um comentário
-2. Pergunte ao dev antes de implementar
-3. Nunca assuma — roguelites têm muitos sistemas interdependentes
-
----
-
-## 3. ESTRUTURA DE PASTAS
-
-```
+```text
 res://
-├── scenes/
-│   ├── heroes/           # Cenas de heróis (hero_azlan.tscn)
-│   ├── enemies/          # Cenas de inimigos (enemy_zombie.tscn)
-│   ├── bosses/           # Cenas de bosses
-│   ├── weapons/          # Cenas de armas e projéteis
-│   ├── infusions/        # Cenas e efeitos de infusões
-│   ├── ui/               # HUD, menus, telas
-│   ├── dungeon/          # Mapa, salas, pontos de interesse
-│   └── tavern/           # Cenas da taverna (meta-loop)
-├── scripts/
-│   ├── heroes/           # Scripts de heróis (hero_azlan.gd)
-│   ├── enemies/          # Scripts de inimigos (enemy_zombie.gd)
-│   ├── systems/          # Sistemas reutilizáveis (combo_system.gd, arsenal_system.gd...)
-│   ├── ui/               # Scripts de UI
-│   ├── dungeon/          # Scripts do mapa e geração
-│   └── tavern/           # Scripts da taverna
-├── resources/
-│   ├── heroes/           # HeroData (.tres)
-│   ├── weapons/          # WeaponData e ComboMove (.tres)
-│   ├── infusions/        # InfusionData (.tres)
-│   ├── enemies/          # EnemyData (.tres)
-│   └── bosses/           # BossData (.tres)
-├── animations/
-│   ├── body/             # AnimationLibrary do corpo (body_library.res)
-│   ├── sword/            # AnimationLibrary da espada (sword_library.res)
-│   ├── axe/              # AnimationLibrary do machado (axe_library.res)
-│   └── spear/            # AnimationLibrary da lança (spear_library.res)
-├── assets/
-│   ├── sprites/
-│   │   ├── heroes/       # azlan_default.png, azlan_ultimate.png
-│   │   ├── enemies/
-│   │   └── weapons/
-│   ├── audio/
-│   │   ├── sfx/
-│   │   └── music/
-│   └── fonts/
-└── autoloads/            # EventBus.gd, GameManager.gd, RunData.gd (JÁ EXISTEM)
+  scenes/{heroes,enemies,bosses,weapons,infusions,dungeon,tavern,ui,tests}/
+  scripts/{autoloads,heroes,enemies,systems,dungeon,tavern,ui,tests}/
+  resources/{heroes,weapons,infusions,enemies,bosses}/
+  animations/{body,sword,axe,spear}/
+  assets/models/{heroes,enemies,weapons,environment,props}/
+  assets/materials/
+  assets/textures/
+  assets/shaders/
+  assets/audio/{sfx,music}/
+  assets/ui/{icons,portraits}/
+  assets/fonts/
 ```
 
----
+Fontes de arte em `art_source/` na raiz do repositório; entregas GLB em assets/models. Registrar proveniência junto dos assets. Sprites legados são referência e não pipeline principal. Não editar cenas importadas diretamente: usar cenas wrapper/herdadas para configuração de gameplay.
 
-## 4. ESTADO ATUAL DO PROJETO (não recriar o que já existe)
+## 4. Coordenadas e câmera
 
-### ✅ Autoloads implementados — preservar integralmente
+- 1 unidade de mundo = 1 metro. Plano de locomoção XZ, Y para cima. Frente lógica local = -Z; corrigir orientação importada em um pivô visual.
+- Camera3D com PROJECTION_ORTHOGONAL; azimute 45° e elevação 35,264° como referência. Posicionar câmera a partir desse vetor e olhar para o alvo evita confundir sinais de Euler. Sem rotação livre no protótipo.
+- Movimento relativo aos vetores right/forward da câmera projetados em XZ; normalizar diagonais. Input permanece Vector2; posição, direção e impulso no mundo são Vector3.
+- Mira: project_ray_origin/project_ray_normal a partir do cursor no viewport correto; consultar o chão navegável. Achatar a direção para XZ. Se não houver interseção válida, manter a última direção. Não mirar no topo de props nem dividir diretamente pixels pela escala.
+- Tamanho ortográfico controla enquadramento. Limites de câmera são definidos pelo mapa e testados em 16:9; UI tem área segura.
+- Oclusão: câmera não deve esconder herói, fonte, baú ou antecipações. Recortar/fazer fade em obstáculos visuais sem remover a colisão de gameplay.
 
-| Arquivo | Função |
+## 5. Personagem e animação
+
+Estrutura-alvo conceitual, adaptada ao rig importado:
+
+```text
+CharacterBody3D (hero_azlan)
+  CollisionShape3D (capsule)
+  VisualRoot (Node3D)
+    ModelRoot (Node3D / instância GLB)
+      Skeleton3D
+        MeshInstance3D (skin referenciada ao rig)
+        BoneAttachment3D (mão)
+          weapon_anchor (Node3D)
+            WeaponModel (instância 3D intercambiável)
+    AnimationPlayer
+    AnimationTree
+  Hurtbox (Area3D + CollisionShape3D)
+  HitboxManager (Node3D)
+  ComboSystem (Node)
+```
+
+A hierarquia real depende do importador; apontar Skeleton/AnimationPlayer e osso da mão explicitamente. Câmera fica em um rig separado, sem herdar a rotação de mira do personagem.
+
+Rig e clips corporais combinam locomoção e ação por AnimationTree. BlendSpace2D pode representar parâmetros de locomoção dentro do AnimationTree; seu nome não torna o personagem bidimensional. Rotacionar o modelo continuamente no eixo Y em vez de flip horizontal ou oito sprites.
+
+Arma separada como asset e socket, mas o corpo precisa de poses apropriadas à empunhadura. O osso dirige a transformação principal; animação local da arma só acrescenta recuo, trilha ou partes articuladas. Evitar dois AnimationPlayers escrevendo o mesmo transform. Compartilhar bibliotecas apenas entre rigs compatíveis; retargeting precisa de teste de mãos, pés e postura.
+
+Clips mínimos: idle, walk/run, dash, hurt, death, swing_horizontal, swing_vertical, thrust, spin_360, combo_finisher, active_skill e ultimate. Ultimate usa materiais/efeitos e animação no modelo; não troca Sprite2D.
+
+## 6. Combate e física 3D
+
+CharacterBody3D para agentes; Area3D/Shape3D e consultas físicas 3D para ataques. Movimento autoritativo por física; animação in-place inicialmente. Root motion só entra com integração explícita à colisão e teste de deslocamento.
+
+Snapshot do ataque: arma, slot, atributos, direção Vector3, crítico, impulso, infusão, fusão e identificador de execução. Janela de dano em segundos. Recursos legados damage_frame/can_cancel_after_frame podem ser convertidos com a referência fixa 60 Hz (`frame / 60.0`), nunca com FPS de renderização; versionar o formato novo.
+
+Volumes de varredura ao longo do arco da espada/machado e da ponta da lança. Evitar tunneling de lâminas e projéteis entre passos; deduplicar por alvo e execução. Confirmar linha de visão/bloqueio por paredes. Telegraph desenhado no chão precisa corresponder ao volume aplicado e permanecer visível sob partículas. Pausa congela físicos, animações e janelas de ataque.
+
+### Camadas de física
+
+Não confundir número da camada com valor da máscara. Preservar a semântica do protótipo durante a migração:
+
+| Número no editor | Bitmask | Uso |
+|---|---:|---|
+| 1 | 1 | Herói |
+| 2 | 2 | Inimigos |
+| 3 | 4 | Hitboxes/hurtboxes |
+| 4 | 8 | Herói em dash |
+| 5 | 16 | Paredes e obstáculos |
+| 6 | 32 | Chão navegável para mira e suporte |
+| 7 | 64 | Interações |
+
+O corpo mantém colisão com chão/obstáculos durante dash, dispensando colisão com inimigos conforme regra do kit. Invulnerabilidade é regra de dano, não apenas mudança de layer. A query de mira consulta chão; a query de obstrução consulta arquitetura. Separar meshes decorativas de colisores simples.
+
+NavigationRegion3D com navmesh para o piso e NavigationAgent3D quando necessário. Atualizar destinos em intervalos escalonados; evitar agentes recalculando caminhos todos no mesmo frame. Testar gargalos, cantos, separação e retorno ao herói. Usar o chão/navegação para validar spawn e evitar geração dentro de pilares.
+
+## 7. Dados, eventos e persistência
+
+WeaponData conserva weapon_name, weapon_type, atributos, dano e combo_moves; acrescentar model_scene: PackedScene, icon: Texture2D e grip_transform: Transform3D. A textura é ícone, não representação da arma no mundo. Escala e offsets revisados em metros.
+
+ComboMove define clips, duração, damage_time/cancel_time, multiplicador e avanço local explícito. Definir impulso local em metros/segundo e converter para a direção capturada antes de aplicar ao corpo. Não reutilizar valores Vector2 de pixels.
+
+| Evento | Contrato 3D |
 |---|---|
-| `EventBus.gd` | Hub central de signals. Toda comunicação entre sistemas passa por aqui |
-| `GameManager.gd` | Estado da run (MENU → PLAYING → PAUSED → GAME_OVER/VICTORY). Tem `start_run()`, `pause_game()`, `end_run()` |
-| `RunData.gd` | Banco de dados da run: atributos FOR/DEX/CON/INT/WIS/CHA, 3 slots de armas, nível, XP, flags de ataque |
+| weapon_switched(from_slot, to_slot) | Índices, sem alteração espacial |
+| weapon_equipped(slot, weapon) | Resource, atualizar modelo no socket |
+| attack_requested() / combo_finished() | Preservar fluxo |
+| apply_movement_impulse(impulse) | Vector3 em coordenadas globais |
+| attack_landed(position, amount, crit) | position: Vector3 |
+| effect_requested(kind, position, direction) | Posição/direção Vector3 |
+| projectile_requested(position, direction, damage, speed) | Vetores 3D; speed em m/s |
+| enemy_killed(enemy) | Emissão única; diretor contabiliza ouro/sucata, progressão contabiliza XP |
+| hero_died() / run_ended(victory) | Fechamento único, sem distribuição duplicada |
 
-### ✅ Scripts funcionais — não reescrever sem instrução
+Atualizar emissores/consumidores e tipos no mesmo marco. RunData mantém três slots, atributos até 20, infusões por arma e flags. SaveManager mantém moedas, compras, configurações e runs liquidadas; não salvar Node3D ou caminho transitório de cena. Posição só entra no save se houver requisito futuro de retomar partida.
 
-| Arquivo | Função |
-|---|---|
-| `hero_azlan.gd` | Movimento, dash com i-frames, ultimate, receber dano |
-| `enemy_zombie.gd` | Perseguição e hitbox de dano |
-| `test_scene.gd` | Orquestrador da cena de teste |
+## 8. Assets, som e efeitos
 
-### 📐 Layers de física (não alterar)
-- Layer 1 = herói
-- Layer 2 = inimigos
-- Layer 4 = hurtbox/hitbox
-- Layer 8 = herói em dash (fantasma — invulnerável)
+Blender → GLB → Godot. Conferir escala aplicada, eixos, origem nos pés/base, normais, UVs, materiais, skin weights, nomes de ossos/clips e sockets. Malhas esqueléticas reais para personagens; billboards apenas para efeitos/ícones adequados. Texturas PBR estilizadas e poucas variantes de material; não multiplicar materiais por inimigo sem medir.
 
----
+GPUParticles3D, meshes de trilha e indicadores no chão para VFX. Pool de projéteis/efeitos e limites explícitos. AudioStreamPlayer3D em fontes de mundo relevantes; música e UI usam AudioStreamPlayer e buses existentes. Calibrar atenuação e não deixar ataques próximos inaudíveis por causa da câmera alta.
 
-## 5. PADRÕES DE NOMENCLATURA
+Orçamentos iniciais são hipóteses: 50 inimigos, 80 projéteis e 96 efeitos ativos como cenário de estresse herdado, não capacidade 3D comprovada. Medir custos de rigs, sombras, transparência, luzes, draw calls, CPU/GPU e memória; ajustar qualidade antes de reduzir clareza.
 
-### Arquivos
-```
-hero_azlan.tscn / hero_azlan.gd
-enemy_zombie.tscn / enemy_zombie.gd
-weapon_long_sword_data.tres
-combo_move_sword_1.tres
-infusion_fire_data.tres
-body_library.res          # AnimationLibrary do corpo
-sword_library.res         # AnimationLibrary da espada
-```
+## 9. Azlan e regras do recorte
 
-### GDScript
-```gdscript
-class_name ComboSystem          # PascalCase
-var combo_index: int = 0        # snake_case
-const MAX_WEAPON_SLOTS: int = 3 # SCREAMING_SNAKE_CASE
+Passo do Predador: dash físico com i-frames. Maestria de Troca: próximo ataque crítico e empurrão. Ponteiro de Ferro: estocada e Vulnerabilidade. Desafiando a Morte: carga, duração, imortalidade e cura; trocas só carregam após dano válido.
 
-signal weapon_switched(from_slot: int, to_slot: int)  # verbo no passado
-signal combo_hit(move: ComboMove, index: int)
+Três ofertas elegíveis por nível: atributo FOR/DEX/CON, arma faltante ou proficiência, infusão elegível ou fallback. Infusões vinculadas a armas diferentes, máximo 3; Fogo III + Raio III ativa Plasma. Fonte e baú exigem interação. Kit inicial antes da run; chefe final encerra. Vitória preserva recursos; derrota 0% ouro, 40% sucata e 50% XP persistente. Curva/economia do 0.1 são ponto de partida a rebalancear em 3D.
 
-enum HeroState { IDLE, MOVING, DASHING, ATTACKING, DEAD }
+## 10. Verificação obrigatória
 
-@export var weapon_data: WeaponData   # sempre tipado
-@onready var _anim_player: AnimationPlayer = $AnimationPlayer  # prefixo _
-```
+Testes de dados/save independentes de render preservados. Migrar testes de geometria, mira, dash, paredes, alcance, navegação e transições para física 3D. Não validar combatentes 3D executando apenas a cena antiga 2D.
 
----
+Executar dez ciclos; testar pausa durante ataque/dash/ultimate; validar Plasma em golpe letal e ausência de recursão. Capturar mundo/UI em 720p e 1080p, com paredes entre câmera e herói e com efeitos máximos. Exportar de cópia limpa, testar executável sem editor. Meta 60 FPS em hardware de referência ainda a definir; nunca apresentar benchmark 2D como resultado 3D.
 
-## 6. SISTEMAS CORE — COMO IMPLEMENTAR
+## 11. Nomes canônicos e referências
 
-### 6.1 Arquitetura de Animação (CRÍTICO — ler antes de criar qualquer animação)
+Preservar weapon_slots, switch_weapon, combo_moves, ComboMove, infusion, elite_fusion, level_up, proficiency, ultimate, passive_skill, active_skill, tavern, scrap, gold, xp, relics, plasma, body_library e weapon_anchor. Proficiência de equipamento é distinta do bônus passivo de level up.
 
-**Regra de ouro:** corpo e arma NUNCA são animados juntos em uma mesma animação. Sempre em camadas separadas e sincronizadas via AnimationPlayer com tracks independentes.
-
-#### Estrutura de nós do herói
-```
-CharacterBody2D (hero_azlan)
-├── AnimationPlayer          ← todas as AnimationLibraries aqui
-├── AnimationTree            ← lógica de state machine e blending
-├── Node2D (body_pivot)      ← rotaciona para as 8 direções
-│   ├── Sprite2D (body)      ← sprite do personagem SEM arma
-│   └── Node2D (weapon_anchor)
-│       └── Sprite2D (weapon_sprite)  ← sprite da arma atual, trocado via código
-└── HitboxManager
-```
-
-#### AnimationLibraries — o que criar
-```
-AnimationPlayer contém:
-├── AnimationLibrary "body"    ← animações do CORPO (uma vez, para todos os heróis)
-│   ├── body/idle
-│   ├── body/walk_8dir         (BlendSpace2D — 8 direções)
-│   ├── body/dash
-│   ├── body/hurt
-│   ├── body/swing_horizontal  ← corpo inclina para swing lateral
-│   ├── body/swing_vertical    ← corpo inclina para swing vertical
-│   ├── body/thrust            ← corpo avança com ombro (estocada)
-│   ├── body/spin_360          ← corpo gira (machado)
-│   └── body/combo_finisher    ← movimento de finalização
-├── AnimationLibrary "sword"   ← sprite da espada em movimento
-├── AnimationLibrary "axe"     ← sprite do machado em movimento
-└── AnimationLibrary "spear"   ← sprite da lança em movimento
-```
-
-#### 8 direções sem multiplicar animações
-```gdscript
-# Ataques criados apenas de frente/lado
-# Flip horizontal + rotação leve do weapon_anchor cobrem as 8 direções
-func _apply_direction_to_attack(direction: Vector2) -> void:
-    _body_sprite.flip_h = direction.x < 0
-    _weapon_anchor.rotation_degrees = direction.y * 15.0  # -15º a +15º
-```
-
-### 6.2 WeaponData e ComboMove (Resources)
-
-```gdscript
-# resources/weapons/weapon_data.gd
-class_name WeaponData
-extends Resource
-
-enum WeaponType { SWORD, AXE, SPEAR, BOW, CROSSBOW, DAGGER, MACE, HAMMER }
-
-@export var weapon_name: String
-@export var weapon_type: WeaponType
-@export var sprite: Texture2D
-@export var hand_offset: Vector2
-@export var proficiency_required: Array[String] = []  # ex: ["azlan", "paladin"]
-@export var combo_moves: Array[ComboMove] = []
-@export var base_damage: float = 10.0
-@export var primary_attr: String = "FOR"   # atributo principal de escalonamento
-@export var secondary_attr: String = "DEX" # atributo secundário
-```
-
-```gdscript
-# resources/weapons/combo_move.gd
-class_name ComboMove
-extends Resource
-
-@export var body_animation: String       # ex: "body/swing_horizontal"
-@export var weapon_animation: String     # ex: "axe/attack_1"
-@export var duration: float = 0.4
-@export var damage_frame: int = 8        # frame exato em que o dano é aplicado
-@export var movement_impulse: Vector2    # avanço do corpo (ex: estocada)
-@export var can_cancel_after_frame: int = 12
-@export var damage_multiplier: float = 1.0
-```
-
-**Exemplos de moveset configurados como Resource:**
-
-Espada Longa (3 moves):
-```
-[0] body/swing_horizontal + sword/attack_1 | duration 0.40 | damage_frame  8
-[1] body/swing_vertical   + sword/attack_2 | duration 0.40 | damage_frame  8
-[2] body/thrust           + sword/attack_3 | duration 0.50 | damage_frame 10 | impulse(60,0)
-```
-
-Machado Pesado (3 moves):
-```
-[0] body/swing_horizontal + axe/attack_1   | duration 0.55 | damage_frame 10
-[1] body/swing_vertical   + axe/attack_2   | duration 0.55 | damage_frame 10
-[2] body/spin_360         + axe/attack_3   | duration 0.80 | damage_frame 15
-```
-
-Lança (5 moves):
-```
-[0] body/thrust           + spear/attack_1 | duration 0.60 | damage_frame 12
-[1] body/swing_horizontal + spear/attack_2 | duration 0.25 | damage_frame  5
-[2] body/swing_vertical   + spear/attack_3 | duration 0.25 | damage_frame  5
-[3] body/swing_horizontal + spear/attack_4 | duration 0.25 | damage_frame  5
-[4] body/thrust           + spear/attack_5 | duration 0.70 | damage_frame 14 | impulse(80,0)
-```
-
-### 6.3 ComboSystem
-
-```gdscript
-# scripts/systems/combo_system.gd
-# Escuta: EventBus.attack_requested, EventBus.weapon_equipped
-# Emite:  EventBus.combo_hit(move, index), EventBus.combo_finished()
-
-func request_attack() -> void:
-    if _current_weapon == null or _is_attacking:
-        return
-    var move = _current_weapon.combo_moves[_combo_index]
-    _execute_move(move)
-    _combo_index = (_combo_index + 1) % _current_weapon.combo_moves.size()
-
-func _execute_move(move: ComboMove) -> void:
-    _is_attacking = true
-    # Corpo e arma tocam em tracks separadas — nunca numa animação combinada
-    _anim_player.play(move.body_animation)
-    _weapon_anim_player.play(move.weapon_animation)
-    if move.movement_impulse != Vector2.ZERO:
-        EventBus.emit_signal("apply_movement_impulse", move.movement_impulse)
-    # Dano aplicado no frame exato
-    var frame_time = move.damage_frame / 60.0
-    await get_tree().create_timer(frame_time).timeout
-    EventBus.emit_signal("combo_hit", move, _combo_index - 1)
-```
-
-### 6.4 Sistema de Proficiência e Item de Exceção
-
-```gdscript
-# Verificação ao equipar — em RunData
-func can_equip_weapon(weapon: WeaponData) -> bool:
-    if can_ignore_proficiency:  # flag ativada por item especial
-        return true
-    return RunData.hero_type in weapon.proficiency_required
-
-# Item especial — injeta AnimationLibrary da arma se não estiver carregada
-func unlock_weapon_for_hero(weapon: WeaponData, hero: CharacterBody2D) -> void:
-    var lib_name = WeaponData.WeaponType.keys()[weapon.weapon_type].to_lower()
-    var anim_player = hero.get_node("AnimationPlayer")
-    if not anim_player.has_animation_library(lib_name):
-        var lib = load("res://animations/%s/%s_library.res" % [lib_name, lib_name])
-        anim_player.add_animation_library(lib_name, lib)
-    # Penalidade visual: herói fora da proficiência anima 30% mais lento
-    # Comunica desconforto sem precisar de animação nova
-    RunData.set_attack_flag("out_of_proficiency_penalty", 1.3)
-```
-
-### 6.5 Arsenal de 3 Slots
-
-```gdscript
-# Em RunData — já implementado. Não recriar.
-var weapon_slots: Array[WeaponData] = [null, null, null]
-var active_slot: int = 0
-
-func switch_weapon(slot: int) -> void:
-    if slot == active_slot: return
-    var previous_slot = active_slot
-    active_slot = slot
-    EventBus.emit_signal("weapon_switched", previous_slot, active_slot)
-    # Maestria de Troca do Azlan ESCUTA este signal — não chamar diretamente
-```
-
-### 6.6 Escalonamento de Atributos
-
-```gdscript
-# + = escala principal (maior ganho por ponto)
-# - = escala secundária (menor ganho por ponto, mas sempre positivo)
-func calculate_scaled_damage(base: float, primary: String, secondary: String) -> float:
-    return base + RunData.attributes[primary] * 1.5 + RunData.attributes[secondary] * 0.5
-```
-
----
-
-## 7. ESCOPO DA DEMO — O QUE IMPLEMENTAR AGORA
-
-### ✅ Na demo
-- Herói: **apenas Azlan**
-- Dungeon: **1 dungeon, ~15 minutos, 3 bosses**
-- Arsenal: **Espada Longa, Machado Pesado, Lança** (armas físicas do Azlan)
-- Infusões: **4 a 6 infusões, 2 Fusões Elite**
-- Level up: **sistema completo com probabilidades do GDD Seção 6.1**
-- Evolução de kit: **upgrade inicial + upgrades de boss (máx nível 3)**
-- Taverna: **Forja + Altar apenas**
-- Eventos: **NPC Mercador + Invasão Elite**
-
-### ❌ Fora da demo — não implementar ainda
-- Heróis 2–5 (Mago, Rogue, Paladino, Clérigo)
-- Magias e arsenal de casters
-- Cristal de Fuga / Extração Segura
-- Taverna completa
-- Pool completo de infusões (10–15)
-- Dungeon completa (30 min / 5 bosses)
-- Co-op
-
-> Se uma feature não está na lista "Na demo", adicionar `# TODO: jogo completo` e não implementar.
-
----
-
-## 8. REGRAS DE PERFORMANCE
-
-```gdscript
-# ❌ NUNCA dentro de _process/_physics_process
-get_node("caminho/string")
-get_tree().get_nodes_in_group("x")
-
-# ✅ Projéteis e efeitos — usar object pool
-var bullet = BulletPool.get_bullet()
-bullet.fire(global_position, direction)
-
-# ✅ Pathfinding — throttle obrigatório
-const PATH_RECALC_INTERVAL: float = 0.2
-
-# ✅ Comunicação — signals, não polling
-EventBus.attribute_changed.connect(_on_attribute_changed)
-```
-
----
-
-## 9. HERÓIS — REFERÊNCIA RÁPIDA
-
-### Azlan (único herói da demo)
-- **Atributos:** FOR ↑↑  DEX ↑↑  CON ↑
-- **Sprites:** `azlan_default.png` (normal) | `azlan_ultimate.png` (ultimate ativa)
-- **Dash:** Passo do Predador — i-frames, escala DEX. **JÁ IMPLEMENTADO.**
-- **Passiva:** Maestria de Troca — escuta `weapon_switched`, flags `guaranteed_crit` + `knockback_multiplier`
-- **Ativa:** Ponteiro de Ferro — estocada, aplica Vulnerabilidade. Escala +DEX / -FOR
-- **Ultimate:** Desafiando a Morte — imortalidade + cura. Troca sprite para `azlan_ultimate.png`. Carga: abates + trocas de arma
-- **Proficiências:** Espada Longa, Machado Pesado, Lança (demo)
-
----
-
-## 10. GLOSSÁRIO — NOMES CANÔNICOS
-
-| Conceito | Nome Canônico | Nunca usar |
-|---|---|---|
-| Os 3 slots de equipamento | `weapon_slots` | inventory, loadout, equipment |
-| Trocar entre slots | `switch_weapon` | swap, change, select |
-| Moveset de uma arma | `combo_moves` | attacks, moveset, sequence |
-| Move individual do combo | `ComboMove` | Attack, Step, Action |
-| Sistema de poderes da run | `infusion` | buff, enchant, power |
-| Fusão de duas infusões | `elite_fusion` | merge, combine, evolve |
-| Subir de nível | `level_up` | level, upgrade, rank |
-| Buffs de estilo de jogo | `proficiency` | mastery, trait, perk |
-| Ataque especial carregado | `ultimate` | super, special, ult |
-| Habilidade sempre ativa | `passive_skill` | passive, trait, aura |
-| Habilidade com cooldown | `active_skill` | skill, ability, spell |
-| Hub entre runs | `tavern` | base, hub, home |
-| Recursos de crafting | `scrap`, `gold`, `xp`, `relics`, `plasma` | — |
-| Biblioteca de animação do corpo | `body_library` | character_anim, hero_anim |
-| Ponto de ancoragem da arma | `weapon_anchor` | hand, grip, hold_point |
-
----
-
-## 11. SIGNALS DO EVENTBUS — TABELA COMPLETA
-
-Todos os signals devem ser declarados em `EventBus.gd`. Nunca criar signals ad-hoc.
-
-| Signal | Quem emite | Quem escuta |
-|---|---|---|
-| `weapon_switched(from, to)` | RunData | ComboSystem, HeroAzlan, HUD |
-| `weapon_equipped(slot, weapon)` | RunData | ComboSystem, HUD |
-| `attack_requested()` | HeroAzlan (input) | ComboSystem |
-| `combo_hit(move, index)` | ComboSystem | DamageSystem, HUD |
-| `combo_finished()` | ComboSystem | HeroAzlan |
-| `apply_movement_impulse(impulse)` | ComboSystem | HeroAzlan |
-| `attribute_changed(attr, value)` | RunData | HeroAzlan, HUD |
-| `enemy_killed(enemy)` | EnemyBase | RunData (XP + carga Ultimate) |
-| `level_up_triggered(options)` | LevelUpSystem | UI |
-| `hero_died()` | HeroAzlan | GameManager |
-
----
-
-*Este guia é um documento vivo. Atualize-o sempre que um novo padrão for estabelecido.*
-*Versão: 2.0 — Lion's Harp Demo*
+Referências oficiais consultadas em 16/09/2026:
+- [Camera3D](https://docs.godotengine.org/en/4.6/classes/class_camera3d.html)
+- [Ray casting](https://docs.godotengine.org/en/4.6/tutorials/physics/ray-casting.html)
+- [BoneAttachment3D](https://docs.godotengine.org/en/4.6/classes/class_boneattachment3d.html)
+- [Importação 3D](https://docs.godotengine.org/en/4.6/tutorials/assets_pipeline/importing_3d_scenes/index.html)

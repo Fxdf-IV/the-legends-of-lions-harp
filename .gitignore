@@ -1,0 +1,4 @@
+output/
+.worktrees/
+__pycache__/
+*.pyc
