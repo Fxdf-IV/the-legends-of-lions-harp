@@ -1,0 +1,512 @@
+# scripts/dungeon/dungeon.gd
+# Run de 5–8 minutos: arena, diretor de encontros, XP/level up, fonte, baú, chefe e resultado.
+# Pacing (GDD v3.0, seção 13.0): 1º minuto ensina movimento/dash; armas e infusões depois;
+# chefe aos 5:30 de combate; vitória ao derrotá-lo. Pausas não contam no relógio.
+extends Node2D
+
+const ARENA: Rect2 = Rect2(0, 0, 2560, 1664)
+const WALL: float = 64.0
+const BOSS_TIME: float = 330.0
+const MAX_PICKUPS: int = 260
+
+var boss_time: float = BOSS_TIME
+
+var world: Node2D
+var hero: HeroAzlan
+var hud: GameHUD
+var _choice: ChoiceScreen
+var _pause: PauseMenu
+var _result: ResultScreen
+
+var _inner: Rect2
+var _block_rects: Array = []
+var _pillars: Array = []
+var _torches: Array = []
+var _fountain: Interactable
+var _chest: Interactable
+var _fountain_cd: float = 0.0
+
+var _modal: int = 0
+var _menu_open: bool = false
+var _running: bool = false
+var _ending: bool = false
+var _pending_levels: int = 0
+var _choice_mode: String = ""
+var _current_offers: Array = []
+
+var _spawn_t: float = 1.0
+var _elite_t: float = 70.0
+var _boss: BossZombieElite = null
+var _boss_spawned: bool = false
+var _hints_done: Dictionary = {}
+var _flicker_t: float = 0.0
+
+
+func _ready() -> void:
+	add_to_group("dungeon")
+	GameManager.start_run()
+	_inner = ARENA.grow(-WALL)
+	_build_world()
+	_spawn_hero()
+	_build_ui()
+	EventBus.enemy_killed.connect(_on_enemy_killed)
+	EventBus.hero_died.connect(_on_hero_died)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
+	EventBus.plasma_activated.connect(_on_plasma)
+	EventBus.weapon_equipped.connect(_on_weapon_equipped)
+	EventBus.ultimate_charge_changed.connect(_on_ult_charge)
+	AudioManager.play_music("music_dungeon")
+	_open_kit_choice()
+
+
+# ─── Construção do cenário ───────────────────────────────────────────────────
+func _build_world() -> void:
+	var cm := CanvasModulate.new()
+	cm.color = Color(0.54, 0.52, 0.62)
+	add_child(cm)
+
+	# Piso e detalhes
+	MapBuilder.tiled(self, MapBuilder.tex("floor_stone_pattern"), ARENA, Color(0.62, 0.62, 0.7), -20)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1337
+	for i in range(26):
+		var p := Vector2(rng.randi_range(2, 37) * 64, rng.randi_range(2, 23) * 64)
+		var t: String = ["floor_stone_grate", "floor_stone_pattern_small", "floor_stone"][rng.randi() % 3]
+		MapBuilder.tiled(self, MapBuilder.tex(t), Rect2(p, Vector2(64, 64)), Color(0.55, 0.55, 0.62), -19)
+
+	world = Node2D.new()
+	world.y_sort_enabled = true
+	add_child(world)
+
+	# Paredes externas
+	var brick: Texture2D = MapBuilder.tex("wall_brick_stone_center")
+	var stone: Texture2D = MapBuilder.tex("floor_stone")
+	var dark := Color(0.35, 0.34, 0.42)
+	MapBuilder.tiled(self, brick, Rect2(0, 0, ARENA.size.x, WALL * 1.6), Color(0.75, 0.75, 0.85), -18)
+	MapBuilder.tiled(self, stone, Rect2(0, 0, ARENA.size.x, WALL * 0.5), dark, -17)
+	MapBuilder.tiled(self, stone, Rect2(0, 0, WALL, ARENA.size.y), dark, -17)
+	MapBuilder.tiled(self, stone, Rect2(ARENA.size.x - WALL, 0, WALL, ARENA.size.y), dark, -17)
+	MapBuilder.tiled(self, stone, Rect2(0, ARENA.size.y - WALL, ARENA.size.x, WALL), dark, -17)
+	MapBuilder.solid_rect(self, Rect2(0, 0, ARENA.size.x, WALL * 1.6))
+	MapBuilder.solid_rect(self, Rect2(0, 0, WALL, ARENA.size.y))
+	MapBuilder.solid_rect(self, Rect2(ARENA.size.x - WALL, 0, WALL, ARENA.size.y))
+	MapBuilder.solid_rect(self, Rect2(0, ARENA.size.y - WALL, ARENA.size.x, WALL))
+	_inner = Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6)
+
+	# Blocos internos: criam rotas e coberturas sem fechar a arena
+	_block_rects = [
+		Rect2(640, 448, 64, 320), Rect2(640, 448, 256, 64),
+		Rect2(1856, 1088, 64, 320), Rect2(1664, 1344, 256, 64),
+		Rect2(1152, 1216, 256, 64), Rect2(1856, 384, 320, 64),
+	]
+	for r in _block_rects:
+		MapBuilder.wall_block(world, r, stone, brick, dark, Color(0.7, 0.7, 0.8))
+
+	# Pilares
+	_pillars = [Vector2(448, 1150), Vector2(1088, 512), Vector2(1472, 512), Vector2(2240, 832),
+		Vector2(1024, 1000), Vector2(832, 1408), Vector2(2304, 1408), Vector2(384, 320)]
+	for p in _pillars:
+		MapBuilder.prop(world, p, MapBuilder.sprite_tex("pillar"), 1.0, 22.0)
+
+	# Tochas na parede superior (luz âmbar)
+	for x in [256, 768, 1280, 1792, 2304]:
+		var torch: Sprite2D = MapBuilder.prop(world, Vector2(x, 96), MapBuilder.sprite_tex("torch"), 1.2)
+		var light: PointLight2D = LightUtil.make_light(Color(1.0, 0.62, 0.3), 1.0, 3.2)
+		light.position = Vector2(0, -10) / 1.2
+		torch.add_child(light)
+		_torches.append(light)
+	for p in [Vector2(320, 1300), Vector2(2200, 300), Vector2(1280, 1500)]:
+		var l2: PointLight2D = LightUtil.make_light(Color(0.45, 0.75, 1.0), 0.55, 3.0)
+		l2.position = p
+		add_child(l2)
+
+	# Fonte de Vitalidade (sudoeste) e baú de arma (nordeste)
+	_fountain = Interactable.create(world, Vector2(330, 1340), MapBuilder.sprite_tex("fountain_active"), "Beber da Fonte de Vitalidade", 1.0, 30.0)
+	_fountain.interact_radius = 95.0
+	_fountain.interacted.connect(_on_fountain)
+	var fl: PointLight2D = LightUtil.make_light(Color(0.4, 0.8, 1.0), 0.8, 2.0)
+	fl.position = Vector2(0, -30)
+	_fountain.add_child(fl)
+	_chest = Interactable.create(world, Vector2(2240, 260), MapBuilder.sprite_tex("chest_closed"), "Abrir baú de arma", 1.0, 26.0)
+	_chest.interact_radius = 90.0
+	_chest.interacted.connect(_on_chest)
+	var cl: PointLight2D = LightUtil.make_light(Color(1.0, 0.85, 0.4), 0.7, 1.6)
+	cl.position = Vector2(0, -20)
+	_chest.add_child(cl)
+
+
+func _spawn_hero() -> void:
+	hero = HeroAzlan.new()
+	hero.position = ARENA.get_center() + Vector2(0, 80)
+	world.add_child(hero)
+	hero.set_camera_limits(ARENA)
+	hero.set_light_enabled(true)
+	hero.snap_camera()
+
+
+func _build_ui() -> void:
+	hud = GameHUD.new()
+	hud.hero = hero
+	hud.dungeon = self
+	add_child(hud)
+	_choice = ChoiceScreen.new()
+	add_child(_choice)
+	_choice.chosen.connect(_on_choice)
+	_pause = PauseMenu.new()
+	add_child(_pause)
+	_pause.resumed.connect(_on_pause_closed)
+	_pause.abandon_requested.connect(_on_abandon)
+	_result = ResultScreen.new()
+	add_child(_result)
+	_result.tavern_requested.connect(func(): GameManager.goto_tavern())
+	_result.retry_requested.connect(func(): GameManager.goto_dungeon())
+
+
+# ─── Colisão lógica (projéteis) ──────────────────────────────────────────────
+func is_point_blocked(p: Vector2) -> bool:
+	if not _inner.has_point(p):
+		return true
+	for r in _block_rects:
+		if r.has_point(p):
+			return true
+	for c in _pillars:
+		if p.distance_to(c) < 24.0:
+			return true
+	return false
+
+
+# ─── Loop ────────────────────────────────────────────────────────────────────
+func _process(delta: float) -> void:
+	_flicker_t += delta
+	for i in range(_torches.size()):
+		_torches[i].energy = 0.95 + 0.12 * sin(_flicker_t * 9.0 + i * 1.7) + 0.06 * sin(_flicker_t * 23.0 + i)
+	if not _running or _ending:
+		return
+	RunData.run_time += delta
+	_update_hints()
+	_update_director(delta)
+	if _fountain_cd > 0.0:
+		_fountain_cd -= delta
+		if _fountain_cd <= 0.0:
+			_fountain.enabled = true
+			_fountain.set_texture(MapBuilder.sprite_tex("fountain_active"))
+			EventBus.emit_signal("hint_requested", "A Fonte de Vitalidade voltou a jorrar.", 3.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") and _running and not _ending and _modal == 0 and not _menu_open:
+		get_viewport().set_input_as_handled()
+		_menu_open = true
+		GameManager.state = GameManager.GameState.PAUSED
+		get_tree().paused = true
+		_pause.open()
+
+
+func _on_pause_closed() -> void:
+	_menu_open = false
+	GameManager.state = GameManager.GameState.PLAYING
+	if _modal == 0:
+		get_tree().paused = false
+
+
+func _push_modal() -> void:
+	_modal += 1
+	get_tree().paused = true
+
+
+func _pop_modal() -> void:
+	_modal = maxi(0, _modal - 1)
+	if _modal == 0 and not _menu_open:
+		get_tree().paused = false
+
+
+# ─── Diretor de encontros ────────────────────────────────────────────────────
+func _update_director(delta: float) -> void:
+	var t: float = RunData.run_time
+	if not _boss_spawned and t >= BOSS_TIME:
+		_spawn_boss()
+	var alive: int = get_tree().get_nodes_in_group("enemy").size()
+	var interval: float
+	var max_alive: int
+	var weights: Dictionary
+	if _boss_spawned:
+		interval = 1.7
+		max_alive = 16
+		weights = {"common": 6, "runner": 4}
+	elif t < 40.0:
+		interval = 1.5
+		max_alive = 12
+		weights = {"common": 1}
+	elif t < 120.0:
+		interval = 0.95
+		max_alive = 28
+		weights = {"common": 7, "runner": 3}
+	elif t < 240.0:
+		interval = 0.62
+		max_alive = 45
+		weights = {"common": 5, "runner": 3, "ranged": 2}
+	else:
+		interval = 0.42
+		max_alive = 62
+		weights = {"common": 45, "runner": 30, "ranged": 25}
+	_spawn_t -= delta
+	if _spawn_t <= 0.0:
+		_spawn_t = interval
+		if alive < max_alive:
+			var pack: int = 1 if t < 60.0 else randi_range(1, 3)
+			var type_id: String = _weighted(weights)
+			var pos: Vector2 = _find_spawn_point()
+			if pos != Vector2.INF:
+				for i in range(pack):
+					spawn_enemy(type_id, pos + Vector2(randf_range(-30, 30), randf_range(-30, 30)))
+	if t >= 120.0 and not _boss_spawned:
+		_elite_t -= delta
+		if _elite_t <= 0.0:
+			_elite_t = 50.0 if t < 240.0 else 34.0
+			var ep: Vector2 = _find_spawn_point()
+			if ep != Vector2.INF:
+				spawn_enemy("elite", ep)
+				_hint_once("elite", "Um Zumbi Couraçado se aproxima — ele resiste a empurrões.", 4.0)
+
+
+func _weighted(weights: Dictionary) -> String:
+	var total: float = 0.0
+	for k in weights.keys():
+		total += float(weights[k])
+	var r: float = randf() * total
+	for k in weights.keys():
+		r -= float(weights[k])
+		if r <= 0.0:
+			return k
+	return weights.keys()[0]
+
+
+func _hp_scale() -> float:
+	return 1.0 + RunData.run_time / 60.0 * 0.22
+
+
+func _find_spawn_point() -> Vector2:
+	for attempt in range(14):
+		var ang: float = randf() * TAU
+		var dist: float = randf_range(560.0, 820.0)
+		var p: Vector2 = hero.global_position + Vector2.from_angle(ang) * dist
+		var safe: Rect2 = _inner.grow(-30.0)
+		if not safe.has_point(p):
+			continue
+		if is_point_blocked(p) or is_point_blocked(p + Vector2(0, -20)):
+			continue
+		return p
+	return Vector2.INF
+
+
+func spawn_enemy(type_id: String, pos: Vector2) -> Enemy:
+	var e := Enemy.new()
+	e.setup(type_id, _hp_scale(), hero)
+	e.position = pos
+	world.add_child(e)
+	return e
+
+
+func spawn_enemy_near(type_id: String, center: Vector2, radius: float) -> void:
+	for attempt in range(8):
+		var p: Vector2 = center + Vector2.from_angle(randf() * TAU) * radius
+		if not is_point_blocked(p):
+			spawn_enemy(type_id, p)
+			return
+
+
+func _spawn_boss() -> void:
+	_boss_spawned = true
+	var pos: Vector2 = Vector2.INF
+	for attempt in range(20):
+		var p: Vector2 = hero.global_position + Vector2.from_angle(randf() * TAU) * 430.0
+		if _inner.grow(-80.0).has_point(p) and not is_point_blocked(p):
+			pos = p
+			break
+	if pos == Vector2.INF:
+		pos = ARENA.get_center()
+	_boss = BossZombieElite.new()
+	_boss.setup("boss", 1.0, hero)
+	_boss.position = pos
+	world.add_child(_boss)
+	BurstFX.spawn(world, pos + Vector2(0, -60), Color(0.7, 0.3, 1.0), 180.0, 30, true, 0.8)
+	AudioManager.play("boss_roar", 1.0, 0.0)
+	EventBus.emit_signal("screen_shake_requested", 12.0)
+	EventBus.emit_signal("boss_spawned", _boss)
+	EventBus.emit_signal("hint_requested", "O ZUMBI ELITE despertou! Observe as marcas no chão e puna na recuperação.", 5.0)
+
+
+# ─── Recompensas ─────────────────────────────────────────────────────────────
+func _on_enemy_killed(enemy: Node) -> void:
+	RunData.kills += 1
+	var pos: Vector2 = enemy.global_position
+	var too_many: bool = get_tree().get_nodes_in_group("pickup").size() > MAX_PICKUPS
+	if enemy is BossZombieElite:
+		for i in range(8):
+			Pickup.spawn(world, pos + Vector2.from_angle(TAU * i / 8.0) * 40.0, "xp", 5)
+		for i in range(10):
+			Pickup.spawn(world, pos + Vector2.from_angle(randf() * TAU) * randf_range(20, 90), "gold", 3)
+		return
+	if too_many:
+		on_xp_collected(int(enemy.xp_value))
+	else:
+		Pickup.spawn(world, pos, "xp", int(enemy.xp_value))
+	if enemy.is_elite:
+		for i in range(randi_range(3, 5)):
+			Pickup.spawn(world, pos, "gold", 1)
+	elif randf() < 0.05:
+		Pickup.spawn(world, pos, "gold", 1)
+
+
+func on_xp_collected(value: int) -> void:
+	if _ending:
+		RunData.add_xp(value)
+		return
+	var levels: int = RunData.add_xp(value)
+	if levels > 0:
+		_pending_levels += levels
+		AudioManager.play("level_up", 0.8, 0.0)
+		if _choice_mode == "":
+			_open_level_up()
+
+
+# ─── Escolhas (kit inicial e level up) ───────────────────────────────────────
+func _open_kit_choice() -> void:
+	_choice_mode = "kit"
+	_push_modal()
+	_current_offers = [
+		{"tag": "DASH", "title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor. Ótimo para atravessar a horda.", "color": Color(0.95, 0.8, 0.5)},
+		{"tag": "PASSIVA", "title": "Maestria de Troca II", "desc": "Crítico da troca causa 2,5× (antes 2×), empurrão maior e +50% de carga da ultimate ao trocar.", "color": Color(1.0, 0.7, 0.35)},
+		{"tag": "ATIVA", "title": "Ponteiro de Ferro II", "desc": "Recarga de 6 s → 4,5 s e +50% de dano. A Vulnerabilidade (+30% de dano recebido) dura 4 s.", "color": Color(1.0, 0.5, 0.35)},
+	]
+	_choice.open("Prepare-se, Azlan", "Escolha a melhoria inicial do seu kit — ela define o estilo desta run.", _current_offers)
+
+
+func _open_level_up() -> void:
+	_choice_mode = "level"
+	_push_modal()
+	_current_offers = LevelUpSystem.generate_offers()
+	_choice.open("Nível %d!" % (RunData.current_level - _pending_levels + 1), "Escolha uma melhoria (1, 2 ou 3).", _current_offers)
+
+
+func _on_choice(index: int) -> void:
+	var mode: String = _choice_mode
+	_choice_mode = ""
+	if mode == "kit":
+		var keys: Array = ["dash", "passive", "active"]
+		RunData.kit_levels[keys[index]] = 2
+		_pop_modal()
+		_running = true
+		hero.snap_camera()
+		return
+	if mode == "level":
+		LevelUpSystem.apply_offer(_current_offers[index])
+		_pending_levels = maxi(0, _pending_levels - 1)
+		_pop_modal()
+		if _pending_levels > 0:
+			_open_level_up()
+
+
+# ─── Interações ──────────────────────────────────────────────────────────────
+func _on_fountain(h: Node) -> void:
+	if RunData.hp >= RunData.max_hp:
+		EventBus.emit_signal("hint_requested", "Você já está com a vida cheia.", 2.0)
+		return
+	h.heal(RunData.max_hp * 0.4)
+	AudioManager.play("heal", 0.8, 0.0)
+	BurstFX.spawn(world, h.global_position + Vector2(0, -40), Color(0.4, 1.0, 0.6), 70.0, 16, true, 0.5)
+	_fountain.enabled = false
+	_fountain.set_texture(MapBuilder.sprite_tex("fountain_empty"))
+	_fountain_cd = 90.0
+	EventBus.emit_signal("hint_requested", "A fonte secou. Ela volta a jorrar em 90 segundos.", 3.0)
+
+
+func _on_chest(_h: Node) -> void:
+	_chest.enabled = false
+	_chest.set_texture(MapBuilder.sprite_tex("chest_open"))
+	AudioManager.play("chest", 0.9, 0.0)
+	BurstFX.spawn(world, _chest.global_position + Vector2(0, -30), Color(1.0, 0.85, 0.4), 80.0, 18, true, 0.6)
+	var slot: int = RunData.first_empty_slot()
+	if slot >= 0 and not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
+		RunData.equip_weapon(load(RunData.WEAPON_SPEAR), slot)
+	else:
+		for i in range(6):
+			Pickup.spawn(world, _chest.global_position + Vector2(randf_range(-40, 40), 30), "gold", 2)
+		EventBus.emit_signal("hint_requested", "O baú estava cheio de ouro!", 3.0)
+
+
+func _on_weapon_equipped(slot: int, weapon: WeaponData) -> void:
+	if not _running:
+		return
+	EventBus.emit_signal("hint_requested", "Nova arma no slot %d: %s! Troque com 1/2/3 ou a roda do mouse — o próximo golpe é CRÍTICO." % [slot + 1, weapon.weapon_name], 6.0)
+
+
+func _on_plasma() -> void:
+	AudioManager.play("explosion", 0.7, 0.0)
+	EventBus.emit_signal("hint_requested", "FUSÃO ELITE: PLASMA! A arma de Fogo marca, a arma de Raio detona em área.", 6.0)
+
+
+func _on_ult_charge(value: float) -> void:
+	if value >= 100.0:
+		_hint_once("ult", "Ultimate pronta! [%s] Desafiando a Morte." % GameManager.describe_action("ultimate"), 4.0)
+
+
+# ─── Dicas de ritmo ──────────────────────────────────────────────────────────
+func _hint_once(id: String, text: String, duration: float) -> void:
+	if _hints_done.has(id):
+		return
+	_hints_done[id] = true
+	EventBus.emit_signal("hint_requested", text, duration)
+
+
+func _update_hints() -> void:
+	var t: float = RunData.run_time
+	if t > 0.5:
+		_hint_once("move", "WASD para mover · o mouse mira · clique (ou segure) para atacar em combo.", 6.0)
+	if t > 9.0:
+		_hint_once("dash", "[%s] Passo do Predador: dash com invulnerabilidade — atravesse a horda." % GameManager.describe_action("dash"), 5.0)
+	if t > 22.0:
+		_hint_once("active", "[%s] Ponteiro de Ferro: estocada que deixa os inimigos Vulneráveis." % GameManager.describe_action("active_skill"), 5.0)
+	if t > 50.0 and _chest.enabled:
+		_hint_once("chest", "Um baú de arma brilha a nordeste. Chegue perto e use [%s]." % GameManager.describe_action("interact"), 6.0)
+	if RunData.hp < RunData.max_hp * 0.4 and _fountain.enabled:
+		_hint_once("fountain", "Vida baixa! A Fonte de Vitalidade fica a sudoeste.", 4.0)
+	if t > BOSS_TIME - 30.0:
+		_hint_once("boss_soon", "Algo desperta nas profundezas... o chefe chega em 30 segundos.", 4.0)
+
+
+# ─── Fim da run ──────────────────────────────────────────────────────────────
+func _on_hero_died() -> void:
+	if _ending:
+		return
+	_ending = true
+	await get_tree().create_timer(1.6, false).timeout
+	_finish(false, "Azlan caiu em combate aos %s." % UIKit.format_time(RunData.run_time))
+
+
+func _on_boss_defeated(_boss_id: String) -> void:
+	if _ending:
+		return
+	_ending = true
+	EventBus.emit_signal("hint_requested", "O Zumbi Elite foi derrotado!", 3.0)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		e.die()
+	for p in get_tree().get_nodes_in_group("pickup"):
+		p.attract()
+	await get_tree().create_timer(2.8, false).timeout
+	_finish(true, "O Zumbi Elite tombou. A taverna celebra seu retorno!")
+
+
+func _on_abandon() -> void:
+	_menu_open = false
+	if _ending:
+		return
+	_ending = true
+	_finish(false, "Você abandonou a run.")
+
+
+func _finish(victory: bool, cause: String) -> void:
+	_running = false
+	get_tree().paused = true
+	var r: Dictionary = GameManager.end_run(victory)
+	_result.show_result(r, cause)

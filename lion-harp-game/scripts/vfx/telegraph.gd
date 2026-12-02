@@ -1,0 +1,68 @@
+# scripts/vfx/telegraph.gd
+# Antecipação de ataque no chão. A área desenhada é exatamente a área de dano aplicada.
+class_name Telegraph
+extends Node2D
+
+var shape: String = "circle"   # "circle" | "line"
+var radius: float = 80.0
+var line_to: Vector2 = Vector2.ZERO   # deslocamento local do fim da linha
+var width: float = 60.0
+var duration: float = 1.0
+var color: Color = Color(1.0, 0.2, 0.15)
+var _t: float = 0.0
+
+
+static func spawn_circle(parent: Node, pos: Vector2, p_radius: float, p_duration: float, p_color: Color = Color(1.0, 0.2, 0.15)) -> Telegraph:
+	var t := Telegraph.new()
+	t.shape = "circle"
+	t.position = pos
+	t.radius = p_radius
+	t.duration = p_duration
+	t.color = p_color
+	t.z_index = -1
+	t.self_modulate = Color(1.9, 1.9, 1.9)
+	parent.add_child(t)
+	return t
+
+
+static func spawn_line(parent: Node, from: Vector2, to: Vector2, p_width: float, p_duration: float, p_color: Color = Color(1.0, 0.2, 0.15)) -> Telegraph:
+	var t := Telegraph.new()
+	t.shape = "line"
+	t.position = from
+	t.line_to = to - from
+	t.width = p_width
+	t.duration = p_duration
+	t.color = p_color
+	t.z_index = -1
+	t.self_modulate = Color(1.9, 1.9, 1.9)
+	parent.add_child(t)
+	return t
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	if _t > duration + 0.12:
+		queue_free()
+		return
+	queue_redraw()
+
+
+func _draw() -> void:
+	var k: float = clampf(_t / duration, 0.0, 1.0)
+	var pulse: float = 0.5 + 0.5 * sin(_t * 18.0)
+	var edge: Color = Color(color.r, color.g, color.b, 0.55 + 0.35 * pulse)
+	var fill: Color = Color(color.r, color.g, color.b, 0.12)
+	var fill2: Color = Color(color.r, color.g, color.b, 0.35)
+	if shape == "line":
+		var dir: Vector2 = line_to.normalized()
+		var side: Vector2 = dir.orthogonal() * width * 0.5
+		var outer := PackedVector2Array([side, line_to + side, line_to - side, -side])
+		draw_colored_polygon(outer, fill)
+		var inner_end: Vector2 = line_to * k
+		var inner := PackedVector2Array([side, inner_end + side, inner_end - side, -side])
+		draw_colored_polygon(inner, fill2)
+		draw_polyline(PackedVector2Array([side, line_to + side, line_to - side, -side, side]), edge, 2.0)
+	else:
+		draw_circle(Vector2.ZERO, radius, fill)
+		draw_circle(Vector2.ZERO, radius * k, fill2)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, edge, 2.5)

@@ -1,117 +1,88 @@
 # scripts/systems/combo_system.gd
-# Gerencia a execução dos combos da arma ativa.
-# É um Node filho do herói, configurado via setup() após o _ready.
-# Escuta EventBus.attack_requested e EventBus.weapon_switched.
+# Executa os combos da arma ativa com identidade por execução:
+# trocar de arma, dar dash ou morrer cancela golpes pendentes (nenhum hit tardio).
+# A arma e o índice são capturados no início do golpe; o herói resolve a geometria do acerto.
 class_name ComboSystem
 extends Node
 
-# ─── Configuração ────────────────────────────────────────────────────────────
-# Janela em segundos para o jogador continuar o combo após um movimento
-const COMBO_WINDOW: float = 0.8
+signal move_started(move: ComboMove, weapon: WeaponData, index: int, duration: float)
+signal move_hit(move: ComboMove, weapon: WeaponData, index: int)
+signal move_finished()
 
-# ─── Estado interno ───────────────────────────────────────────────────────────
-var _combo_index: int = 0 # Qual movimento do combo será executado a seguir
-var _is_attacking: bool = false # Bloqueia novos ataques enquanto true
-var _combo_reset_timer: float = 0.0 # Conta o tempo desde o último ataque para resetar
+const COMBO_WINDOW: float = 0.8   # segundos para continuar o combo após um golpe
+const FRAME_RATE: float = 60.0     # referência autoral dos ComboMove (frames → segundos)
 
-# ─── Referências (injetadas via setup()) ─────────────────────────────────────
-var _body_anim: AnimationPlayer = null
-var _weapon_anim: AnimationPlayer = null
-var _hero: CharacterBody2D = null
+var _combo_index: int = 0
+var _is_attacking: bool = false
+var _combo_reset_timer: float = 0.0
+var _exec_id: int = 0
+var _buffered: bool = false
+var _buffer_weapon: WeaponData = null
+var _buffer_speed: float = 1.0
 
-# ─── Inicialização ───────────────────────────────────────────────────────────
-
-func setup(hero: CharacterBody2D, body_anim: AnimationPlayer, weapon_anim: AnimationPlayer) -> void:
-	# Chamado pelo herói após o _ready, quando todos os nós já existem
-	_hero = hero
-	_body_anim = body_anim
-	_weapon_anim = weapon_anim
-	print("[ComboSystem] Setup concluído")
-
-func _ready() -> void:
-	# Conecta os signals do EventBus ao receber o sinal de ataque e de troca
-	EventBus.attack_requested.connect(request_attack)
-	EventBus.weapon_switched.connect(_on_weapon_switched)
-
-# ─── Loop principal ───────────────────────────────────────────────────────────
 
 func _process(delta: float) -> void:
-	# Se não está atacando, conta o tempo para resetar o combo
 	if not _is_attacking and _combo_reset_timer > 0.0:
 		_combo_reset_timer -= delta
 		if _combo_reset_timer <= 0.0:
 			_combo_index = 0
-			print("[ComboSystem] Combo resetado (timeout)")
 
-# ─── API Pública ─────────────────────────────────────────────────────────────
 
-func request_attack() -> void:
-	# Busca a arma ativa do RunData
-	var weapon: WeaponData = RunData.get_active_weapon()
-	if weapon == null:
-		print("[ComboSystem] Sem arma equipada no slot ativo")
-		return
-	if weapon.combo_moves.is_empty():
-		print("[ComboSystem] Arma '%s' não tem combo_moves" % weapon.weapon_name)
-		return
+func is_attacking() -> bool:
+	return _is_attacking
+
+
+func request_attack(weapon: WeaponData, speed_mult: float = 1.0) -> bool:
+	if weapon == null or weapon.combo_moves.is_empty():
+		return false
 	if _is_attacking:
-		# TODO: implementar cancel window (can_cancel_after_frame) no futuro
-		return
-
-	# Cicla de volta ao início se chegou ao fim do combo
+		# Buffer de entrada: o próximo golpe sai assim que o atual termina
+		_buffered = true
+		_buffer_weapon = weapon
+		_buffer_speed = speed_mult
+		return false
 	if _combo_index >= weapon.combo_moves.size():
 		_combo_index = 0
-
 	var move: ComboMove = weapon.combo_moves[_combo_index]
-	print("[ComboSystem] Executando move %d da arma '%s'" % [_combo_index, weapon.weapon_name])
+	var index: int = _combo_index
 	_combo_index += 1
-	_execute_move(move)
+	_execute_move(move, weapon, index, maxf(0.2, speed_mult))
+	return true
 
-# ─── Execução de movimento ───────────────────────────────────────────────────
 
-func _execute_move(move: ComboMove) -> void:
+func cancel(reset_combo: bool = true) -> void:
+	_exec_id += 1
+	_is_attacking = false
+	_buffered = false
+	if reset_combo:
+		_combo_index = 0
+		_combo_reset_timer = 0.0
+
+
+func _execute_move(move: ComboMove, weapon: WeaponData, index: int, speed_mult: float) -> void:
+	_exec_id += 1
+	var my_id: int = _exec_id
 	_is_attacking = true
 	_combo_reset_timer = COMBO_WINDOW
+	var duration: float = move.duration / speed_mult
+	var hit_time: float = minf((move.damage_frame / FRAME_RATE) / speed_mult, duration)
+	move_started.emit(move, weapon, index, duration)
 
-	# TODO: _apply_direction_to_animations() — flip/rotação baseado na direção do herói
+	# Timers respeitam a pausa (process_always = false)
+	await get_tree().create_timer(hit_time, false).timeout
+	if my_id != _exec_id:
+		return
+	move_hit.emit(move, weapon, index)
+	EventBus.emit_signal("combo_hit", move, index)
 
-	# Toca as animações de corpo e arma nos seus AnimationPlayers separados
-	if _body_anim != null and _body_anim.has_animation(move.body_animation):
-		_body_anim.play(move.body_animation)
-	else:
-		print("[ComboSystem] Animação de corpo '%s' não encontrada (pulando)" % move.body_animation)
-
-	if _weapon_anim != null and _weapon_anim.has_animation(move.weapon_animation):
-		_weapon_anim.play(move.weapon_animation)
-	else:
-		print("[ComboSystem] Animação de arma '%s' não encontrada (pulando)" % move.weapon_animation)
-
-	# Aplica impulso de movimento ao herói (ex: avanço no thrust)
-	if move.movement_impulse != Vector2.ZERO:
-		EventBus.emit_signal("apply_movement_impulse", move.movement_impulse)
-
-	# Aguarda o frame exato do dano (damage_frame / 60fps)
-	var frame_time: float = move.damage_frame / 60.0
-	await get_tree().create_timer(frame_time).timeout
-
-	# Emite o sinal de dano — os inimigos escutam isso
-	EventBus.emit_signal("combo_hit", move, _combo_index - 1)
-	print("[ComboSystem] combo_hit emitido | move_index=%d | damage_multiplier=%.2f" % [_combo_index - 1, move.damage_multiplier])
-
-	# Aguarda o restante da duração do movimento
-	var remaining: float = move.duration - frame_time
+	var remaining: float = duration - hit_time
 	if remaining > 0.0:
-		await get_tree().create_timer(remaining).timeout
-
+		await get_tree().create_timer(remaining, false).timeout
+		if my_id != _exec_id:
+			return
 	_is_attacking = false
+	move_finished.emit()
 	EventBus.emit_signal("combo_finished")
-	print("[ComboSystem] combo_finished")
-
-# ─── Listeners de EventBus ───────────────────────────────────────────────────
-
-func _on_weapon_switched(_from: int, _to: int) -> void:
-	# Troca de arma sempre reseta o combo para o início
-	_combo_index = 0
-	_is_attacking = false
-	_combo_reset_timer = 0.0
-	print("[ComboSystem] Arma trocada — combo resetado para índice 0")
+	if _buffered:
+		_buffered = false
+		request_attack(_buffer_weapon, _buffer_speed)

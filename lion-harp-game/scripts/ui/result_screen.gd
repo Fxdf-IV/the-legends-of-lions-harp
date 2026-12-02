@@ -1,0 +1,69 @@
+# scripts/ui/result_screen.gd
+# Resultado da run: causa, estatísticas, ganhos e perdas (regras de derrota do GDD v3.0, 13.0).
+class_name ResultScreen
+extends CanvasLayer
+
+signal tavern_requested()
+signal retry_requested()
+
+var _vb: VBoxContainer
+
+
+func _ready() -> void:
+	layer = 40
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	root.add_child(UIKit.dim_rect(0.75))
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+	var panel := UIKit.panel()
+	panel.custom_minimum_size = Vector2(560, 0)
+	center.add_child(panel)
+	_vb = VBoxContainer.new()
+	_vb.add_theme_constant_override("separation", 10)
+	panel.add_child(_vb)
+	visible = false
+
+
+func show_result(r: Dictionary, cause: String) -> void:
+	for c in _vb.get_children():
+		c.queue_free()
+	var victory: bool = bool(r.get("victory", false))
+	_vb.add_child(UIKit.label("VITÓRIA" if victory else "DERROTA", 46, UIKit.C_GOLD if victory else UIKit.C_RED, HORIZONTAL_ALIGNMENT_CENTER, 8))
+	_vb.add_child(UIKit.label(cause, 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	_vb.add_child(HSeparator.new())
+	var stats: String = "Tempo: %s    Nível: %d    Abates: %d" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0))]
+	_vb.add_child(UIKit.label(stats, 18, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	if bool(r.get("plasma", false)):
+		_vb.add_child(UIKit.label("◆ Fusão Elite alcançada: PLASMA", 17, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER))
+	_vb.add_child(HSeparator.new())
+	_vb.add_child(UIKit.label("Levado para a taverna", 22, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
+	_vb.add_child(_reward_row("Ouro", int(r.get("gold_found", 0)), int(r.get("gold", 0))))
+	_vb.add_child(_reward_row("Sucata", int(r.get("scrap_found", 0)), int(r.get("scrap", 0))))
+	_vb.add_child(_reward_row("XP da taverna", int(r.get("xp_found", 0)), int(r.get("xp", 0))))
+	if not victory:
+		_vb.add_child(UIKit.label("Derrota: ouro da run perdido · 40% da sucata · 50% do XP", 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	_vb.add_child(HSeparator.new())
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 14)
+	_vb.add_child(hb)
+	var b_tavern := UIKit.button("Voltar à Taverna", 20, 230)
+	b_tavern.pressed.connect(func(): tavern_requested.emit())
+	hb.add_child(b_tavern)
+	var b_retry := UIKit.button("Nova run", 20, 180)
+	b_retry.pressed.connect(func(): retry_requested.emit())
+	hb.add_child(b_retry)
+	visible = true
+	b_tavern.grab_focus()
+	AudioManager.play("victory" if victory else "defeat", 0.9, 0.0)
+
+
+func _reward_row(res_name: String, found: int, kept: int) -> Label:
+	var text: String = "%s: +%d" % [res_name, kept]
+	if found != kept:
+		text = "%s: +%d  (encontrado %d)" % [res_name, kept, found]
+	return UIKit.label(text, 19, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)

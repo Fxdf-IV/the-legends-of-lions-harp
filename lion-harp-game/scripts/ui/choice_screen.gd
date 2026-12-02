@@ -1,0 +1,104 @@
+# scripts/ui/choice_screen.gd
+# Tela modal com até 3 cartas de escolha (level up e melhoria inicial do kit).
+# Teclas 1/2/3 ou clique escolhem. Funciona com o jogo pausado.
+class_name ChoiceScreen
+extends CanvasLayer
+
+signal chosen(index: int)
+
+var _root: Control
+var _cards_box: HBoxContainer
+var _title: Label
+var _subtitle: Label
+var _count: int = 0
+var _open: bool = false
+var _opened_at: float = 0.0
+
+
+func _ready() -> void:
+	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+	_root.add_child(UIKit.dim_rect(0.7))
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(center)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 18)
+	center.add_child(vb)
+	_title = UIKit.label("", 40, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 8)
+	vb.add_child(_title)
+	_subtitle = UIKit.label("", 18, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	vb.add_child(_subtitle)
+	_cards_box = HBoxContainer.new()
+	_cards_box.add_theme_constant_override("separation", 22)
+	_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_child(_cards_box)
+	visible = false
+
+
+func open(title: String, subtitle: String, options: Array) -> void:
+	for c in _cards_box.get_children():
+		c.queue_free()
+	_title.text = title
+	_subtitle.text = subtitle
+	_count = options.size()
+	for i in range(options.size()):
+		_cards_box.add_child(_make_card(i, options[i]))
+	visible = true
+	_open = true
+	_opened_at = Time.get_ticks_msec() / 1000.0
+
+
+func is_open() -> bool:
+	return _open
+
+
+func _make_card(index: int, opt: Dictionary) -> Control:
+	var accent: Color = opt.get("color", UIKit.C_GOLD)
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(300, 330)
+	card.add_theme_stylebox_override("panel", UIKit.style_box(Color(0.13, 0.09, 0.08, 0.97), accent, 3, 10, 16))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 10)
+	card.add_child(vb)
+	vb.add_child(UIKit.label(String(opt.get("tag", "")), 14, accent, HORIZONTAL_ALIGNMENT_CENTER))
+	var t := UIKit.label(String(opt.get("title", "")), 22, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 5)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size = Vector2(268, 0)
+	vb.add_child(t)
+	var sep := HSeparator.new()
+	vb.add_child(sep)
+	var d := UIKit.label(String(opt.get("desc", "")), 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(268, 0)
+	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(d)
+	var b := UIKit.button("Escolher  [%d]" % (index + 1), 18, 200)
+	b.pressed.connect(_choose.bind(index))
+	vb.add_child(b)
+	return card
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _open:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k: int = event.physical_keycode
+		if k >= KEY_1 and k <= KEY_3:
+			var idx: int = k - KEY_1
+			if idx < _count:
+				get_viewport().set_input_as_handled()
+				_choose(idx)
+
+
+func _choose(index: int) -> void:
+	# Pequeno atraso evita escolher sem querer com clique/tecla que já estava pressionado
+	if not _open or Time.get_ticks_msec() / 1000.0 - _opened_at < 0.25:
+		return
+	_open = false
+	visible = false
+	AudioManager.play("ui_confirm", 0.7, 0.0)
+	chosen.emit(index)

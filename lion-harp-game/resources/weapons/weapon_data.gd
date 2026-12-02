@@ -18,10 +18,10 @@ enum WeaponType {
 # Nome de exibição da arma (ex: "Espada Longa")
 @export var weapon_name: String = ""
 
-# Tipo da arma — controla animações e mecânicas específicas futuras
+# Tipo da arma — controla animações e mecânicas específicas
 @export var weapon_type: WeaponType = WeaponType.SWORD
 
-# Sprite da arma renderizado no weapon_anchor do herói
+# Sprite da arma renderizado na mão do herói (se vazio, o herói usa o sprite padrão do tipo)
 @export var sprite: Texture2D
 
 # Offset do sprite em relação ao ponto de apoio da mão do herói
@@ -41,3 +41,16 @@ enum WeaponType {
 
 # Atributo secundário que escala o dano (0.5x por ponto)
 @export var secondary_attr: String = "DEX"
+
+# ─── Geometria 2D do golpe ───────────────────────────────────────────────────
+# Alcance em pixels a partir do centro do herói
+@export var reach: float = 100.0
+
+# Empurrão base aplicado aos inimigos atingidos
+@export var knockback: float = 140.0
+
+# Cor de destaque (rastro do golpe e HUD)
+@export var accent_color: Color = Color(0.9, 0.9, 1.0)
+
+# Identificador de proficiência usado pelo level up (blades / axes / polearms)
+@export var proficiency_id: String = "blades"

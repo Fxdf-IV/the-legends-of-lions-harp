@@ -1,84 +1,259 @@
 # scripts/autoloads/run_data.gd
-# Dados da run atual: atributos, armas, infusões, nível, XP.
-# Resetado inteiramente ao iniciar uma nova run.
+# Dados da run atual: atributos, armas, infusões, nível, XP, recursos.
+# Resetado inteiramente ao iniciar uma nova run (start_new_run).
 extends Node
 
 # ─── Constantes ──────────────────────────────────────────────────────────────
 const MAX_ATTRIBUTE: int = 20
-const MAX_WEAPON_SLOTS: int = 8  # 8 slots para teste completo do arsenal
+const MAX_WEAPON_SLOTS: int = 3
+const MAX_INFUSION_LEVEL: int = 3
+const MAX_KIT_LEVEL: int = 3
+const BASE_HP: int = 100
 
-# ─── Herói ───────────────────────────────────────────────────────────────────
-# Identifica o tipo de herói ativo — usado por can_equip_weapon() para checar proficiência
-var hero_type: String = "azlan"
+const WEAPON_SWORD: String = "res://resources/weapons/weapon_long_sword_data.tres"
+const WEAPON_AXE: String = "res://resources/weapons/weapon_heavy_axe_data.tres"
+const WEAPON_SPEAR: String = "res://resources/weapons/weapon_spear_data.tres"
 
-# Se true, o herói pode equipar qualquer arma independente de proficiência (item especial futuro)
-var can_ignore_proficiency: bool = false
-
-# ─── Atributos ────────────────────────────────────────────────────────────────
-# FOR, DEX, CON = físicos | INT, WIS, CHA = arcanos
-var attributes: Dictionary = {
-	"FOR": 0, "DEX": 0, "CON": 0,
-	"INT": 0, "WIS": 0, "CHA": 0
+# Proficiências do protótipo: id -> dados (benefício por nível)
+const PROFICIENCIES: Dictionary = {
+	"blades": {"name": "Maestria das Lâminas", "desc": "+15% de dano com a Espada Longa por nível.", "max": 3, "weapon": 0},
+	"axes": {"name": "Fúria do Lenhador", "desc": "+15% de dano com o Machado Pesado por nível.", "max": 3, "weapon": 1},
+	"polearms": {"name": "Disciplina da Haste", "desc": "+15% de dano com a Lança por nível.", "max": 3, "weapon": 2},
+	"swift": {"name": "Passos Ligeiros", "desc": "+8% de velocidade de movimento por nível.", "max": 3, "weapon": -1},
+	"magnet": {"name": "Instinto de Caçador", "desc": "+40% de raio de coleta de XP por nível.", "max": 3, "weapon": -1},
+	"regen": {"name": "Sangue Leonino", "desc": "+0,6 HP regenerado por segundo por nível.", "max": 3, "weapon": -1},
 }
 
-# ─── Arsenal ─────────────────────────────────────────────────────────────────
-var weapon_slots: Array = [null, null, null, null, null, null, null, null]  # 8 slots
-var active_slot: int = 0
+const ELEMENT_NAMES: Dictionary = {"fire": "Fogo", "lightning": "Raio"}
+const ELEMENT_COLORS: Dictionary = {
+	"fire": Color(1.0, 0.55, 0.15),
+	"lightning": Color(0.55, 0.8, 1.0),
+	"plasma": Color(0.85, 0.35, 1.0),
+}
 
-# ─── Progressão ───────────────────────────────────────────────────────────────
+# ─── Herói ───────────────────────────────────────────────────────────────────
+var hero_type: String = "azlan"
+var can_ignore_proficiency: bool = false
+
+var attributes: Dictionary = {"FOR": 0, "DEX": 0, "CON": 0, "INT": 0, "WIS": 0, "CHA": 0}
+
+var max_hp: int = BASE_HP
+var hp: float = BASE_HP
+
+# Níveis do kit (1 = base; o upgrade inicial leva uma habilidade ao nível 2)
+var kit_levels: Dictionary = {"dash": 1, "passive": 1, "active": 1}
+
+# ─── Arsenal ─────────────────────────────────────────────────────────────────
+var weapon_slots: Array = [null, null, null]
+var active_slot: int = 0
+# Uma infusão por arma: {"element": "fire"/"lightning", "level": 1..3}
+var infusions: Array = [{}, {}, {}]
+var plasma_active: bool = false
+var proficiencies: Dictionary = {}
+
+# ─── Progressão ──────────────────────────────────────────────────────────────
 var current_level: int = 1
 var current_xp: int = 0
-var xp_to_next_level: int = 100
+var xp_to_next_level: int = 7
+var total_xp_earned: int = 0
+
+# ─── Recursos e estatísticas da run ─────────────────────────────────────────
+var gold: int = 0
+var kills: int = 0
+var run_time: float = 0.0
+var boss_defeated: bool = false
+var ultimate_charge: float = 0.0
 
 # ─── Flags de ataque (Maestria de Troca) ─────────────────────────────────────
 var _next_attack_flags: Dictionary = {}
 
-# ─── Godot ───────────────────────────────────────────────────────────────────
-func _ready() -> void:
-	pass
 
-# ─── Atributos ────────────────────────────────────────────────────────────────
+# ─── Ciclo da run ────────────────────────────────────────────────────────────
+func start_new_run() -> void:
+	reset()
+	recalc_max_hp()
+	hp = max_hp
+	equip_weapon(load(WEAPON_SWORD), 0)
+	active_slot = 0
+
+
+func reset() -> void:
+	attributes = {"FOR": 0, "DEX": 0, "CON": 0, "INT": 0, "WIS": 0, "CHA": 0}
+	weapon_slots = [null, null, null]
+	infusions = [{}, {}, {}]
+	proficiencies = {}
+	kit_levels = {"dash": 1, "passive": 1, "active": 1}
+	plasma_active = false
+	active_slot = 0
+	current_level = 1
+	current_xp = 0
+	xp_to_next_level = xp_needed(1)
+	total_xp_earned = 0
+	gold = 0
+	kills = 0
+	run_time = 0.0
+	boss_defeated = false
+	ultimate_charge = 0.0
+	_next_attack_flags = {}
+	can_ignore_proficiency = false
+	max_hp = BASE_HP
+	hp = BASE_HP
+
+
+func build_result(victory: bool) -> Dictionary:
+	# Regras do protótipo: vitória entrega tudo; derrota preserva 40% da sucata e 50% do XP, sem ouro
+	var scrap_total: int = int(kills / 4.0) + (25 if boss_defeated else 0)
+	var xp_total: int = int(total_xp_earned / 2.0) + (60 if boss_defeated else 0)
+	var result: Dictionary = {
+		"victory": victory,
+		"time": run_time,
+		"kills": kills,
+		"level": current_level,
+		"plasma": plasma_active,
+		"gold_found": gold,
+		"scrap_found": scrap_total,
+		"xp_found": xp_total,
+	}
+	if victory:
+		result["gold"] = gold
+		result["scrap"] = scrap_total
+		result["xp"] = xp_total
+	else:
+		result["gold"] = 0
+		result["scrap"] = int(round(scrap_total * 0.4))
+		result["xp"] = int(round(xp_total * 0.5))
+	return result
+
+
+# ─── Atributos e derivados ───────────────────────────────────────────────────
 func add_attribute(attr: String, amount: int) -> void:
 	if not attributes.has(attr):
 		push_error("RunData: atributo desconhecido '%s'" % attr)
 		return
-	attributes[attr] = min(attributes[attr] + amount, MAX_ATTRIBUTE)
+	attributes[attr] = mini(int(attributes[attr]) + amount, MAX_ATTRIBUTE)
+	if attr == "CON":
+		var old_max: int = max_hp
+		recalc_max_hp()
+		hp = minf(hp + (max_hp - old_max), max_hp)
 	EventBus.emit_signal("attribute_changed", attr, attributes[attr])
+	EventBus.emit_signal("hero_hp_changed", int(ceil(hp)), max_hp)
+
 
 func get_attribute(attr: String) -> int:
-	return attributes.get(attr, 0)
+	return int(attributes.get(attr, 0))
+
+
+func recalc_max_hp() -> void:
+	max_hp = BASE_HP + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15
+
+
+func get_move_speed_mult() -> float:
+	return (1.0 + get_attribute("DEX") * 0.01) * (1.0 + get_proficiency("swift") * 0.08)
+
+
+func get_attack_speed_mult() -> float:
+	return 1.0 + get_attribute("DEX") * 0.02
+
+
+func get_crit_chance() -> float:
+	return get_attribute("DEX") * 0.015
+
+
+func get_regen_per_second() -> float:
+	return get_attribute("CON") * 0.08 + get_proficiency("regen") * 0.6
+
+
+func get_pickup_radius() -> float:
+	return 95.0 * (1.0 + get_proficiency("magnet") * 0.4)
+
+
+func get_forge_damage_mult() -> float:
+	return 1.0 + SaveManager.get_value("forge_level") * 0.1
+
+
+# ─── Proficiências ───────────────────────────────────────────────────────────
+func get_proficiency(id: String) -> int:
+	return int(proficiencies.get(id, 0))
+
+
+func add_proficiency(id: String) -> void:
+	if not PROFICIENCIES.has(id):
+		return
+	proficiencies[id] = mini(get_proficiency(id) + 1, int(PROFICIENCIES[id]["max"]))
+
+
+func is_proficiency_eligible(id: String) -> bool:
+	var def: Dictionary = PROFICIENCIES[id]
+	if get_proficiency(id) >= int(def["max"]):
+		return false
+	var wtype: int = int(def["weapon"])
+	if wtype >= 0 and not has_weapon_type(wtype):
+		return false
+	return true
+
 
 # ─── Arsenal ─────────────────────────────────────────────────────────────────
-func switch_weapon(slot: int) -> void:
+func switch_weapon(slot: int) -> bool:
 	if slot == active_slot or slot < 0 or slot >= MAX_WEAPON_SLOTS:
-		return
+		return false
+	if weapon_slots[slot] == null:
+		return false
 	var previous_slot: int = active_slot
 	active_slot = slot
 	EventBus.emit_signal("weapon_switched", previous_slot, active_slot)
+	return true
+
+
+func cycle_weapon(direction: int) -> bool:
+	for i in range(1, MAX_WEAPON_SLOTS):
+		var slot: int = posmod(active_slot + direction * i, MAX_WEAPON_SLOTS)
+		if weapon_slots[slot] != null:
+			return switch_weapon(slot)
+	return false
+
 
 func equip_weapon(weapon: WeaponData, slot: int) -> bool:
-	# Equipa uma arma no slot indicado (0–2). Retorna false se proficiência insuficiente.
-	if slot < 0 or slot >= MAX_WEAPON_SLOTS:
-		push_error("RunData.equip_weapon: slot inválido %d" % slot)
+	if weapon == null or slot < 0 or slot >= MAX_WEAPON_SLOTS:
+		push_error("RunData.equip_weapon: arma ou slot inválido %d" % slot)
 		return false
 	if not can_equip_weapon(weapon):
 		return false
 	weapon_slots[slot] = weapon
+	infusions[slot] = {}
 	EventBus.emit_signal("weapon_equipped", slot, weapon)
-	print("[RunData] Equipado '%s' no slot %d" % [weapon.weapon_name, slot])
+	EventBus.emit_signal("weapon_slot_changed", slot, weapon)
 	return true
 
+
 func can_equip_weapon(weapon: WeaponData) -> bool:
-	# Verifica proficiência: se can_ignore_proficiency=true ou lista vazia, sempre permite
-	if can_ignore_proficiency:
-		return true
-	if weapon.proficiency_required.is_empty():
+	if can_ignore_proficiency or weapon.proficiency_required.is_empty():
 		return true
 	return hero_type in weapon.proficiency_required
 
+
 func get_active_weapon() -> WeaponData:
-	# Retorna a arma do slot ativo, ou null se vazio
 	return weapon_slots[active_slot] as WeaponData
+
+
+func get_weapon(slot: int) -> WeaponData:
+	if slot < 0 or slot >= MAX_WEAPON_SLOTS:
+		return null
+	return weapon_slots[slot] as WeaponData
+
+
+func has_weapon_type(wtype: int) -> bool:
+	for w in weapon_slots:
+		if w != null and int(w.weapon_type) == wtype:
+			return true
+	return false
+
+
+func first_empty_slot() -> int:
+	for i in range(MAX_WEAPON_SLOTS):
+		if weapon_slots[i] == null:
+			return i
+	return -1
+
 
 func get_equipped_weapon_count() -> int:
 	var count: int = 0
@@ -87,10 +262,75 @@ func get_equipped_weapon_count() -> int:
 			count += 1
 	return count
 
+
+# ─── Infusões ────────────────────────────────────────────────────────────────
+func get_infusion(slot: int) -> Dictionary:
+	if slot < 0 or slot >= MAX_WEAPON_SLOTS:
+		return {}
+	return infusions[slot]
+
+
+func element_slot(element: String) -> int:
+	for i in range(MAX_WEAPON_SLOTS):
+		if infusions[i].get("element", "") == element:
+			return i
+	return -1
+
+
+func apply_infusion(slot: int, element: String) -> void:
+	var inf: Dictionary = infusions[slot]
+	if inf.is_empty():
+		infusions[slot] = {"element": element, "level": 1}
+	elif inf["element"] == element:
+		inf["level"] = mini(int(inf["level"]) + 1, MAX_INFUSION_LEVEL)
+	else:
+		push_error("RunData.apply_infusion: arma já possui outra infusão")
+		return
+	EventBus.emit_signal("infusion_changed", slot)
+	_check_plasma()
+
+
+func _check_plasma() -> void:
+	if plasma_active:
+		return
+	var f: int = element_slot("fire")
+	var l: int = element_slot("lightning")
+	if f >= 0 and l >= 0 and f != l:
+		if int(infusions[f]["level"]) >= MAX_INFUSION_LEVEL and int(infusions[l]["level"]) >= MAX_INFUSION_LEVEL:
+			plasma_active = true
+			EventBus.emit_signal("plasma_activated")
+
+
+# ─── XP e nível ──────────────────────────────────────────────────────────────
+func xp_needed(level: int) -> int:
+	return 4 + level * 3
+
+
+func add_xp(amount: int) -> int:
+	# Retorna quantos níveis foram ganhos (XP excedente pode gerar vários)
+	current_xp += amount
+	total_xp_earned += amount
+	var levels: int = 0
+	while current_xp >= xp_to_next_level:
+		current_xp -= xp_to_next_level
+		current_level += 1
+		xp_to_next_level = xp_needed(current_level)
+		levels += 1
+	EventBus.emit_signal("xp_gained", amount)
+	if levels > 0:
+		EventBus.emit_signal("level_changed", current_level)
+	return levels
+
+
+func add_gold(amount: int) -> void:
+	gold += amount
+	EventBus.emit_signal("gold_changed", gold)
+
+
 # ─── Flags de próximo ataque ─────────────────────────────────────────────────
-# Nova API: set_attack_flag / consume_attack_flag (nomes do GDD)
 func set_attack_flag(flag: String, value) -> void:
 	_next_attack_flags[flag] = value
+
 
 func consume_attack_flag(flag: String, default_value = null):
 	if _next_attack_flags.has(flag):
@@ -99,20 +339,15 @@ func consume_attack_flag(flag: String, default_value = null):
 		return val
 	return default_value
 
-# API legada preservada como alias (hero_azlan.gd ainda a usa)
+
+func peek_attack_flag(flag: String, default_value = null):
+	return _next_attack_flags.get(flag, default_value)
+
+
+# API legada preservada como alias
 func set_next_attack_flag(flag: String, value) -> void:
 	set_attack_flag(flag, value)
 
+
 func consume_next_attack_flag(flag: String):
 	return consume_attack_flag(flag, null)
-
-# ─── Reset ───────────────────────────────────────────────────────────────────
-func reset() -> void:
-	attributes = {"FOR": 0, "DEX": 0, "CON": 0, "INT": 0, "WIS": 0, "CHA": 0}
-	weapon_slots = [null, null, null, null, null, null, null, null]
-	active_slot = 0
-	current_level = 1
-	current_xp = 0
-	xp_to_next_level = 100
-	_next_attack_flags = {}
-	can_ignore_proficiency = false

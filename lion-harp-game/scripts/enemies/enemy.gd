@@ -1,0 +1,296 @@
+# scripts/enemies/enemy.gd
+# Inimigo genérico da horda 2D: perseguidor, corredor, atirador e elite.
+# Comportamento e números vêm de TYPES; o chefe herda desta classe.
+class_name Enemy
+extends CharacterBody2D
+
+const SPRITE_DIR: String = "res://assets/sprites/game2d/"
+
+const TYPES: Dictionary = {
+	"common": {"name": "Zumbi", "hp": 24.0, "speed": 72.0, "damage": 8, "xp": 1, "tex": "zombie_common", "scale": 0.42, "radius": 16.0, "tint": Color(1, 1, 1)},
+	"runner": {"name": "Esqueleto Ágil", "hp": 14.0, "speed": 128.0, "damage": 6, "xp": 1, "tex": "zombie_runner", "scale": 0.38, "radius": 14.0, "tint": Color(0.92, 1.0, 0.85)},
+	"ranged": {"name": "Arauto Sombrio", "hp": 18.0, "speed": 64.0, "damage": 7, "xp": 2, "tex": "zombie_common", "scale": 0.42, "radius": 16.0, "tint": Color(0.62, 0.82, 1.35), "ranged": true},
+	"elite": {"name": "Zumbi Couraçado", "hp": 160.0, "speed": 58.0, "damage": 15, "xp": 8, "tex": "zombie_elite", "scale": 0.55, "radius": 22.0, "tint": Color(1, 1, 1), "elite": true},
+	"boss": {"name": "Zumbi Elite", "hp": 2200.0, "speed": 70.0, "damage": 20, "xp": 40, "tex": "boss_zombie_elite", "scale": 0.95, "radius": 34.0, "tint": Color(1, 1, 1), "elite": true},
+}
+
+const CONTACT_COOLDOWN: float = 0.8
+const RANGED_MIN: float = 210.0
+const RANGED_MAX: float = 330.0
+const SHOT_INTERVAL: float = 2.6
+const SHOT_SPEED: float = 230.0
+
+# ─── Estado público ──────────────────────────────────────────────────────────
+var type_id: String = "common"
+var display_name: String = ""
+var max_hp: float = 24.0
+var hp: float = 24.0
+var move_speed: float = 72.0
+var contact_damage: int = 8
+var xp_value: int = 1
+var radius: float = 16.0
+var is_elite: bool = false
+var is_ranged: bool = false
+var dead: bool = false
+var knockback_resist: float = 1.0
+
+# ─── Estado interno ──────────────────────────────────────────────────────────
+var _target: Node2D = null
+var _sprite: Sprite2D
+var _tint: Color = Color.WHITE
+var _scale: float = 0.42
+var _tex_name: String = ""
+var _desired: Vector2 = Vector2.ZERO
+var _knock: Vector2 = Vector2.ZERO
+var _sep: Vector2 = Vector2.ZERO
+var _contact_cd: float = 0.0
+var _shot_cd: float = 0.0
+var _frame_offset: int = 0
+var _bob_t: float = 0.0
+var _flash_t: float = 0.0
+var _height: float = 80.0
+
+# Status
+var _burn_time: float = 0.0
+var _burn_damage: float = 0.0
+var _burn_tick: float = 0.0
+var _vuln_time: float = 0.0
+var _plasma_time: float = 0.0
+
+
+func setup(p_type: String, hp_scale: float, target: Node2D) -> void:
+	type_id = p_type
+	var cfg: Dictionary = TYPES.get(p_type, TYPES["common"])
+	display_name = cfg["name"]
+	max_hp = float(cfg["hp"]) * hp_scale
+	hp = max_hp
+	move_speed = float(cfg["speed"]) * randf_range(0.92, 1.08)
+	contact_damage = int(cfg["damage"])
+	xp_value = int(cfg["xp"])
+	radius = float(cfg["radius"])
+	_tex_name = cfg["tex"]
+	_scale = float(cfg["scale"])
+	_tint = cfg["tint"]
+	is_elite = bool(cfg.get("elite", false))
+	is_ranged = bool(cfg.get("ranged", false))
+	knockback_resist = 0.35 if is_elite else 1.0
+	_target = target
+	_shot_cd = randf_range(1.0, SHOT_INTERVAL)
+
+
+func _ready() -> void:
+	add_to_group("enemy")
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	collision_layer = 4
+	collision_mask = 1
+	var shape := CircleShape2D.new()
+	shape.radius = radius * 0.8
+	var col := CollisionShape2D.new()
+	col.shape = shape
+	add_child(col)
+	_sprite = Sprite2D.new()
+	var tex: Texture2D = load(SPRITE_DIR + _tex_name + ".png")
+	_sprite.texture = tex
+	_sprite.scale = Vector2(_scale, _scale)
+	if tex != null:
+		_sprite.offset = Vector2(0, -tex.get_height() * 0.5)
+		_height = tex.get_height() * _scale
+	_sprite.modulate = _tint
+	add_child(_sprite)
+	_frame_offset = randi() % 4
+	_bob_t = randf() * TAU
+
+
+func set_target(target: Node2D) -> void:
+	_target = target
+
+
+# ─── Loop ────────────────────────────────────────────────────────────────────
+func _physics_process(delta: float) -> void:
+	if dead:
+		return
+	_update_status(delta)
+	if dead:
+		return
+	if _target != null and is_instance_valid(_target):
+		_think(delta)
+	else:
+		_desired = Vector2.ZERO
+	if (Engine.get_physics_frames() + _frame_offset) % 4 == 0:
+		_sep = _compute_separation()
+	velocity = _desired + _sep + _knock
+	move_and_slide()
+	_knock = _knock.lerp(Vector2.ZERO, 1.0 - exp(-7.0 * delta))
+	_contact_damage_check(delta)
+	_animate(delta)
+
+
+func _think(delta: float) -> void:
+	var to_target: Vector2 = _target.global_position - global_position
+	var dist: float = to_target.length()
+	var dir: Vector2 = to_target / maxf(dist, 0.001)
+	if is_ranged:
+		if dist < RANGED_MIN:
+			_desired = -dir * move_speed
+		elif dist > RANGED_MAX:
+			_desired = dir * move_speed
+		else:
+			_desired = dir.orthogonal() * move_speed * 0.35
+		_shot_cd -= delta
+		if _shot_cd <= 0.0 and dist < RANGED_MAX + 160.0:
+			_shot_cd = SHOT_INTERVAL * randf_range(0.85, 1.15)
+			_shoot(dir)
+	else:
+		_desired = dir * move_speed
+
+
+func _shoot(dir: Vector2) -> void:
+	_flash_t = 0.25
+	var origin: Vector2 = global_position + Vector2(0, -_height * 0.55)
+	var aim: Vector2 = ((_target.global_position + Vector2(0, -30)) - origin).normalized()
+	if aim == Vector2.ZERO:
+		aim = dir
+	Projectile.spawn(get_parent(), origin, aim * SHOT_SPEED, contact_damage, "projectile", 9.0)
+	AudioManager.play("enemy_shot", 0.6)
+
+
+func _compute_separation() -> Vector2:
+	var push: Vector2 = Vector2.ZERO
+	var count: int = 0
+	for other in get_tree().get_nodes_in_group("enemy"):
+		if other == self:
+			continue
+		var d: Vector2 = global_position - other.global_position
+		var min_d: float = radius + other.radius
+		var l2: float = d.length_squared()
+		if l2 < min_d * min_d and l2 > 0.01:
+			var l: float = sqrt(l2)
+			push += d / l * (min_d - l)
+			count += 1
+			if count >= 6:
+				break
+	return push * 5.0
+
+
+func _contact_damage_check(delta: float) -> void:
+	_contact_cd -= delta
+	if _contact_cd > 0.0 or _target == null or not is_instance_valid(_target):
+		return
+	if global_position.distance_to(_target.global_position) < radius + 20.0:
+		_contact_cd = CONTACT_COOLDOWN
+		if _target.has_method("take_damage"):
+			_target.take_damage(contact_damage, self)
+
+
+func _animate(delta: float) -> void:
+	_bob_t += delta * (6.0 + move_speed * 0.03)
+	var moving: bool = velocity.length() > 5.0
+	if _sprite != null:
+		_sprite.rotation = sin(_bob_t) * 0.06 if moving else 0.0
+		if _target != null and is_instance_valid(_target):
+			_sprite.flip_h = _target.global_position.x < global_position.x
+		var c: Color = _tint
+		if _flash_t > 0.0:
+			_flash_t -= delta
+			c = Color(2.0, 2.0, 2.0)
+		elif _burn_time > 0.0 and int(_bob_t * 2.0) % 2 == 0:
+			c = Color(1.5, 0.8, 0.45)
+		_sprite.modulate = c
+	queue_redraw()
+
+
+# ─── Dano e status ───────────────────────────────────────────────────────────
+func get_damage_taken_mult() -> float:
+	return 1.3 if _vuln_time > 0.0 else 1.0
+
+
+func take_hit(amount: float, info: Dictionary = {}) -> float:
+	if dead:
+		return 0.0
+	var dmg: float = amount * get_damage_taken_mult()
+	hp -= dmg
+	_flash_t = 0.08
+	var kb: Vector2 = info.get("knockback", Vector2.ZERO)
+	_knock += kb * knockback_resist
+	var crit: bool = bool(info.get("crit", false))
+	var col: Color = Color(1.0, 0.85, 0.3) if crit else Color(1, 1, 1)
+	if info.has("color"):
+		col = info["color"]
+	FloatText.spawn(get_parent(), global_position + Vector2(0, -_height * 0.8), ("%d!" if crit else "%d") % int(round(dmg)), col, 22 if crit else 16)
+	EventBus.emit_signal("enemy_damaged", self, int(dmg))
+	if hp <= 0.0:
+		die()
+	return dmg
+
+
+func apply_burn(damage_per_tick: float, duration: float) -> void:
+	_burn_damage = maxf(_burn_damage, damage_per_tick)
+	_burn_time = maxf(_burn_time, duration)
+
+
+func apply_vulnerable(duration: float) -> void:
+	_vuln_time = maxf(_vuln_time, duration)
+
+
+func mark_plasma(duration: float = 6.0) -> void:
+	_plasma_time = duration
+
+
+func is_plasma_marked() -> bool:
+	return _plasma_time > 0.0
+
+
+func clear_plasma() -> void:
+	_plasma_time = 0.0
+
+
+func _update_status(delta: float) -> void:
+	if _vuln_time > 0.0:
+		_vuln_time -= delta
+	if _plasma_time > 0.0:
+		_plasma_time -= delta
+	if _burn_time > 0.0:
+		_burn_time -= delta
+		_burn_tick -= delta
+		if _burn_tick <= 0.0:
+			_burn_tick = 0.5
+			take_hit(_burn_damage, {"color": Color(1.0, 0.55, 0.2)})
+		if _burn_time <= 0.0:
+			_burn_damage = 0.0
+
+
+func die() -> void:
+	if dead:
+		return
+	dead = true
+	remove_from_group("enemy")
+	set_deferred("collision_layer", 0)
+	set_deferred("collision_mask", 0)
+	EventBus.emit_signal("enemy_killed", self)
+	AudioManager.play("enemy_die", 0.55)
+	BurstFX.spawn(get_parent(), global_position + Vector2(0, -radius * 1.5), Color(0.55, 0.9, 0.85), radius * 2.2, 10, false, 0.45)
+	_on_death()
+	var tw: Tween = create_tween()
+	tw.tween_property(self, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(queue_free)
+
+
+func _on_death() -> void:
+	pass
+
+
+# ─── Desenho: sombra, marcas e barra de vida ────────────────────────────────
+func _draw() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.38))
+	draw_circle(Vector2.ZERO, radius * 1.25, Color(0, 0, 0, 0.38))
+	if _plasma_time > 0.0:
+		draw_arc(Vector2.ZERO, radius * 1.6, 0.0, TAU, 32, Color(0.85, 0.35, 1.0, 0.9), 4.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _vuln_time > 0.0:
+		var top: float = -_height - 14.0
+		draw_colored_polygon(PackedVector2Array([Vector2(-6, top), Vector2(6, top), Vector2(0, top + 9)]), Color(1.0, 0.3, 0.3, 0.9))
+	if is_elite and type_id != "boss" and hp < max_hp:
+		var w: float = radius * 2.6
+		var y: float = -_height - 8.0
+		draw_rect(Rect2(-w * 0.5, y, w, 5), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(-w * 0.5, y, w * clampf(hp / max_hp, 0.0, 1.0), 5), Color(0.9, 0.25, 0.25))

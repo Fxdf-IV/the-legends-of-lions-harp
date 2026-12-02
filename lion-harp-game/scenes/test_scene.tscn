@@ -1,52 +1,6 @@
 [gd_scene format=3 uid="uid://djbjpmdb0alag"]
 
-[ext_resource type="Script" uid="uid://cnmiujw1dreb4" path="res://scripts/test_scene.gd" id="1_scene_script"]
-[ext_resource type="PackedScene" uid="uid://cpqifjrtsipbd" path="res://scenes/heroes/Azlan/hero_azlan.tscn" id="2_hero_azlan"]
-[ext_resource type="Texture2D" uid="uid://ddd7ymwxywf70" path="res://assets/textures/PNG/floor_wood_planks.png" id="2_qjeyg"]
-[ext_resource type="PackedScene" uid="uid://c7kbm7fvoiby0" path="res://scenes/enemies/enemy_zombie.tscn" id="3_enemy_zombie"]
-[ext_resource type="Shader" uid="uid://bcifh4c4uqba6" path="res://assets/shaders/damage_vignette.gdshader" id="4_vignette_shader"]
+[ext_resource type="Script" path="res://scripts/test_scene.gd" id="1_scene_script"]
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_qjeyg"]
-load_path = "res://.godot/imported/Azlan-Default(F).webp-0c733bb01ad9ec6bc07d5d00b32a15a6.ctex"
-
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_3qnke"]
-load_path = "res://.godot/imported/Azlan-Raged(F).webp-b7cdded53283463455d9b76059182773.ctex"
-
-[sub_resource type="ShaderMaterial" id="1_vignette_mat"]
-shader = ExtResource("4_vignette_shader")
-shader_parameter/intensity = 0.0
-
-[node name="TestScene" type="Node2D" unique_id=571542255]
+[node name="TestScene" type="Node"]
 script = ExtResource("1_scene_script")
-
-[node name="Floor" type="Sprite2D" parent="." unique_id=1813096751]
-z_index = -10
-texture_repeat = 2
-texture = ExtResource("2_qjeyg")
-region_enabled = true
-region_rect = Rect2(-4000, -4000, 8000, 8000)
-
-[node name="hero_azlan" parent="." unique_id=1841916702 instance=ExtResource("2_hero_azlan")]
-texture_filter = 1
-position = Vector2(641, 351)
-sprite_default = SubResource("CompressedTexture2D_qjeyg")
-sprite_ultimate = SubResource("CompressedTexture2D_3qnke")
-
-[node name="Camera2D" type="Camera2D" parent="hero_azlan" unique_id=1475694078]
-position_smoothing_enabled = true
-
-[node name="EnemyZombie_1" parent="." unique_id=1686026391 instance=ExtResource("3_enemy_zombie")]
-position = Vector2(300, 200)
-
-[node name="EnemyZombie_2" parent="." unique_id=410501555 instance=ExtResource("3_enemy_zombie")]
-position = Vector2(950, 500)
-
-[node name="UILayer" type="CanvasLayer" parent="." unique_id=1782717692]
-layer = 10
-
-[node name="DamageVignette" type="ColorRect" parent="UILayer" unique_id=1072546476]
-material = SubResource("1_vignette_mat")
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2

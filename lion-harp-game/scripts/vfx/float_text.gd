@@ -1,0 +1,41 @@
+# scripts/vfx/float_text.gd
+# Número/texto flutuante (dano, cura, crítico).
+class_name FloatText
+extends Node2D
+
+var _label: Label
+var _t: float = 0.0
+var _life: float = 0.7
+var _vel: Vector2 = Vector2(0, -60)
+
+
+static func spawn(parent: Node, pos: Vector2, text: String, color: Color, size: int = 18) -> void:
+	var ft := FloatText.new()
+	ft.position = pos + Vector2(randf_range(-10, 10), 0)
+	ft.z_index = 50
+	parent.add_child(ft)
+	ft._setup(text, color, size)
+
+
+func _setup(text: String, color: Color, size: int) -> void:
+	_label = Label.new()
+	_label.text = text
+	_label.add_theme_font_size_override("font_size", size)
+	_label.add_theme_color_override("font_color", color)
+	_label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.05))
+	_label.add_theme_constant_override("outline_size", 5)
+	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_label.self_modulate = Color(2.0, 2.0, 2.0)
+	_label.size = Vector2(120, 30)
+	_label.position = Vector2(-60, -15)
+	add_child(_label)
+	_vel.x = randf_range(-20, 20)
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	position += _vel * delta
+	_vel.y += 90.0 * delta
+	modulate.a = clampf(1.0 - (_t - _life * 0.5) / (_life * 0.5), 0.0, 1.0)
+	if _t >= _life:
+		queue_free()
