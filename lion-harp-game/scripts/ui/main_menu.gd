@@ -2,7 +2,7 @@
 # Menu principal: jogar (taverna), opções, controles, apagar progresso e sair.
 extends Control
 
-const VERSION: String = "Demo HD-2D 0.9"
+const VERSION: String = "Demo HD-2D 1.0"
 
 var _main_box: VBoxContainer
 var _sub_panel: PanelContainer
@@ -243,8 +243,8 @@ func _refresh_slot_ui() -> void:
 		b.modulate = Color(1.15, 1.05, 0.75) if is_act else (Color(0.95, 0.95, 0.95) if bool(sum["exists"]) else Color(0.7, 0.72, 0.76))
 	var cur: Dictionary = SaveManager.get_slot_summary(active)
 	var h_id: String = String(SaveManager.data.get("selected_hero", "azlan"))
-	var h_name: String = "Lyra" if h_id == "mage" else ("Kael" if h_id == "rogue" else "Azlan")
-	var h_tex: String = "mage" if h_id == "mage" else ("rogue" if h_id == "rogue" else "azlan")
+	var h_name: String = "Lyra" if h_id == "mage" else ("Kael" if h_id == "rogue" else ("Aldric" if h_id == "paladin" else "Azlan"))
+	var h_tex: String = "mage" if h_id == "mage" else ("rogue" if h_id == "rogue" else ("paladin" if h_id == "paladin" else "azlan"))
 	if _azlan != null:
 		_azlan.texture = load("res://assets/sprites/game2d/%s.png" % h_tex)
 	if _slot_summary_label != null:

@@ -22,6 +22,8 @@ static func _hero_attrs() -> Array:
 		return ["INT", "WIS", "CHA", "CON"]
 	if RunData.hero_type == "rogue":
 		return ["DEX", "FOR", "WIS", "CON"]
+	if RunData.hero_type == "paladin":
+		return ["FOR", "CON", "WIS", "DEX"]
 	return ["FOR", "DEX", "CON"]
 
 
@@ -72,6 +74,13 @@ static func generate_offers() -> Array:
 			"title": "Arco Curto",
 			"desc": "Nova arma à distância: flechas velozes e leque triplo no 3º disparo.",
 			"tag": "ARMA", "color": Color(0.85, 0.92, 0.52),
+		})
+	elif RunData.hero_type == "paladin" and not RunData.has_weapon_type(WeaponData.WeaponType.HAMMER) and RunData.first_empty_slot() >= 0:
+		offers.append({
+			"kind": "weapon", "path": RunData.WEAPON_HAMMER,
+			"title": "Martelo da Aurora",
+			"desc": "Nova arma pesada: esmagamento em área com atordoamento no 3º golpe.",
+			"tag": "ARMA", "color": Color(1.0, 0.72, 0.30),
 		})
 	elif RunData.hero_type == "azlan" and not RunData.has_weapon_type(WeaponData.WeaponType.AXE) and RunData.first_empty_slot() >= 0:
 		offers.append({
@@ -281,6 +290,21 @@ static func generate_chest_offers() -> Array:
 					"desc": "Nova arma do baú: flechas velozes e leque triplo.",
 					"tag": "BAÚ · ARMA", "color": Color(0.85, 0.92, 0.52),
 				})
+		elif RunData.hero_type == "paladin":
+			if not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
+				offers.append({
+					"kind": "weapon", "path": RunData.WEAPON_BASTION_SPEAR,
+					"title": "Lança do Bastião",
+					"desc": "Nova arma do baú: estocadas sagradas de longo alcance em linha reta.",
+					"tag": "BAÚ · ARMA", "color": Color(0.62, 0.86, 1.0),
+				})
+			elif not RunData.has_weapon_type(WeaponData.WeaponType.HAMMER):
+				offers.append({
+					"kind": "weapon", "path": RunData.WEAPON_HAMMER,
+					"title": "Martelo da Aurora",
+					"desc": "Nova arma do baú: impacto massivo com atordoamento em área.",
+					"tag": "BAÚ · ARMA", "color": Color(1.0, 0.72, 0.30),
+				})
 		elif not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
 			offers.append({
 				"kind": "weapon", "path": RunData.WEAPON_SPEAR,
@@ -361,6 +385,21 @@ static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 			"active": {
 				2: {"title": "Bomba de Fumaça II", "desc": "Invisibilidade dura 3,2 s e recarga cai para 5,2 s."},
 				3: {"title": "Bomba de Fumaça III (Véu Negro)", "desc": "EVOLUÇÃO MÁXIMA: Stealth 3,8 s, raio 195 px e recarga de 4,0 s."},
+			},
+		}
+	elif RunData.hero_type == "paladin":
+		defs = {
+			"dash": {
+				2: {"title": "Investida de Escudo II", "desc": "Recarga reduzida (1,15 s) e +25% dano ao esmagar contra paredes."},
+				3: {"title": "Investida de Escudo III (Bastião)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 0,90 s, +50% dano de impacto e atordoamento garantido."},
+			},
+			"passive": {
+				2: {"title": "Aura Retributiva II", "desc": "Pulso sagrado ampliado e +25% carga de Santuário ao sofrer dano."},
+				3: {"title": "Aura Retributiva III (Consagração)", "desc": "EVOLUÇÃO MÁXIMA: +55% carga de Santuário Inviolável e pulsos mais amplos."},
+			},
+			"active": {
+				2: {"title": "Julgamento II", "desc": "Recarga 6,0 s, +28% dano, +8 Escudo de Absorção e atordoamento estendido."},
+				3: {"title": "Julgamento III (Martelo Celestial)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 4,8 s, grande raio sagrado e +16 Escudo extra."},
 			},
 		}
 	else:

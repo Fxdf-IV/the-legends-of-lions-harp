@@ -179,6 +179,7 @@ func _default_data() -> Dictionary:
 		"gold": 0,
 		"scrap": 0,
 		"xp": 0,
+		"relics": 0,
 		"forge_level": 0,
 		"altar_level": 0,
 		"runs": 0,
@@ -264,7 +265,7 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	# Mescla com os padrões e corrige tipos/limites — save antigo ou editado não quebra o jogo
 	var raw: Dictionary = _migrate(raw_in)
 	var clean: Dictionary = _default_data()
-	for key in ["gold", "scrap", "xp", "runs", "wins"]:
+	for key in ["gold", "scrap", "xp", "relics", "runs", "wins"]:
 		clean[key] = maxi(0, int(raw.get(key, 0)))
 	for key in ["forge_level", "altar_level"]:
 		clean[key] = clampi(int(raw.get(key, 0)), 0, MAX_UPGRADE_LEVEL)
@@ -293,7 +294,7 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	if not clean["preferred_mode"] in ["demo", "short"]:
 		clean["preferred_mode"] = "demo"
 	clean["selected_hero"] = String(raw.get("selected_hero", "azlan"))
-	if not clean["selected_hero"] in ["azlan", "mage", "rogue"]:
+	if not clean["selected_hero"] in ["azlan", "mage", "rogue", "paladin"]:
 		clean["selected_hero"] = "azlan"
 	clean["contracts"] = _sanitize_contracts(raw.get("contracts", []))
 	var rh: Variant = raw.get("run_history", [])
@@ -415,6 +416,13 @@ func _migrate(raw: Dictionary) -> Dictionary:
 # ─── Recursos ────────────────────────────────────────────────────────────────
 func get_value(key: String) -> int:
 	return int(data.get(key, 0))
+
+
+func add_relic(amount: int = 1) -> void:
+	if amount <= 0:
+		return
+	data["relics"] = get_value("relics") + amount
+	save_game()
 
 
 func get_setting(key: String) -> Variant:

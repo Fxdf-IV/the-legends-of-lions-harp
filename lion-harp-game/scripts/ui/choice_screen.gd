@@ -189,6 +189,10 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 		var tex_name: String = "weapon_sword"
 		if "axe" in path_s:
 			tex_name = "weapon_axe"
+		elif "mace" in path_s:
+			tex_name = "weapon_mace"
+		elif "hammer" in path_s:
+			tex_name = "weapon_hammer"
 		elif "spear" in path_s:
 			tex_name = "weapon_spear"
 		elif "staff" in path_s:
@@ -203,8 +207,11 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 			tex_name = "weapon_bow"
 		elif "dagger" in path_s:
 			tex_name = "weapon_dagger"
+		var icon_path: String = HeroAzlan.SPRITE_DIR + tex_name + ".png"
+		if not ResourceLoader.exists(icon_path):
+			icon_path = HeroAzlan.SPRITE_DIR + "weapon_sword.png"
 		var tr := TextureRect.new()
-		tr.texture = load(HeroAzlan.SPRITE_DIR + tex_name + ".png")
+		tr.texture = load(icon_path)
 		tr.custom_minimum_size = Vector2(36, 36)
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

@@ -52,7 +52,9 @@ func _run() -> void:
 	check(dummy is TrainingDummy, "taverna cria Boneco de Treino no grupo enemy")
 	if dummy is TrainingDummy:
 		var dmg_dummy: float = dummy.take_hit(42.0, {"crit": true})
+		await frames(2)
 		check(dmg_dummy > 0.0 and dummy._last_dmg > 0, "Boneco de Treino registra dano e DPS")
+		check(dummy.peak_dps > 0.0 and dummy.crit_hits >= 1, "Boneco de Treino rastreia peak_dps e crit_hits")
 	tavern._open_station_panel(tavern.hero, "forge")
 	await frames(2)
 	tavern._on_buy()
@@ -94,6 +96,9 @@ func _run() -> void:
 	tavern.select_hero("rogue")
 	await frames(2)
 	check(tavern.hero is HeroRogue, "Quarto do Herói alterna para Kael (HeroRogue) ao vivo")
+	tavern.select_hero("paladin")
+	await frames(2)
+	check(tavern.hero is HeroPaladin, "Quarto do Herói alterna para Aldric (HeroPaladin) ao vivo")
 	tavern.select_hero("azlan")
 	await frames(2)
 	check(tavern.hero is HeroAzlan, "Quarto do Herói retorna para Azlan (HeroAzlan)")
@@ -159,6 +164,8 @@ func _run() -> void:
 	await _mage_run()
 	print("== Demo 0.9 (3º Herói Kael/Rogue, Stealth, Caravana & AzlanAnimData)")
 	await _rogue_run()
+	print("== Demo 1.0 (4º Herói Aldric/Paladino, Escudo, 3 Biomas & Portal de Desafio)")
+	await _paladin_run()
 	_balance_telemetry_check()
 
 	Input.action_release("attack")
@@ -745,6 +752,83 @@ func _rogue_run() -> void:
 	await frames(5)
 
 
+func _paladin_run() -> void:
+	SaveManager.data["selected_hero"] = "paladin"
+	SaveManager.data["preferred_mode"] = "short"
+	SaveManager.save_game()
+	var d: Node = await _make_dungeon()
+	check(d.hero is HeroPaladin, "Dungeon instancia 4º herói Aldric (HeroPaladin)")
+	var pal: HeroPaladin = d.hero as HeroPaladin
+	var start_w: WeaponData = RunData.get_active_weapon()
+	check(start_w != null and start_w.weapon_name == "Maça Sagrada" and RunData.max_hp >= 130, "Aldric inicia com Maça Sagrada e bônus de HP de Paladino")
+	_pick_choice(d, 0) # Investida de Escudo II
+
+	var e1: Enemy = d.spawn_enemy("common", pal.global_position + Vector2(68, 0))
+	await frames(6)
+	pal._try_active() # Julgamento
+	check(pal.get_shield_hp() > 0.0, "Julgamento concede Escudo de Absorção em HeroPaladin")
+	var hp_before: float = RunData.hp
+	var sh_before: float = pal.get_shield_hp()
+	var ult_before: float = RunData.ultimate_charge
+	pal._iframes = 0.0
+	pal.state = HeroBase.HeroState.IDLE
+	pal.take_damage(10, e1)
+	check(pal.get_shield_hp() < sh_before and RunData.hp >= hp_before - 0.1, "Escudo de Absorção retém golpe integralmente sem perder HP")
+	check(RunData.ultimate_charge > ult_before, "Aura Retributiva carrega Ultimate ao receber impacto")
+
+	pal._try_dash()
+	check(pal.dash_cd > 0.0, "Investida de Escudo executa e entra em recarga")
+	await frames(14)
+
+	RunData.ultimate_charge = 100.0
+	pal._try_ultimate()
+	check(pal.is_ultimate_active() and pal.is_invulnerable(), "Santuário Inviolável deixa Aldric invulnerável durante a ultimate")
+	for _u in range(18):
+		await get_tree().physics_frame
+
+	var relics_before: int = SaveManager.get_value("relics")
+	d.start_challenge_event(5, 30.0)
+	check(d.challenge_active, "Portal de Desafio inicia onda elite na dungeon")
+	var killed_ch: int = 0
+	for en in get_tree().get_nodes_in_group("enemy"):
+		if killed_ch >= 5:
+			break
+		if is_instance_valid(en) and en is Enemy and not en.dead:
+			en.take_hit(9999.0, {"crit": true})
+			killed_ch += 1
+	await frames(4)
+	check(not d.challenge_active and SaveManager.get_value("relics") >= relics_before + 1, "Portal de Desafio recompensa +1 Relíquia ao vencer onda elite")
+	if d._choice_mode != "":
+		_pick_choice(d, 0)
+
+	var offers_p: Array = LevelUpSystem.generate_offers()
+	var has_hammer := false
+	for off in offers_p:
+		if String(off.get("kind", "")) == "weapon" and "Martelo" in String(off.get("title", "")):
+			has_hammer = true
+	check(has_hammer, "LevelUpSystem oferece Martelo da Aurora para Aldric")
+	check(AudioManager.has_method("set_boss_enraged"), "AudioManager possui set_boss_enraged para fase de fúria do chefe")
+
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
+
+	var expected_biomes := ["Cripta Sombria", "Salão das Colunas Gélidas", "Catacumbas da Peste"]
+	var biomes_ok := true
+	for bp in range(3):
+		var db: Node = load("res://scenes/dungeon/dungeon.tscn").instantiate()
+		db.arena_preset = bp
+		add_child(db)
+		await frames(2)
+		if String(db.biome_name) != expected_biomes[bp]:
+			biomes_ok = false
+		get_tree().paused = false
+		db.queue_free()
+		await frames(3)
+	check(biomes_ok, "Dungeon constrói 3 biomas visuais distintos por preset")
+	SaveManager.data["selected_hero"] = "azlan"
+
+
 func _balance_telemetry_check() -> void:
 	SaveManager.data["selected_hero"] = "azlan"
 	RunData.setup_tavern_practice()
@@ -752,6 +836,7 @@ func _balance_telemetry_check() -> void:
 		RunData.WEAPON_SWORD, RunData.WEAPON_AXE, RunData.WEAPON_SPEAR,
 		RunData.WEAPON_STAFF, RunData.WEAPON_TOME, RunData.WEAPON_ORB,
 		RunData.WEAPON_DAGGER, RunData.WEAPON_BOW, RunData.WEAPON_CROSSBOW,
+		RunData.WEAPON_MACE, RunData.WEAPON_HAMMER, RunData.WEAPON_BASTION_SPEAR,
 	]
 	var dps_ok := true
 	for wp in paths:
@@ -770,4 +855,4 @@ func _balance_telemetry_check() -> void:
 		print("  info Balance %-14s | DPS base: %5.1f | TTK Zumbi: %.2fs | TTK Boss(mid): %4.1fs" % [w.weapon_name, dps, ttk_common, ttk_boss])
 		if dps < 18.0 or dps > 120.0:
 			dps_ok = false
-	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 9 armas (Azlan + Lyra + Kael)")
+	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 12 armas (Azlan + Lyra + Kael + Aldric)")

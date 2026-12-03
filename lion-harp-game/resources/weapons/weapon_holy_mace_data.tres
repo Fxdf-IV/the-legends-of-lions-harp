@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "mace_strike_1"
+weapon_animation = "mace/attack_1"
+duration = 0.38
+damage_frame = 6
+movement_impulse = Vector2(22, 0)
+can_cancel_after_frame = 12
+damage_multiplier = 0.95
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "mace_strike_2"
+weapon_animation = "mace/attack_2"
+duration = 0.36
+damage_frame = 6
+movement_impulse = Vector2(24, 0)
+can_cancel_after_frame = 12
+damage_multiplier = 1.05
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "mace_judgment_finisher"
+weapon_animation = "mace/attack_3"
+duration = 0.48
+damage_frame = 9
+movement_impulse = Vector2(44, 0)
+can_cancel_after_frame = 17
+damage_multiplier = 1.45
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Maça Sagrada"
+weapon_type = 6
+hand_offset = Vector2(0, 0)
+proficiency_required = ["paladin"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2")]
+base_damage = 16.0
+primary_attr = "FOR"
+secondary_attr = "CON"
+reach = 104.0
+knockback = 185.0
+accent_color = Color(1, 0.84, 0.32, 1)
+proficiency_id = "maces"

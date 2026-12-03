@@ -10,6 +10,7 @@ const BOSS_TIME: float = 330.0
 const MAX_PICKUPS: int = 260
 
 var arena_preset: int = -1
+var biome_name: String = "Cripta Sombria"
 var boss_time: float = BOSS_TIME
 var boss_schedule: Array = []
 var boss_index: int = 0
@@ -31,6 +32,7 @@ var _chest: Interactable
 var _lore_stone: Interactable = null
 var _extraction_portal: Interactable = null
 var _cursed_altar: Interactable = null
+var _challenge_portal: Interactable = null
 var _traps: Array = []
 var _current_lore_def: Dictionary = {}
 var nav_grid: ArenaGridNav = null
@@ -109,6 +111,10 @@ var bounty_target: int = 10
 var bounty_time_left: float = 0.0
 var _bounty_done: bool = false
 var _bounty_time: float = 145.0
+var challenge_active: bool = false
+var challenge_kills: int = 0
+var challenge_target: int = 5
+var challenge_time_left: float = 0.0
 
 var _modal: int = 0
 var _menu_open: bool = false
@@ -139,6 +145,12 @@ func _ready() -> void:
 	GameManager.start_run()
 	if arena_preset < 0:
 		arena_preset = randi() % 3
+	if arena_preset == 1:
+		biome_name = "Salão das Colunas Gélidas"
+	elif arena_preset == 2:
+		biome_name = "Catacumbas da Peste"
+	else:
+		biome_name = "Cripta Sombria"
 	if RunData.run_mode == "demo":
 		boss_schedule = [
 			{"time": 300.0, "type": "boss"},
@@ -182,14 +194,28 @@ func _build_world() -> void:
 	_cm.color = CM_START
 	add_child(_cm)
 
-	# Piso com normal map e variação de lajotas
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), ARENA, Color(0.66, 0.65, 0.74), -20, 2.5)
+	# Piso com normal map e variação de lajotas conforme bioma (3 biomas visuais)
+	var floor_tint := Color(0.66, 0.65, 0.74)
+	var tile_tint := Color(0.56, 0.56, 0.65)
+	var fog_tint := Color(0.60, 0.68, 0.86)
+	var wall_tint := Color(0.76, 0.76, 0.86)
+	if arena_preset == 1:
+		floor_tint = Color(0.54, 0.66, 0.84)
+		tile_tint = Color(0.46, 0.58, 0.78)
+		fog_tint = Color(0.42, 0.72, 0.96)
+		wall_tint = Color(0.62, 0.76, 0.92)
+	elif arena_preset == 2:
+		floor_tint = Color(0.54, 0.66, 0.56)
+		tile_tint = Color(0.45, 0.58, 0.47)
+		fog_tint = Color(0.42, 0.74, 0.48)
+		wall_tint = Color(0.62, 0.74, 0.64)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), ARENA, floor_tint, -20, 2.5)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1337
+	rng.seed = 1337 + arena_preset * 97
 	for i in range(60):
 		var p := Vector2(rng.randi_range(2, 37) * 64, rng.randi_range(2, 23) * 64)
 		var t: String = ["floor_stone_grate", "floor_stone_pattern_small", "floor_stone", "floor_tiles_blue_small_damaged"][rng.randi() % 4]
-		MapBuilder.tiled_lit(self, MapBuilder.tex(t), Rect2(p, Vector2(64, 64)), Color(0.56, 0.56, 0.65), -19, 2.8)
+		MapBuilder.tiled_lit(self, MapBuilder.tex(t), Rect2(p, Vector2(64, 64)), tile_tint, -19, 2.8)
 
 	# Zonas arquitetônicas de marco visual: Praça Central + Fonte + Baú conforme preset
 	var center: Vector2 = ARENA.get_center()
@@ -225,7 +251,7 @@ func _build_world() -> void:
 		add_child(ao)
 
 	# Névoa rasteira fria sobre o piso (abaixo de props, personagens e antecipações)
-	_fog = Ambience.add_ground_fog(self, Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6), Color(0.6, 0.68, 0.86), 0.16)
+	_fog = Ambience.add_ground_fog(self, Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6), fog_tint, 0.16)
 
 	world = Node2D.new()
 	world.y_sort_enabled = true
@@ -236,7 +262,7 @@ func _build_world() -> void:
 	var banner: Texture2D = MapBuilder.tex("wall_brick_stone_center_banner")
 	var stone: Texture2D = MapBuilder.tex("floor_stone")
 	var dark := Color(0.34, 0.33, 0.42)
-	MapBuilder.tiled_lit(self, brick, Rect2(0, 0, ARENA.size.x, WALL * 1.6), Color(0.76, 0.76, 0.86), -18, 3.0)
+	MapBuilder.tiled_lit(self, brick, Rect2(0, 0, ARENA.size.x, WALL * 1.6), wall_tint, -18, 3.0)
 	for bx in [512, 1024, 1536, 2048]:
 		MapBuilder.tiled_lit(self, banner, Rect2(bx - 32, 18, 64, WALL * 1.25), Color(0.88, 0.84, 0.92), -17, 3.0)
 	for gx in [384, 896, 1664, 2176]:
@@ -368,6 +394,16 @@ func _build_world() -> void:
 	cal.position = Vector2(0, -28)
 	_cursed_altar.add_child(cal)
 
+	# Portal de Desafio (onda Elite por Relíquia + Ouro + Baú)
+	var ch_pos := Vector2(1856.0, 1340.0) if arena_preset == 2 else Vector2(2230.0, 832.0)
+	_challenge_portal = Interactable.create(world, ch_pos, MapBuilder.sprite_tex("altar_2"), "Ativar Portal de Desafio (Onda Elite · +Relíquia)", 0.78, 22.0)
+	_challenge_portal.sprite.modulate = Color(0.84, 0.56, 1.0)
+	_challenge_portal.interact_radius = 95.0
+	_challenge_portal.interacted.connect(_on_challenge_portal)
+	var cpl: PointLight2D = LightUtil.make_light(Color(0.82, 0.45, 1.0), 1.0, 2.2)
+	cpl.position = Vector2(0, -28)
+	_challenge_portal.add_child(cpl)
+
 	# 3 Armadilhas Rúnicas (detectáveis com WIS >= 3)
 	_traps.clear()
 	for cand in [Vector2(900, 832), Vector2(1660, 832), Vector2(1280, 1100), Vector2(1020, 620), Vector2(1540, 1020)]:
@@ -430,6 +466,8 @@ func _spawn_hero() -> void:
 		hero = HeroMage.new()
 	elif RunData.hero_type == "rogue":
 		hero = HeroRogue.new()
+	elif RunData.hero_type == "paladin":
+		hero = HeroPaladin.new()
 	else:
 		hero = HeroAzlan.new()
 	hero.position = ARENA.get_center() + Vector2(0, 80)
@@ -497,6 +535,11 @@ func _process(delta: float) -> void:
 		if bounty_time_left <= 0.0:
 			bounty_active = false
 			EventBus.emit_signal("hint_requested", "Contrato de Caçador expirou.", 3.0)
+	if challenge_active:
+		challenge_time_left = maxf(0.0, challenge_time_left - delta)
+		if challenge_time_left <= 0.0:
+			challenge_active = false
+			EventBus.emit_signal("hint_requested", "Portal de Desafio encerrou.", 3.0)
 	_update_hints()
 	_update_director(delta)
 	if _fountain_cd > 0.0:
@@ -801,6 +844,33 @@ func start_bounty_event(target_kills: int = 10, duration: float = 28.0) -> void:
 	EventBus.emit_signal("hint_requested", "CONTRATO DE CAÇADOR: abata %d inimigos em %d s (+35 Ouro, +1 Reroll, +30%% Ult)!" % [bounty_target, int(round(bounty_time_left))], 5.5)
 
 
+func _on_challenge_portal(_h: Node) -> void:
+	if _challenge_portal == null or not _challenge_portal.enabled or challenge_active:
+		return
+	_challenge_portal.enabled = false
+	_challenge_portal.sprite.modulate = Color(0.45, 0.38, 0.52)
+	start_challenge_event(5, 30.0)
+
+
+func start_challenge_event(target_kills: int = 5, duration: float = 30.0) -> void:
+	if challenge_active:
+		return
+	challenge_active = true
+	challenge_kills = 0
+	challenge_target = maxi(1, target_kills)
+	challenge_time_left = maxf(5.0, duration)
+	var ctypes := ["elite", "shielded", "runner", "elite", "ranged"]
+	for i in range(challenge_target):
+		var cp: Vector2 = _find_spawn_point()
+		if cp == Vector2.INF:
+			cp = ARENA.get_center() + Vector2.from_angle(TAU * i / float(challenge_target)) * 260.0
+		spawn_enemy(ctypes[i % ctypes.size()], cp)
+	AudioManager.play("portal_open", 0.9, 0.1)
+	if _challenge_portal != null and is_instance_valid(_challenge_portal):
+		BurstFX.spawn(world, _challenge_portal.global_position + Vector2(0, -24), Color(0.84, 0.56, 1.0), 120.0, 22, true, 0.6)
+	EventBus.emit_signal("hint_requested", "PORTAL DE DESAFIO (%s): abata %d inimigos em %d s por +1 Relíquia!" % [biome_name, challenge_target, int(round(challenge_time_left))], 5.5)
+
+
 # ─── Recompensas ─────────────────────────────────────────────────────────────
 func _on_enemy_killed(enemy: Node) -> void:
 	RunData.kills += 1
@@ -818,6 +888,19 @@ func _on_enemy_killed(enemy: Node) -> void:
 			if hero != null and is_instance_valid(hero):
 				BurstFX.spawn(world, hero.global_position + Vector2(0, -34), Color(1.0, 0.82, 0.28), 85.0, 16, true, 0.45)
 			EventBus.emit_signal("hint_requested", "Contrato de Caçador cumprido! +35 Ouro · +1 Reroll · +30%% Ult.", 5.0)
+	if challenge_active:
+		challenge_kills += 1
+		if challenge_kills >= challenge_target:
+			challenge_active = false
+			RunData.add_gold(50)
+			if SaveManager.has_method("add_relic"):
+				SaveManager.add_relic(1)
+			AudioManager.play("level_up", 0.85, 0.1)
+			if hero != null and is_instance_valid(hero):
+				BurstFX.spawn(world, hero.global_position + Vector2(0, -34), Color(0.88, 0.58, 1.0), 95.0, 18, true, 0.5)
+			EventBus.emit_signal("hint_requested", "DESAFIO CONCLUÍDO! +50 Ouro · +1 Relíquia · Escolha de Baú!", 5.5)
+			if not _ending and _choice_mode == "":
+				_open_chest_choice()
 	var pos: Vector2 = enemy.global_position
 	if enemy == _invader_ref:
 		_invader_ref = null
@@ -873,6 +956,13 @@ func _open_kit_choice() -> void:
 			{"tag": "ATIVA", "title": "Bomba de Fumaça II", "desc": "Stealth dura 3,2 s (+dano e lentidão), recarga cai para 5,2 s.", "color": Color(0.65, 0.92, 0.85)},
 		]
 		_choice.open("Prepare-se, Kael", "Escolha a melhoria inicial do seu kit furtivo — ela define sua abordagem.", _current_offers)
+	elif RunData.hero_type == "paladin":
+		_current_offers = [
+			{"tag": "DASH", "title": "Investida de Escudo II", "desc": "Recarga 1,15 s e +25% de dano ao esmagar inimigos contra paredes.", "color": Color(1.0, 0.88, 0.38)},
+			{"tag": "PASSIVA", "title": "Aura Retributiva II", "desc": "Pulso sagrado ampliado e +25% de carga do Santuário ao sofrer dano.", "color": Color(1.0, 0.78, 0.35)},
+			{"tag": "ATIVA", "title": "Julgamento II", "desc": "Recarga cai para 6,0 s com +28% dano e +8 de Escudo de Absorção.", "color": Color(0.75, 0.90, 1.0)},
+		]
+		_choice.open("Prepare-se, Aldric", "Escolha a bênção inicial do Bastião Sagrado — defesa e retribuição.", _current_offers)
 	else:
 		_current_offers = [
 			{"tag": "DASH", "title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor. Ótimo para atravessar a horda.", "color": Color(0.95, 0.8, 0.5)},

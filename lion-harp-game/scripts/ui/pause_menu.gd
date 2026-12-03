@@ -70,12 +70,17 @@ func _build_sheet_text() -> String:
 	var lines: Array = []
 	var is_mage: bool = RunData.hero_type == "mage"
 	var is_rogue: bool = RunData.hero_type == "rogue"
+	var is_paladin: bool = RunData.hero_type == "paladin"
 	if is_mage:
 		lines.append("Herói: Lyra (Arcanista)")
 		lines.append("INT %d · WIS %d · CHA %d · CON %d" % [RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON")])
 	elif is_rogue:
 		lines.append("Herói: Kael (Rogue)")
 		lines.append("DEX %d · FOR %d · WIS %d · CON %d" % [RunData.get_attribute("DEX"), RunData.get_attribute("FOR"), RunData.get_attribute("WIS"), RunData.get_attribute("CON")])
+	elif is_paladin:
+		lines.append("Herói: Aldric (Paladino · Bastião Sagrado)")
+		lines.append("FOR %d · CON %d · WIS %d · DEX %d" % [RunData.get_attribute("FOR"), RunData.get_attribute("CON"), RunData.get_attribute("WIS"), RunData.get_attribute("DEX")])
+		lines.append("Espaço: Investida de Escudo · E: Julgamento · R: Santuário Inviolável")
 	else:
 		var dex: int = RunData.get_attribute("DEX")
 		var con: int = RunData.get_attribute("CON")
@@ -124,7 +129,7 @@ func _build_sheet_text() -> String:
 	if bool(RunData.get("has_escape_crystal")):
 		lines.append("◆ Cristal de Fuga pronto (Portal ao norte)")
 	lines.append("")
-	var kit_fmt: String = "Blink Nv %d · Fluxo Nv %d · Onda Nv %d" if is_mage else ("Sombra Nv %d · Oportunista Nv %d · Fumaça Nv %d" if is_rogue else "Dash Nv %d · Passiva Nv %d · Ativa Nv %d")
+	var kit_fmt: String = "Blink Nv %d · Fluxo Nv %d · Onda Nv %d" if is_mage else ("Sombra Nv %d · Oportunista Nv %d · Fumaça Nv %d" if is_rogue else ("Investida de Escudo Nv %d · Aura Retributiva Nv %d · Julgamento Nv %d" if is_paladin else "Dash Nv %d · Passiva Nv %d · Ativa Nv %d"))
 	lines.append(kit_fmt % [int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1))])
 	var profs: Array = []
 	for id in RunData.proficiencies.keys():

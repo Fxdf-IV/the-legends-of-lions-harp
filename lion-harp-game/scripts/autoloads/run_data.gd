@@ -19,18 +19,24 @@ const WEAPON_ORB: String = "res://resources/weapons/weapon_volt_orb_data.tres"
 const WEAPON_DAGGER: String = "res://resources/weapons/weapon_twin_daggers_data.tres"
 const WEAPON_BOW: String = "res://resources/weapons/weapon_short_bow_data.tres"
 const WEAPON_CROSSBOW: String = "res://resources/weapons/weapon_heavy_crossbow_data.tres"
+const WEAPON_MACE: String = "res://resources/weapons/weapon_holy_mace_data.tres"
+const WEAPON_HAMMER: String = "res://resources/weapons/weapon_dawn_hammer_data.tres"
+const WEAPON_BASTION_SPEAR: String = "res://resources/weapons/weapon_bastion_spear_data.tres"
 
 # Proficiências do protótipo: id -> dados (benefício por nível)
 const PROFICIENCIES: Dictionary = {
 	"blades": {"name": "Maestria das Lâminas", "desc": "+15% de dano com a Espada Longa por nível.", "max": 3, "weapon": 0},
 	"axes": {"name": "Fúria do Lenhador", "desc": "+15% de dano com o Machado Pesado por nível.", "max": 3, "weapon": 1},
-	"polearms": {"name": "Disciplina da Haste", "desc": "+15% de dano com a Lança por nível.", "max": 3, "weapon": 2},
+	"polearms": {"name": "Disciplina da Haste", "desc": "+15% de dano com a Lança por nível.", "max": 3, "weapon": 2, "hero": "azlan"},
 	"staves": {"name": "Canalização Astral", "desc": "+15% de dano com o Cajado Arcano por nível.", "max": 3, "weapon": 8},
 	"tomes": {"name": "Sabedoria Proibida", "desc": "+15% de dano com o Tomo de Chamas por nível.", "max": 3, "weapon": 9},
 	"orbs": {"name": "Ressonância Voltaica", "desc": "+15% de dano com o Orbe Voltaico por nível.", "max": 3, "weapon": 10},
 	"daggers": {"name": "Sombra Ligeira", "desc": "+15% de dano com Adagas Duplas por nível.", "max": 3, "weapon": 5},
 	"bows": {"name": "Mira Certeira", "desc": "+15% de dano com o Arco Curto por nível.", "max": 3, "weapon": 3},
 	"crossbows": {"name": "Virote Perfurante", "desc": "+15% de dano com a Besta Pesada por nível.", "max": 3, "weapon": 4},
+	"maces": {"name": "Devoto da Luz", "desc": "+15% de dano com a Maça Sagrada por nível.", "max": 3, "weapon": 6},
+	"hammers": {"name": "Impacto da Aurora", "desc": "+15% de dano com o Martelo da Aurora por nível.", "max": 3, "weapon": 7},
+	"bastion_spears": {"name": "Falange Sagrada", "desc": "+15% de dano com a Lança do Bastião por nível.", "max": 3, "weapon": 2, "hero": "paladin"},
 	"swift": {"name": "Passos Ligeiros", "desc": "+8% de velocidade de movimento por nível.", "max": 3, "weapon": -1},
 	"magnet": {"name": "Instinto de Caçador", "desc": "+40% de raio de coleta de XP por nível.", "max": 3, "weapon": -1},
 	"regen": {"name": "Sangue Leonino", "desc": "+0,6 HP regenerado por segundo por nível.", "max": 3, "weapon": -1},
@@ -131,7 +137,7 @@ var _next_attack_flags: Dictionary = {}
 func start_new_run(override_mode: String = "") -> void:
 	reset()
 	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
-	if not hero_type in ["azlan", "mage", "rogue"]:
+	if not hero_type in ["azlan", "mage", "rogue", "paladin"]:
 		hero_type = "azlan"
 	if override_mode != "":
 		run_mode = override_mode
@@ -148,6 +154,8 @@ func start_new_run(override_mode: String = "") -> void:
 		equip_weapon(load(WEAPON_STAFF), 0)
 	elif hero_type == "rogue":
 		equip_weapon(load(WEAPON_DAGGER), 0)
+	elif hero_type == "paladin":
+		equip_weapon(load(WEAPON_MACE), 0)
 	else:
 		equip_weapon(load(WEAPON_SWORD), 0)
 	active_slot = 0
@@ -315,7 +323,7 @@ func get_attribute(attr: String) -> int:
 
 
 func recalc_max_hp() -> void:
-	var hero_base: int = BASE_HP - 15 if hero_type == "mage" else (BASE_HP - 10 if hero_type == "rogue" else BASE_HP)
+	var hero_base: int = BASE_HP - 15 if hero_type == "mage" else (BASE_HP - 10 if hero_type == "rogue" else (BASE_HP + 30 if hero_type == "paladin" else BASE_HP))
 	var apex_bonus: int = 30 if has_attr_infusion("apex_con") else 0
 	max_hp = hero_base + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus + apex_bonus
 
@@ -396,7 +404,7 @@ func setup_tavern_practice() -> void:
 	# Inicializa arsenal completo apenas para prática livre na Taverna (resetado em start_new_run)
 	reset()
 	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
-	if not hero_type in ["azlan", "mage", "rogue"]:
+	if not hero_type in ["azlan", "mage", "rogue", "paladin"]:
 		hero_type = "azlan"
 	recalc_max_hp()
 	hp = max_hp
@@ -408,6 +416,10 @@ func setup_tavern_practice() -> void:
 		equip_weapon(load(WEAPON_DAGGER), 0)
 		equip_weapon(load(WEAPON_BOW), 1)
 		equip_weapon(load(WEAPON_CROSSBOW), 2)
+	elif hero_type == "paladin":
+		equip_weapon(load(WEAPON_MACE), 0)
+		equip_weapon(load(WEAPON_HAMMER), 1)
+		equip_weapon(load(WEAPON_BASTION_SPEAR), 2)
 	else:
 		equip_weapon(load(WEAPON_SWORD), 0)
 		equip_weapon(load(WEAPON_AXE), 1)
@@ -461,6 +473,9 @@ func add_proficiency(id: String) -> void:
 func is_proficiency_eligible(id: String) -> bool:
 	var def: Dictionary = PROFICIENCIES[id]
 	if get_proficiency(id) >= int(def["max"]):
+		return false
+	var req_h: String = String(def.get("hero", ""))
+	if req_h != "" and hero_type != req_h:
 		return false
 	var wtype: int = int(def["weapon"])
 	if wtype >= 0 and not has_weapon_type(wtype):

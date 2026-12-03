@@ -90,6 +90,20 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-03 19:52] Antigravity + Claude → Sync — Wave 10 / Demo HD-2D 1.0 integrada e validada (156/156 SMOKE OK)
+
+- **Track 10A (Claude Code `-Mode edit`):**
+  - `hero_base.gd`: adicionou sistema de **Escudo de Absorção** (`shield_hp`, `max_shield_hp`, `add_shield()`, `get_shield_hp()`), hook virtual `_on_damage_received()` e expiração no `_update_camera()` (com `AudioManager.play_at(..., 0.78, 0.08)` ajustado para volume linear).
+  - `choice_screen.gd`, `pause_menu.gd`, `result_screen.gd`: mapeou `weapon_mace`/`weapon_hammer` em badges e incluiu Aldric (`"paladin"`) na ficha de build e no resumo pós-run.
+  - `training_dummy.gd`: adicionou rastreamento de `peak_dps` e `crit_hits` (zerados na inatividade e exibidos no texto flutuante).
+  - `audio_manager.gd` + `boss_zombie_elite.gd`: adicionou `set_boss_enraged(enabled)` com aumento de `pitch_scale` (`1.12`) na fase de fúria e reset seguro em `_on_death()`/`_exit_tree()`.
+- **Track 10B + Assets + Integração (Antigravity):**
+  - Assets de **Aldric, o Paladino** (`tools/gen_paladin_sprites.py`): `paladin.png`, 6 sheets 4-quadros (`832×208` em `assets/sprites/game2d/paladin/`), `weapon_mace.png`, `weapon_hammer.png` e garantia de `weapon_spear.png`.
+  - **4º Herói Jogável — `HeroPaladin`** (`scripts/heroes/hero_paladin.gd`) + 3 armas (`weapon_holy_mace_data.tres`, `weapon_dawn_hammer_data.tres`, `weapon_bastion_spear_data.tres`) com **Investida de Escudo** (crush em parede), **Aura Retributiva** (`_on_damage_received` + pulso sagrado), **Julgamento** (pilar + escudo + stun) e **Santuário Inviolável** (cúpula invulnerável).
+  - **3 Biomas Visuais + Portal de Desafio (`dungeon.gd`, `save_manager.gd`, `run_data.gd`, `level_up_system.gd`, `tavern.gd`, `hud.gd`, `main_menu.gd`):** presets alternam `Cripta Sombria`, `Salão das Colunas Gélidas` e `Catacumbas da Peste`; `_challenge_portal` (`start_challenge_event()`) recompensa `+50 Ouro`, `+1 Relíquia` persistente (`SaveManager.add_relic`) e escolha de Baú; **Quarto do Herói** inclui todos os **4 heróis**; `VERSION = "Demo HD-2D 1.0"`.
+- **Validação headless (`Godot 4.6.1 --import` + `smoke_2d.tscn -- --qa-save`):**
+  - **156 verificações, 0 falhas (`SMOKE OK`)**, `0` warnings/errors, stress test `2.84 ms/frame` e telemetria das **12 armas** (`25.8` a `58.7` DPS base).
+
 ### [2026-12-03 19:41] Antigravity + Claude → Sync — Wave 9 / Demo HD-2D 0.9 integrada e validada (142/142 SMOKE OK)
 
 - **Track 9B + Integração (Antigravity):**

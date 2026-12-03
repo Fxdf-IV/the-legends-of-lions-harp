@@ -294,6 +294,7 @@ func _enrage() -> void:
 		_rig.trigger_white_flash(0.14)
 		_rig.trigger_shudder(4.2, 0.2, Vector2.UP)
 	AudioManager.play("boss_roar", 1.0, 0.0)
+	AudioManager.set_boss_enraged(true)
 	EventBus.emit_signal("screen_shake_requested", 12.0)
 	EventBus.emit_signal("hint_requested", "%s entrou em fúria!" % display_name, 2.5)
 	var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
@@ -393,7 +394,14 @@ func _animate(delta: float) -> void:
 func _on_death() -> void:
 	RunData.bosses_killed += 1
 	AudioManager.play("boss_roar", 1.0, 0.0)
+	if enraged:
+		AudioManager.set_boss_enraged(false)
 	GameManager.hitstop(0.08)
 	EventBus.emit_signal("screen_shake_requested", 14.0)
 	BurstFX.spawn(get_parent(), global_position + Vector2(0, -80), Color(0.8, 0.4, 1.0), 220.0, 40, true, 0.9, "dark-explosion")
 	EventBus.emit_signal("boss_defeated", boss_id)
+
+
+func _exit_tree() -> void:
+	if enraged:
+		AudioManager.set_boss_enraged(false)

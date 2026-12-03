@@ -20,6 +20,10 @@ var input_locked: bool = false
 var aim_locked: bool = false
 var is_backpedaling: bool = false
 
+var shield_hp: float = 0.0
+var max_shield_hp: float = 0.0
+var _shield_timer: float = 0.0
+
 var _iframes: float = 0.0
 var _move_vel: Vector2 = Vector2.ZERO
 var _impulse: Vector2 = Vector2.ZERO
@@ -150,7 +154,26 @@ func _update_interactable() -> void:
 	current_interactable = best
 
 
+func add_shield(amount: float, max_cap: float = 45.0, duration: float = 7.0) -> void:
+	shield_hp = minf(shield_hp + amount, max_cap)
+	max_shield_hp = maxf(max_shield_hp, shield_hp)
+	_shield_timer = maxf(_shield_timer, duration)
+
+
+func get_shield_hp() -> float:
+	return shield_hp
+
+
+func _on_damage_received(_raw_amount: float, _source: String = "") -> void:
+	pass
+
+
 func _update_camera(delta: float) -> void:
+	if _shield_timer > 0.0:
+		_shield_timer -= delta
+		if _shield_timer <= 0.0:
+			shield_hp = 0.0
+			max_shield_hp = 0.0
 	if _camera == null:
 		return
 	var shake_mult: float = 1.0 if bool(SaveManager.get_setting("screen_shake")) else 0.0
@@ -218,6 +241,19 @@ func take_damage(amount: int, source: Node = null) -> void:
 		EventBus.emit_signal("hero_dodged")
 		return
 	amount = maxi(1, int(round(float(amount) * RunData.get_damage_reduction_mult())))
+	var eff_amount: float = float(amount)
+	var source_tag: String = source.name if is_instance_valid(source) else "enemy"
+	_on_damage_received(eff_amount, source_tag)
+	if shield_hp > 0.0:
+		var absorbed: float = minf(shield_hp, eff_amount)
+		shield_hp -= absorbed
+		eff_amount -= absorbed
+		AudioManager.play_at("shield_block", global_position, 0.78, 0.08)
+		if get_parent() != null:
+			FloatText.spawn(get_parent(), global_position + Vector2(0, -40), "-%d ESC" % int(round(absorbed)), Color(1.0, 0.88, 0.36))
+	if eff_amount <= 0.0:
+		return
+	amount = int(round(eff_amount))
 	_apply_damage_to_hp(amount)
 	_iframes = HIT_IFRAMES
 	var away: Vector2 = Vector2.from_angle(randf() * TAU)

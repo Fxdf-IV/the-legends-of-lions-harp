@@ -11,6 +11,8 @@ var _hits: Array = []   # Array de {"t": float, "dmg": float}
 var _last_dmg: int = 0
 var _last_crit: bool = false
 var _last_hit_at: float = -10.0
+var peak_dps: float = 0.0
+var crit_hits: int = 0
 var _elapsed: float = 0.0
 var _burn_t: float = 0.0
 var _burn_dmg: float = 0.0
@@ -156,9 +158,12 @@ func _process(delta: float) -> void:
 			total += float(h["dmg"])
 		var span: float = maxf(0.8, minf(3.0, _elapsed - float(_hits[0]["t"])))
 		var dps: int = int(round(total / span))
-		_dps_label.text = "DPS: %d  ·  Último: %d%s" % [dps, _last_dmg, "!" if _last_crit else ""]
+		peak_dps = maxf(peak_dps, float(dps))
+		_dps_label.text = "DPS %d · Pico %d · Últ %d%s" % [dps, int(round(peak_dps)), _last_dmg, "!" if _last_crit else ""]
 		_dps_label.visible = true
 	else:
+		peak_dps = 0.0
+		crit_hits = 0
 		_dps_label.visible = false
 
 
@@ -175,6 +180,8 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 	_last_dmg = int(round(dmg))
 	_last_crit = crit
 	_last_hit_at = _elapsed
+	if crit:
+		crit_hits += 1
 	if _rig != null:
 		_rig.trigger_white_flash(0.08)
 		_rig.impulse_squash(Vector2(1.22, 0.80))

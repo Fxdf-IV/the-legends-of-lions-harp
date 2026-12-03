@@ -31,6 +31,7 @@ var _music_active: AudioStreamPlayer = null
 var _music_name: String = ""
 var _music_tw: Tween = null
 var _boss_tension: bool = false
+var _boss_enraged: bool = false
 var _muffled: bool = false
 
 
@@ -145,6 +146,7 @@ func play_music(music_name: String, fade_sec: float = MUSIC_CROSSFADE_DEFAULT) -
 	var incoming: AudioStreamPlayer = _music_b if _music_active == _music_a else _music_a
 	var outgoing: AudioStreamPlayer = _music_active
 	incoming.stream = stream
+	_boss_enraged = false
 	incoming.pitch_scale = BOSS_PITCH if _boss_tension else 1.0
 	incoming.volume_db = -80.0
 	incoming.play()
@@ -198,6 +200,12 @@ func set_boss_music(active: bool) -> void:
 	if _music_active != null:
 		_music_active.pitch_scale = BOSS_PITCH if active else 1.0
 	refresh_music_volume()
+
+
+func set_boss_enraged(enabled: bool) -> void:
+	_boss_enraged = enabled
+	if _music_active != null:
+		_music_active.pitch_scale = 1.12 if enabled else 1.0
 
 
 func refresh_music_volume() -> void:

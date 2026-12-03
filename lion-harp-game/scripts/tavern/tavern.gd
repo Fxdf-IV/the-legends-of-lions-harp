@@ -301,6 +301,8 @@ func _spawn_selected_hero(pos: Vector2) -> HeroBase:
 		h = HeroMage.new()
 	elif h_id == "rogue":
 		h = HeroRogue.new()
+	elif h_id == "paladin":
+		h = HeroPaladin.new()
 	else:
 		h = HeroAzlan.new()
 	h.combat_enabled = true
@@ -313,7 +315,7 @@ func _spawn_selected_hero(pos: Vector2) -> HeroBase:
 
 
 func select_hero(hero_id: String) -> void:
-	if not hero_id in ["azlan", "mage", "rogue"]:
+	if not hero_id in ["azlan", "mage", "rogue", "paladin"]:
 		return
 	SaveManager.data["selected_hero"] = hero_id
 	SaveManager.save_game()
@@ -324,7 +326,7 @@ func select_hero(hero_id: String) -> void:
 		hero.queue_free()
 	hero = _spawn_selected_hero(pos)
 	hero.input_locked = was_locked
-	var hlabel: String = "Lyra (Arcanista)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else "Azlan (Leonino)")
+	var hlabel: String = "Lyra (Arcanista)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else ("Aldric (Paladino)" if hero_id == "paladin" else "Azlan (Leonino)"))
 	_show_hint("Herói selecionado: %s. Teste suas armas/skills no Boneco de Treino!" % hlabel)
 
 
@@ -488,6 +490,8 @@ func _talk_to_bard(_h: Node) -> void:
 		line = "Orfeo: Passos silenciosos nas sombras, Kael! Já compus baladas sobre suas adagas."
 	elif cur_h == "mage":
 		line = "Orfeo: As cordas da Harpa ressoam com o Fluxo Arcano de Lyra."
+	elif cur_h == "paladin":
+		line = "Orfeo: O escudo de Aldric sustenta a própria Lion's Harp! A canção do Bastião ecoa forte."
 	elif lore_n >= 4:
 		line = "Orfeo: Com %d fragmentos recuperados, a canção antiga da Lion's Harp está quase completa!" % lore_n
 	elif wins > 0:
@@ -643,7 +647,7 @@ func _process(delta: float) -> void:
 		_garrett_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
 	if _bard_rig != null:
 		_bard_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
-	_res_label.text = "◆ Ouro %d   ·   ⚙ Sucata %d   ·   ★ XP %d" % [SaveManager.get_value("gold"), SaveManager.get_value("scrap"), SaveManager.get_value("xp")]
+	_res_label.text = "◆ Ouro %d   ·   ⚙ Sucata %d   ·   ★ XP %d   ·   ✦ Relíquias %d" % [SaveManager.get_value("gold"), SaveManager.get_value("scrap"), SaveManager.get_value("xp"), SaveManager.get_value("relics")]
 	if _prog_label != null:
 		var meal_id: String = String(SaveManager.data.get("active_meal", ""))
 		var meal_txt: String = ("  ·  Refeição: " + String(MEALS[meal_id]["title"])) if (meal_id != "" and MEALS.has(meal_id)) else ""
@@ -907,6 +911,7 @@ func _build_hero_room_panel() -> void:
 		["azlan", "Azlan — Leonino Fighter", "FOR / DEX · Espada, Machado, Lança · Passo do Predador · Forma Bestial"],
 		["mage", "Lyra — Arcanista", "INT / WIS · Cajado, Tomo, Orbe · Blink Arcano · Chuva de Meteoros"],
 		["rogue", "Kael — Assassino de Sombras", "DEX / FOR · Adagas, Arco, Besta · Passo de Sombra (2×) · X-Strike"],
+		["paladin", "Aldric — Bastião Sagrado", "FOR / CON · Maça, Martelo, Lança · Investida de Escudo · Santuário Inviolável"],
 	]
 	for hdef in heroes:
 		var hid: String = String(hdef[0])
