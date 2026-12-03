@@ -106,6 +106,14 @@ func _build_sheet_text() -> String:
 		for fid in fusions_v:
 			fnames.append(String(RunData.ELEMENT_NAMES.get(String(fid), String(fid))).to_upper())
 		lines.append("Fusões: %s" % " · ".join(fnames))
+	var a_inf_v: Variant = RunData.get("active_attr_infusions")
+	if typeof(a_inf_v) == TYPE_ARRAY and not (a_inf_v as Array).is_empty():
+		var anames: Array = []
+		for aid in a_inf_v:
+			anames.append(String(RunData.ATTR_INFUSIONS.get(String(aid), {}).get("name", String(aid))))
+		lines.append("Infusões Nv 20: %s" % " · ".join(anames))
+	if bool(RunData.get("has_escape_crystal")):
+		lines.append("◆ Cristal de Fuga pronto (Portal ao norte)")
 	lines.append("")
 	lines.append("Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1))])
 	var profs: Array = []

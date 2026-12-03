@@ -28,6 +28,9 @@ var _pillars: Array = []
 var _torches: Array = []
 var _fountain: Interactable
 var _chest: Interactable
+var _lore_stone: Interactable = null
+var _extraction_portal: Interactable = null
+var _current_lore_def: Dictionary = {}
 var _merchant: Interactable = null
 var _merchant_timer: float = 0.0
 var _merchant_times: Array = []
@@ -270,6 +273,15 @@ func _build_world() -> void:
 	var c_motes := EnvUtil.make_embers(Color(1.0, 0.9, 0.45, 0.65), Color(1.0, 0.6, 0.2, 0.0), 8, Vector2(20, 8), 22.0, 1.4)
 	c_motes.position = Vector2(0, -22)
 	_chest.add_child(c_motes)
+
+	# Fragmento de Lore (sul-centro, área livre em todos os 3 presets)
+	var lore_pos := Vector2(ARENA.size.x * 0.5, ARENA.size.y - WALL - 160.0)
+	_lore_stone = Interactable.create(world, lore_pos, MapBuilder.sprite_tex("altar_1"), "Examinar Fragmento de Lore", 0.72, 22.0)
+	_lore_stone.interact_radius = 90.0
+	_lore_stone.interacted.connect(_on_lore_stone)
+	var ll: PointLight2D = LightUtil.make_light(Color(0.55, 0.90, 1.0), 0.85, 2.0)
+	ll.position = Vector2(0, -28)
+	_lore_stone.add_child(ll)
 	_build_ambience(fountain_pos, chest_pos)
 
 
@@ -577,6 +589,47 @@ func _on_merchant(_h: Node) -> void:
 	_choice.open("Mercador Errante", "Gaste o ouro desta run em reforços imediatos.", _current_offers, 0)
 
 
+func spawn_extraction_portal() -> void:
+	if _extraction_portal != null and is_instance_valid(_extraction_portal):
+		return
+	var ppos := Vector2(ARENA.size.x * 0.5, WALL + 150.0)
+	_extraction_portal = Interactable.create(world, ppos, MapBuilder.sprite_tex("altar_3"), "Extrair com 100% do loot [Cristal de Fuga]", 0.9, 24.0)
+	_extraction_portal.sprite.modulate = Color(0.45, 0.96, 1.0)
+	_extraction_portal.interact_radius = 105.0
+	_extraction_portal.interacted.connect(_on_extract)
+	var pl: PointLight2D = LightUtil.make_light(Color(0.35, 0.92, 1.0), 1.35, 2.8)
+	pl.position = Vector2(0, -34)
+	_extraction_portal.add_child(pl)
+	BurstFX.spawn(world, ppos + Vector2(0, -30), Color(0.4, 0.95, 1.0), 120.0, 22, true, 0.65)
+	EventBus.emit_signal("hint_requested", "PORTAL DE EXTRAÇÃO aberto ao norte! Interaja para sair com 100% do loot.", 6.0)
+
+
+func _on_extract(_h: Node) -> void:
+	if _ending or not RunData.has_escape_crystal:
+		return
+	RunData.has_escape_crystal = false
+	RunData.extracted = true
+	if _extraction_portal != null and is_instance_valid(_extraction_portal):
+		_extraction_portal.enabled = false
+	_ending = true
+	_clear_modals_on_end()
+	AudioManager.play("victory", 0.9, 0.0)
+	_finish(true, "Extração segura via Cristal de Fuga! 100% do ouro e espólios preservados.", true)
+
+
+func _on_lore_stone(_h: Node) -> void:
+	if _lore_stone == null or not _lore_stone.enabled:
+		return
+	_lore_stone.enabled = false
+	_lore_stone.sprite.modulate = Color(0.55, 0.58, 0.62)
+	_current_lore_def = SaveManager.get_next_locked_lore()
+	_choice_mode = "lore"
+	_push_modal()
+	_current_offers = LevelUpSystem.generate_lore_offers(_current_lore_def)
+	var sub: String = "%s — \"%s\"" % [String(_current_lore_def.get("subtitle", "")), String(_current_lore_def.get("body", ""))]
+	_choice.open(String(_current_lore_def.get("title", "Fragmento de Lore")), sub, _current_offers, 0)
+
+
 func spawn_elite_invasion() -> Enemy:
 	var ep: Vector2 = _find_spawn_point()
 	if ep == Vector2.INF:
@@ -596,6 +649,8 @@ func spawn_elite_invasion() -> Enemy:
 # ─── Recompensas ─────────────────────────────────────────────────────────────
 func _on_enemy_killed(enemy: Node) -> void:
 	RunData.kills += 1
+	if enemy != null:
+		RunData.record_enemy_kill(String(enemy.get("type_id")))
 	var pos: Vector2 = enemy.global_position
 	if enemy == _invader_ref:
 		_invader_ref = null
@@ -701,8 +756,11 @@ func _on_choice(index: int) -> void:
 		if _pending_levels > 0:
 			_open_level_up()
 		return
-	if mode == "level" or mode == "chest" or mode == "merchant":
-		LevelUpSystem.apply_offer(_current_offers[index])
+	if mode == "level" or mode == "chest" or mode == "merchant" or mode == "lore":
+		var chosen_offer: Dictionary = _current_offers[index]
+		LevelUpSystem.apply_offer(chosen_offer)
+		if mode == "merchant" and String(chosen_offer.get("kind", "")) == "merchant_crystal":
+			spawn_extraction_portal()
 		if mode == "level":
 			_pending_levels = maxi(0, _pending_levels - 1)
 		_pop_modal()
@@ -831,12 +889,23 @@ func _on_abandon() -> void:
 	_finish(false, "Você abandonou a run.")
 
 
-func _finish(victory: bool, cause: String) -> void:
+func _finish(victory: bool, cause: String, is_extraction: bool = false) -> void:
 	_running = false
 	AudioManager.set_boss_music(false)
 	AudioManager.set_music_muffled(false)
 	get_tree().paused = true
-	var r: Dictionary = GameManager.end_run(victory)
+	var r: Dictionary = GameManager.end_run(victory, is_extraction)
+	SaveManager.record_bestiary(RunData.enemy_kills_by_type)
+	SaveManager.record_run_history({
+		"victory": victory,
+		"extracted": is_extraction,
+		"mode": RunData.run_mode,
+		"time": RunData.run_time,
+		"kills": RunData.kills,
+		"level": RunData.current_level,
+		"bosses": RunData.bosses_killed,
+		"fusions": RunData.active_fusions.duplicate(),
+	})
 	if SaveManager.has_method("update_contract_progress"):
 		r["completed_contracts"] = SaveManager.update_contract_progress({
 			"kills": RunData.kills,

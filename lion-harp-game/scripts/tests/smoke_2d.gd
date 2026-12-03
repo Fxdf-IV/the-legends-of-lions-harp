@@ -71,6 +71,15 @@ func _run() -> void:
 	await frames(2)
 	check(SaveManager.get_contracts().size() == 3, "Mural de Contratos exibe 3 contratos ativos")
 	tavern._close_station_panel()
+	tavern._chronicle_tab = "history"
+	tavern._open_station_panel(tavern.hero, "chronicle")
+	await frames(2)
+	check(tavern._chronicle != null, "Taverna possui Crônica da Harpa")
+	tavern._chronicle_tab = "bestiary"
+	tavern._rebuild_station_panel()
+	tavern._chronicle_tab = "lore"
+	tavern._rebuild_station_panel()
+	tavern._close_station_panel()
 	SaveManager.load_game()
 	check(SaveManager.get_value("forge_level") == 1 and SaveManager.get_value("altar_level") == 1, "save recarregado mantém compras")
 	await frames(10)
@@ -80,13 +89,18 @@ func _run() -> void:
 	print("== Sistemas Fase 1")
 	var v1_raw := {"version": 1, "gold": 50, "settings": {"screen_shake": false}}
 	var v2_mig: Dictionary = SaveManager._migrate(v1_raw)
-	check(int(v2_mig.get("version", 0)) == SaveManager.SAVE_VERSION and is_equal_approx(float(v2_mig["settings"]["shake_intensity"]), 0.0), "SaveManager migra v1→v2→v3 mantendo screen_shake→shake_intensity")
+	check(int(v2_mig.get("version", 0)) == SaveManager.SAVE_VERSION and is_equal_approx(float(v2_mig["settings"]["shake_intensity"]), 0.0), "SaveManager migra v1→v4 mantendo screen_shake→shake_intensity")
+	var v3_mig: Dictionary = SaveManager._migrate({"version": 3, "gold": 90})
+	check(v3_mig.has("run_history") and v3_mig.has("bestiary") and v3_mig.has("lore_fragments"), "SaveManager migra v3→v4 com histórico, bestiário e lore")
 	SaveManager.set_keybinding("dash", [{"type": "key", "code": KEY_SHIFT}])
 	check(SaveManager.get_keybindings().has("dash"), "SaveManager persiste remapeamento de teclas")
 	SaveManager.reset_progress()
 	SaveManager.reset_keybindings()
 	GameManager.reset_input_bindings()
 	check(AudioManager.PRIORITY_SFX.has("boss_roar") and AudioManager.has_method("set_boss_music"), "AudioManager tem canais prioritários e set_boss_music")
+	check(AudioServer.get_bus_index("Music") >= 0 and AudioServer.get_bus_index("SFX") >= 0 and AudioServer.get_bus_index("UI") >= 0, "default_bus_layout cria buses Music, SFX e UI")
+	AudioManager.set_music_muffled(true)
+	AudioManager.set_music_muffled(false)
 
 	print("== Dungeon (vitória modo curto)")
 	SaveManager.data["preferred_mode"] = "short"
@@ -96,12 +110,15 @@ func _run() -> void:
 	print("== Dungeon (derrota)")
 	SaveManager.data["preferred_mode"] = "short"
 	await _defeat_run()
+	print("== Demo 0.4 (Infusões Nv20, Lore, Extração & Stress)")
+	await _demo_04_and_stress_run()
 
 	Input.action_release("attack")
 	Input.action_release("move_right")
 	get_tree().paused = false
 	_clear_all_caches()
-	await frames(2)
+	await frames(4)
+	await get_tree().create_timer(0.25, true).timeout
 	print("")
 	print("Verificações: %d  Falhas: %d" % [_checks, _fails.size()])
 	if _fails.is_empty():
@@ -113,6 +130,7 @@ func _run() -> void:
 
 
 func _clear_all_caches() -> void:
+	AudioManager.stop_all()
 	MapBuilder.clear_cache()
 	Pickup.clear_cache()
 	Ambience.clear_cache()
@@ -388,6 +406,72 @@ func _demo_mode_run() -> void:
 			if int(c.get("progress", 0)) >= int(c.get("target", 1)):
 				SaveManager.claim_contract(String(c["id"]))
 	check(any_prog, "Contratos da Taverna progridem ao concluir a run")
+
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
+
+
+func _demo_04_and_stress_run() -> void:
+	SaveManager.data["preferred_mode"] = "demo"
+	var d_scene: PackedScene = load("res://scenes/dungeon/dungeon.tscn")
+	var d: Node = d_scene.instantiate()
+	d.arena_preset = 2
+	add_child(d)
+	await frames(4)
+	_pick_choice(d, 0)
+	var hero: HeroAzlan = d.hero
+	hero._iframes = 30.0
+
+	# Infusões de Atributo Nv 20 + oferta +1/+1
+	LevelUpSystem.apply_offer({"kind": "attribute_split", "attr_a": "FOR", "attr_b": "DEX"})
+	check(RunData.get_attribute("FOR") == 1 and RunData.get_attribute("DEX") == 1, "oferta +1/+1 distribui pontos em dois atributos")
+	RunData.add_attribute("FOR", 19)
+	RunData.add_attribute("DEX", 19)
+	RunData.add_attribute("CON", 20)
+	check(RunData.has_attr_infusion("apex_for") and RunData.has_attr_infusion("apex_dex") and RunData.has_attr_infusion("apex_con"), "Infusões individuais Nv 20 ativam")
+	check(RunData.has_attr_infusion("blade_storm") and RunData.has_attr_infusion("juggernaut") and RunData.has_attr_infusion("phantom_guard"), "Combinações Nv 20 (Fúria da Lâmina, Colosso e Guarda Fantasma) ativam")
+
+	# Fragmento de Lore
+	check(d._lore_stone != null and is_instance_valid(d._lore_stone), "Dungeon possui Altar de Fragmento de Lore")
+	d._on_lore_stone(hero)
+	check(d._choice_mode == "lore" and d._current_offers.size() == 2, "Fragmento de Lore abre escolha com 2 caminhos")
+	_pick_choice(d, 0)
+	check(not (SaveManager.data.get("lore_fragments", []) as Array).is_empty(), "Preservar Lore salva fragmento na Crônica")
+
+	# Benchmark de Estresse (60 inimigos variados + 120 pickups + Plasma)
+	var etypes := ["common", "runner", "ranged", "shielded", "charger"]
+	for i in range(60):
+		var ang: float = TAU * float(i) / 60.0
+		var pos: Vector2 = hero.global_position + Vector2.from_angle(ang) * randf_range(160.0, 420.0)
+		d.spawn_enemy(etypes[i % etypes.size()], pos)
+	for j in range(120):
+		Pickup.spawn(d.world, hero.global_position + Vector2.from_angle(j * 0.25) * randf_range(80.0, 360.0), "xp" if j % 4 != 0 else "gold", 1)
+	Combat.plasma_explosion(hero, d.world, hero.global_position + Vector2(180, 0), 30.0)
+	var t0: int = Time.get_ticks_usec()
+	for _s in range(20):
+		hero._iframes = 10.0
+		await get_tree().physics_frame
+	var avg_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0 / 20.0
+	print("  info Stress 60 inimigos + 120 pickups: %.2f ms/frame" % avg_ms)
+	check(avg_ms < 250.0, "stress test headless conclui sem travamentos (%.2f ms/frame)" % avg_ms)
+
+	# Cristal de Fuga & Portal de Extração
+	RunData.add_gold(90)
+	d.spawn_merchant_event()
+	d._on_merchant(hero)
+	var crystal_idx: int = -1
+	for oi in range(d._current_offers.size()):
+		if String(d._current_offers[oi].get("kind", "")) == "merchant_crystal":
+			crystal_idx = oi
+			break
+	check(crystal_idx >= 0, "Mercador oferece Cristal de Fuga quando herói tem ouro")
+	_pick_choice(d, crystal_idx)
+	var gold_run: int = RunData.gold
+	check(gold_run > 0 and RunData.has_escape_crystal and d._extraction_portal != null and is_instance_valid(d._extraction_portal), "Comprar Cristal de Fuga abre Portal de Extração")
+	d._on_extract(hero)
+	check(bool(GameManager.last_result.get("extracted", false)) and int(GameManager.last_result.get("gold", 0)) == gold_run, "Extração preserva 100%% do ouro (%d) e marca extracted" % gold_run)
+	check(not (SaveManager.data.get("run_history", []) as Array).is_empty(), "Crônica registra histórico de runs")
 
 	get_tree().paused = false
 	d.queue_free()

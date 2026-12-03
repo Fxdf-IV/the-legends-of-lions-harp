@@ -8,7 +8,46 @@ var save_dir: String = "user://"
 const SAVE_FILE: String = "lions_harp_save.json"
 const TMP_FILE: String = "lions_harp_save.tmp"
 const BAK_FILE: String = "lions_harp_save.bak"
-const SAVE_VERSION: int = 3
+const SAVE_VERSION: int = 4
+
+const LORE_CODEX: Array = [
+	{
+		"id": "harp_origin",
+		"title": "A Harpa do Leão",
+		"subtitle": "Relíquia da Fundação",
+		"body": "Forjada em bronze e crina solar para selar a Cripta Sob a Taverna. Enquanto suas cordas vibrarem na superfície, os mortos não alcançam a superfície.",
+	},
+	{
+		"id": "azlan_oath",
+		"title": "O Juramento de Azlan",
+		"subtitle": "Crônica do Guerreiro Leonino",
+		"body": "Azlan recusou escudos pesados para dominar três lâminas em sequência. A troca rítmica compensa o recuo tático em -35% quando encara a horda de frente.",
+	},
+	{
+		"id": "plasma_forge",
+		"title": "Alquimia das Fusões",
+		"subtitle": "Notas de Borin",
+		"body": "Fogo marca, Raio detona em Plasma; Gelo paralisa no trovão; Veneno abre feridas para o incêndio ácido. Duas infusões no ápice mudam o rumo de qualquer incursão.",
+	},
+	{
+		"id": "iron_knight",
+		"title": "Cavaleiro Couraçado",
+		"subtitle": "Registro da 2ª Profundeza",
+		"body": "Antigo capitão da guarda real. Sua armadura segura golpes apressados até que o Ponteiro de Ferro quebre sua postura.",
+	},
+	{
+		"id": "plague_seal",
+		"title": "O Selo da Peste",
+		"subtitle": "Último Andar da Demo",
+		"body": "Abaixo do minuto dez, os ossuários exalam esporos que respondem apenas às chamas purificadoras ou ao avanço implacável da Forma Bestial.",
+	},
+	{
+		"id": "tavern_keepers",
+		"title": "Fogo na Lareira",
+		"subtitle": "Caderno de Garrett",
+		"body": "Enquanto Borin tempera o aço e o caldeirão ferve, cada incursão retorna em sucata, contratos cumpridos e novas canções para a Lion's Harp.",
+	},
+]
 
 # Catálogo de contratos disponíveis no Mural da Taverna (ver update_contract_progress/claim_contract)
 const CONTRACT_POOL: Array = [
@@ -62,6 +101,9 @@ func _default_data() -> Dictionary:
 		"active_meal": "",
 		"preferred_mode": "demo",
 		"contracts": [],
+		"run_history": [],
+		"bestiary": {},
+		"lore_fragments": [],
 		"settings": {
 			"music": 0.7,
 			"sfx": 0.8,
@@ -150,6 +192,22 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	if not clean["preferred_mode"] in ["demo", "short"]:
 		clean["preferred_mode"] = "demo"
 	clean["contracts"] = _sanitize_contracts(raw.get("contracts", []))
+	var rh: Variant = raw.get("run_history", [])
+	clean["run_history"] = (rh as Array).slice(0, 10) if typeof(rh) == TYPE_ARRAY else []
+	var bst: Variant = raw.get("bestiary", {})
+	var bst_clean: Dictionary = {}
+	if typeof(bst) == TYPE_DICTIONARY:
+		for k in bst.keys():
+			bst_clean[String(k)] = maxi(0, int(bst[k]))
+	clean["bestiary"] = bst_clean
+	var lf: Variant = raw.get("lore_fragments", [])
+	var lf_clean: Array = []
+	if typeof(lf) == TYPE_ARRAY:
+		for lid in lf:
+			var s_lid: String = String(lid)
+			if s_lid != "" and not (s_lid in lf_clean):
+				lf_clean.append(s_lid)
+	clean["lore_fragments"] = lf_clean
 	return clean
 
 
@@ -239,6 +297,13 @@ func _migrate(raw: Dictionary) -> Dictionary:
 			migrated["preferred_mode"] = "demo"
 		if not migrated.has("contracts"):
 			migrated["contracts"] = []
+	if version < 4:
+		if not migrated.has("run_history"):
+			migrated["run_history"] = []
+		if not migrated.has("bestiary"):
+			migrated["bestiary"] = {}
+		if not migrated.has("lore_fragments"):
+			migrated["lore_fragments"] = []
 	migrated["version"] = SAVE_VERSION
 	return migrated
 
@@ -390,6 +455,51 @@ func claim_contract(contract_id: String) -> bool:
 func _mark_claimed(c: Dictionary) -> Dictionary:
 	c["claimed"] = true
 	return c
+
+
+# ─── Crônica da Harpa: Bestiário, Lore e Histórico de Runs ───────────────────
+func record_bestiary(kills_by_type: Dictionary) -> void:
+	if kills_by_type.is_empty():
+		return
+	var bst: Dictionary = data.get("bestiary", {})
+	if typeof(bst) != TYPE_DICTIONARY:
+		bst = {}
+	for k in kills_by_type.keys():
+		var tid: String = String(k)
+		bst[tid] = int(bst.get(tid, 0)) + maxi(0, int(kills_by_type[k]))
+	data["bestiary"] = bst
+	save_game()
+
+
+func unlock_lore(lore_id: String) -> bool:
+	if lore_id == "":
+		return false
+	var list: Array = data.get("lore_fragments", [])
+	if lore_id in list:
+		return false
+	list.append(lore_id)
+	data["lore_fragments"] = list
+	save_game()
+	return true
+
+
+func get_next_locked_lore() -> Dictionary:
+	var unlocked: Array = data.get("lore_fragments", [])
+	for entry in LORE_CODEX:
+		if not (String(entry["id"]) in unlocked):
+			return entry
+	return LORE_CODEX[randi() % LORE_CODEX.size()]
+
+
+func record_run_history(entry: Dictionary) -> void:
+	var hist: Array = data.get("run_history", [])
+	if typeof(hist) != TYPE_ARRAY:
+		hist = []
+	hist.push_front(entry)
+	if hist.size() > 10:
+		hist = hist.slice(0, 10)
+	data["run_history"] = hist
+	save_game()
 
 
 func reset_progress() -> void:

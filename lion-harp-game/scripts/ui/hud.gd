@@ -98,6 +98,17 @@ class MiniRadar extends Control:
 			if is_instance_valid(mr_v) and mr_v is Node2D and bool(mr_v.get("enabled")):
 				draw_circle((mr_v as Node2D).position * sc, 3.6, Color(0.4, 1.0, 0.55, 0.98))
 
+			var lr_v: Variant = dungeon_ref.get("_lore_stone")
+			if is_instance_valid(lr_v) and lr_v is Node2D and bool(lr_v.get("enabled")):
+				draw_circle((lr_v as Node2D).position * sc, 3.0, Color(0.62, 0.92, 1.0, 0.92))
+
+			var pt_v: Variant = dungeon_ref.get("_extraction_portal")
+			if is_instance_valid(pt_v) and pt_v is Node2D and bool(pt_v.get("enabled")):
+				var pp: Vector2 = (pt_v as Node2D).position * sc
+				var pulse_r: float = 4.2 + 0.8 * sin(Time.get_ticks_msec() * 0.008)
+				var dpts := PackedVector2Array([pp + Vector2(0, -pulse_r), pp + Vector2(pulse_r, 0), pp + Vector2(0, pulse_r), pp + Vector2(-pulse_r, 0)])
+				draw_colored_polygon(dpts, Color(0.35, 0.95, 1.0, 1.0))
+
 		if is_inside_tree():
 			for e in get_tree().get_nodes_in_group("enemy"):
 				if is_instance_valid(e) and e is Node2D and not bool(e.get("dead")):
@@ -150,6 +161,14 @@ class OffscreenIndicators extends Control:
 		var mr_v: Variant = dungeon_ref.get("_merchant")
 		if is_instance_valid(mr_v) and mr_v is Node2D and bool(mr_v.get("enabled")):
 			_draw_arrow_to(xform, rect, center, (mr_v as Node2D).global_position, Color(0.4, 1.0, 0.55))
+
+		var lr_v: Variant = dungeon_ref.get("_lore_stone")
+		if is_instance_valid(lr_v) and lr_v is Node2D and bool(lr_v.get("enabled")):
+			_draw_arrow_to(xform, rect, center, (lr_v as Node2D).global_position, Color(0.62, 0.92, 1.0))
+
+		var pt_v: Variant = dungeon_ref.get("_extraction_portal")
+		if is_instance_valid(pt_v) and pt_v is Node2D and bool(pt_v.get("enabled")):
+			_draw_arrow_to(xform, rect, center, (pt_v as Node2D).global_position, Color(0.35, 0.95, 1.0))
 
 	func _draw_arrow_to(xform: Transform2D, rect: Rect2, center: Vector2, world_pos: Vector2, color: Color) -> void:
 		var screen_pos: Vector2 = xform * world_pos

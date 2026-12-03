@@ -47,6 +47,12 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **Novos Arquétipos, Eventos & Layouts:** `Guarda Couraçado` (bloqueio frontal 60%) e `Bruto Investidor` (*telegraph* em linha + investida); **3 presets de arena** em `dungeon.gd`; **NPC Mercador Errante** (loja em Ouro da run) e **Invasão de Elite** (+35% Ult / +1 Reroll); indicadores no `MiniRadar` e `OffscreenIndicators`.
   - **Taverna Expandida & Pooling:** **Cozinha do Taverneiro** (refeições `stew`, `mead`, `bread`), **Mural de Contratos** (`CONTRACT_POOL` persistente em `SaveManager` v3 com resgate de ouro/sucata), **NPCs vivos** (`Borin` e `Garrett` com `CharacterRig2D`), e Object Pooling leve em `Pickup` e `Projectile`.
   - **QA:** `smoke_2d.tscn` validado em Godot 4.6.1 com **74 verificações e 0 falhas (`SMOKE OK`)**.
+- **Demo HD-2D 0.4 (03/12/2026 — Áudio, Nv 20, Extração & Crônica):**
+  - **Buses de Áudio:** `default_bus_layout.tres` com buses `Master`, `Music` (com `AudioEffectLowPassFilter` para abafamento em modais), `SFX` e `UI`; `AudioManager.stop_all()` limpa filas de música e players no encerramento (em `--headless` o driver Dummy ainda pode emitir aviso residual intermitente de teardown no exit).
+  - **Infusões de Atributo Nv 20 & Oferta `+1/+1` (GDD §2.3 / §6.1):** desbloqueio automático de `Força Suprema` (`FOR 20`), `Reflexo Absoluto` (`DEX 20`), `Corpo Inabalável` (`CON 20`), `Fúria da Lâmina` (`FOR+DEX`), `Colosso Leonino` (`FOR+CON`) e `Guarda Fantasma` (`DEX+CON`), além de oferta dividida `+1/+1` no level up.
+  - **Cristal de Fuga, Portal de Extração & Fragmentos de Lore (GDD §3.3 / §9):** Mercador Errante vende o Cristal de Fuga (abre o Portal ao norte da arena para extrair com 100% do ouro e espólios); Pedra de Lore ao sul oferece escolha entre arquivar na Crônica (`+25 XP` de Taverna + `+1 Reroll`) ou absorver poder imediato (`+25% HP`, `+1 FOR/+1 DEX`, `+20 Ouro`). Indicadores adicionados ao `MiniRadar` e `OffscreenIndicators`.
+  - **Crônica da Harpa & `SaveManager` v4:** migração `v1–v3 → v4` preservando dados anteriores e adicionando `run_history` (últimas 10 incursões), `bestiary` (9 arquétipos/chefes) e `lore_fragments` (`LORE_CODEX`), acessíveis na nova estação `_chronicle` da Taverna (`Histórico` / `Bestiário` / `Lore`).
+  - **QA & Benchmark:** `smoke_2d.tscn` ampliado para **88 verificações e 0 falhas (`SMOKE OK`)** e benchmark headless com **60 inimigos variados + 120 pickups + Plasma** em **2.10–2.48 ms/frame**.
 
 ## Controles padrão
 

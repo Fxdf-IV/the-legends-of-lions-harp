@@ -31,6 +31,7 @@ var _forge: Interactable
 var _altar: Interactable
 var _kitchen: Interactable
 var _board: Interactable
+var _chronicle: Interactable
 var _borin: Interactable
 var _garrett: Interactable
 var _borin_rig: CharacterRig2D
@@ -50,6 +51,7 @@ var _panel_layer: CanvasLayer
 var _panel_box: VBoxContainer
 var _menu_layer: CanvasLayer
 var _open_station: String = ""
+var _chronicle_tab: String = "history"
 var _flicker: float = 0.0
 
 
@@ -213,6 +215,15 @@ func _build_room() -> void:
 	_board = Interactable.create(world, Vector2(1040, 172), _build_board_texture(), "Mural de Contratos", 1.0, 0.0)
 	_board.interact_radius = 100.0
 	_board.interacted.connect(_open_station_panel.bind("board"))
+
+	# Crônica da Harpa (nordeste livre) — Histórico de Runs, Bestiário e Fragmentos de Lore
+	_chronicle = Interactable.create(world, Vector2(1340, 260), MapBuilder.sprite_tex("table"), "Crônica da Harpa (Histórico · Bestiário · Lore)", 0.95, 24.0)
+	_chronicle.sprite.modulate = Color(0.76, 0.88, 1.0)
+	_chronicle.interact_radius = 100.0
+	_chronicle.interacted.connect(_open_station_panel.bind("chronicle"))
+	var cl_l: PointLight2D = LightUtil.make_light(Color(0.65, 0.88, 1.0), 0.55, 2.0)
+	cl_l.position = Vector2(0, -40)
+	_chronicle.add_child(cl_l)
 
 	# NPCs vivos: Ferreiro Borin (Forja) e Taverneiro Garrett (balcão)
 	_borin = Interactable.create(world, Vector2(385, 445), _build_npc_texture(Color(0.62, 0.46, 0.34), Color(0.18, 0.15, 0.13), Color(0.42, 0.30, 0.22), Color(0.30, 0.20, 0.14)), "Falar com Borin", 1.0, 16.0)
@@ -557,6 +568,9 @@ func _rebuild_station_panel() -> void:
 	if station == "board":
 		_build_board_panel()
 		return
+	if station == "chronicle":
+		_build_chronicle_panel()
+		return
 	if station == "door":
 		_build_door_panel()
 		return
@@ -643,6 +657,86 @@ func _build_board_panel() -> void:
 				_rebuild_station_panel()
 		)
 		row.add_child(btn)
+	var close := UIKit.button("Fechar [Esc]", 18, 200)
+	close.pressed.connect(_close_station_panel)
+	_panel_box.add_child(close)
+
+
+func _build_chronicle_panel() -> void:
+	_panel_box.add_child(UIKit.label("Crônica da Harpa", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 8)
+	_panel_box.add_child(tabs)
+	for pair in [["history", "Histórico"], ["bestiary", "Bestiário"], ["lore", "Lore"]]:
+		var tid: String = String(pair[0])
+		var tb := UIKit.button(String(pair[1]), 15, 140)
+		tb.disabled = (_chronicle_tab == tid)
+		tb.pressed.connect(func():
+			_chronicle_tab = tid
+			_rebuild_station_panel()
+		)
+		tabs.add_child(tb)
+
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(540, 260)
+	_panel_box.add_child(scroll)
+	var list_vb := VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 6)
+	scroll.add_child(list_vb)
+
+	match _chronicle_tab:
+		"history":
+			var hist: Array = SaveManager.data.get("run_history", [])
+			if hist.is_empty():
+				list_vb.add_child(UIKit.label("Nenhuma incursão registrada ainda. Entre pela porta norte!", 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+			else:
+				for item in hist:
+					if typeof(item) != TYPE_DICTIONARY:
+						continue
+					var tag: String = "EXTRAÇÃO" if bool(item.get("extracted", false)) else ("VITÓRIA" if bool(item.get("victory", false)) else "DERROTA")
+					var col: Color = Color(0.45, 0.95, 1.0) if bool(item.get("extracted", false)) else (UIKit.C_GOLD if bool(item.get("victory", false)) else UIKit.C_RED)
+					var mode_label: String = "Demo 15m" if String(item.get("mode", "short")) == "demo" else "Curta 5:30"
+					var row_txt: String = "%s · %s · Tempo %s · Nv %d · %d abates · %d chefes" % [
+						tag, mode_label, UIKit.format_time(float(item.get("time", 0.0))),
+						int(item.get("level", 1)), int(item.get("kills", 0)), int(item.get("bosses", 0)),
+					]
+					list_vb.add_child(UIKit.label(row_txt, 14, col, HORIZONTAL_ALIGNMENT_LEFT, 1))
+		"bestiary":
+			var bst: Dictionary = SaveManager.data.get("bestiary", {})
+			var notes: Dictionary = {
+				"common": "Horda lenta com windup curto.",
+				"runner": "Flanqueador rápido; puna no dash.",
+				"ranged": "Mantém distância e dispara orbes.",
+				"shielded": "Escudo frontal bloqueia 60%: flanqueie!",
+				"charger": "Telegrafa investida em linha reta.",
+				"elite": "Resiste a empurrão e derruba ouro.",
+				"boss": "1º Chefe: slam circular + evocação.",
+				"armored_knight": "2º Chefe: armadura pesada e saltos.",
+				"plague_lord": "3º Chefe: orbes venenosos e fúria.",
+			}
+			for tid in Enemy.TYPES.keys():
+				var def: Dictionary = Enemy.TYPES[tid]
+				var count: int = int(bst.get(tid, 0))
+				var col: Color = UIKit.C_TEXT if count > 0 else UIKit.C_MUTED
+				var txt: String = "%s — %d abates\n   %s" % [String(def.get("name", tid)), count, String(notes.get(tid, ""))]
+				var lbl := UIKit.label(txt, 14, col, HORIZONTAL_ALIGNMENT_LEFT, 1)
+				lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				list_vb.add_child(lbl)
+		"lore":
+			var unlocked: Array = SaveManager.data.get("lore_fragments", [])
+			for entry in SaveManager.LORE_CODEX:
+				var lid: String = String(entry["id"])
+				var has_it: bool = lid in unlocked
+				var title_s: String = "%s (%s)" % [String(entry["title"]), String(entry["subtitle"])] if has_it else "??? — Fragmento ainda oculto na Dungeon"
+				var body_s: String = String(entry["body"]) if has_it else "Examine o altar de Lore ao sul da arena durante uma run."
+				var t_lbl := UIKit.label(title_s, 15, UIKit.C_GOLD if has_it else UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
+				list_vb.add_child(t_lbl)
+				var b_lbl := UIKit.label(body_s, 13, UIKit.C_TEXT if has_it else UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 0)
+				b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				list_vb.add_child(b_lbl)
+
 	var close := UIKit.button("Fechar [Esc]", 18, 200)
 	close.pressed.connect(_close_station_panel)
 	_panel_box.add_child(close)

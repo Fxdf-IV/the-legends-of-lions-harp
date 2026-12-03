@@ -43,6 +43,16 @@ const ELEMENT_COLORS: Dictionary = {
 	"acid_venom": Color(0.68, 0.95, 0.22),
 }
 
+# Infusões de Atributo (GDD §2.3): desbloqueadas ao atingir atributo 20 e suas combinações
+const ATTR_INFUSIONS: Dictionary = {
+	"apex_for": {"name": "Força Suprema", "desc": "FOR 20: +15% dano físico e empurrão."},
+	"apex_dex": {"name": "Reflexo Absoluto", "desc": "DEX 20: +10% crítico e -15% recarga do Dash."},
+	"apex_con": {"name": "Corpo Inabalável", "desc": "CON 20: +30 HP máximo e +1,5 HP/s."},
+	"blade_storm": {"name": "Fúria da Lâmina", "desc": "FOR 20 + DEX 20: críticos causam +20% dano e reduzem recargas em 0,5 s."},
+	"juggernaut": {"name": "Colosso Leonino", "desc": "FOR 20 + CON 20: +20% dano com HP ≥ 60% e -15% dano sofrido."},
+	"phantom_guard": {"name": "Guarda Fantasma", "desc": "DEX 20 + CON 20: esquivar cura 8 HP e garante crítico no próximo ataque."},
+}
+
 # ─── Herói ───────────────────────────────────────────────────────────────────
 var hero_type: String = "azlan"
 var can_ignore_proficiency: bool = false
@@ -62,6 +72,7 @@ var active_slot: int = 0
 var infusions: Array = [{}, {}, {}]
 var plasma_active: bool = false
 var active_fusions: Array[String] = []
+var active_attr_infusions: Array[String] = []
 var proficiencies: Dictionary = {}
 
 # ─── Modo, Refeição & Contratos ──────────────────────────────────────────────
@@ -71,6 +82,10 @@ var meal_damage_mult: float = 1.0
 var meal_move_mult: float = 1.0
 var meal_hp_bonus: int = 0
 var merchant_damage_bonus: float = 0.0
+var has_escape_crystal: bool = false
+var extracted: bool = false
+var lore_found_in_run: String = ""
+var enemy_kills_by_type: Dictionary = {}
 
 # ─── Progressão ──────────────────────────────────────────────────────────────
 var current_level: int = 1
@@ -129,11 +144,16 @@ func reset() -> void:
 	kit_levels = {"dash": 1, "passive": 1, "active": 1}
 	plasma_active = false
 	active_fusions = []
+	active_attr_infusions = []
 	active_meal = ""
 	meal_damage_mult = 1.0
 	meal_move_mult = 1.0
 	meal_hp_bonus = 0
 	merchant_damage_bonus = 0.0
+	has_escape_crystal = false
+	extracted = false
+	lore_found_in_run = ""
+	enemy_kills_by_type = {}
 	active_slot = 0
 	current_level = 1
 	current_xp = 0
@@ -155,12 +175,21 @@ func reset() -> void:
 	hp = BASE_HP
 
 
-func build_result(victory: bool) -> Dictionary:
-	# Regras do protótipo: vitória entrega tudo; derrota preserva 40% da sucata e 50% do XP, sem ouro
+func record_enemy_kill(type_id: String) -> void:
+	if type_id == "":
+		return
+	enemy_kills_by_type[type_id] = int(enemy_kills_by_type.get(type_id, 0)) + 1
+
+
+func build_result(victory: bool, is_extraction: bool = false) -> Dictionary:
+	# Regras do protótipo: vitória/extração entrega 100%; derrota preserva 40% da sucata e 50% do XP, sem ouro
 	var scrap_total: int = int(kills / 4.0) + (25 if boss_defeated else 0)
 	var xp_total: int = int(total_xp_earned / 2.0) + (60 if boss_defeated else 0)
 	var result: Dictionary = {
 		"victory": victory,
+		"extracted": is_extraction,
+		"mode": run_mode,
+		"bosses_killed": bosses_killed,
 		"time": run_time,
 		"kills": kills,
 		"level": current_level,
@@ -169,7 +198,7 @@ func build_result(victory: bool) -> Dictionary:
 		"scrap_found": scrap_total,
 		"xp_found": xp_total,
 	}
-	if victory:
+	if victory or is_extraction:
 		result["gold"] = gold
 		result["scrap"] = scrap_total
 		result["xp"] = xp_total
@@ -190,8 +219,37 @@ func add_attribute(attr: String, amount: int) -> void:
 		var old_max: int = max_hp
 		recalc_max_hp()
 		hp = minf(hp + (max_hp - old_max), max_hp)
+	_check_attribute_infusions()
 	EventBus.emit_signal("attribute_changed", attr, attributes[attr])
 	EventBus.emit_signal("hero_hp_changed", int(ceil(hp)), max_hp)
+
+
+func has_attr_infusion(id: String) -> bool:
+	return id in active_attr_infusions
+
+
+func _check_attribute_infusions() -> void:
+	var f20: bool = get_attribute("FOR") >= MAX_ATTRIBUTE
+	var d20: bool = get_attribute("DEX") >= MAX_ATTRIBUTE
+	var c20: bool = get_attribute("CON") >= MAX_ATTRIBUTE
+	var checks: Array = [
+		["apex_for", f20],
+		["apex_dex", d20],
+		["apex_con", c20],
+		["blade_storm", f20 and d20],
+		["juggernaut", f20 and c20],
+		["phantom_guard", d20 and c20],
+	]
+	for item in checks:
+		var id: String = String(item[0])
+		if bool(item[1]) and not (id in active_attr_infusions):
+			active_attr_infusions.append(id)
+			if id == "apex_con":
+				recalc_max_hp()
+				hp = minf(hp + 30.0, float(max_hp))
+			AudioManager.play("level_up", 0.75, 0.0)
+			var info: Dictionary = ATTR_INFUSIONS.get(id, {})
+			EventBus.emit_signal("hint_requested", "INFUSÃO DE ATRIBUTO: %s — %s" % [String(info.get("name", id)), String(info.get("desc", ""))], 5.5)
 
 
 func get_attribute(attr: String) -> int:
@@ -199,7 +257,8 @@ func get_attribute(attr: String) -> int:
 
 
 func recalc_max_hp() -> void:
-	max_hp = BASE_HP + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus
+	var apex_bonus: int = 30 if has_attr_infusion("apex_con") else 0
+	max_hp = BASE_HP + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus + apex_bonus
 
 
 func get_move_speed_mult() -> float:
@@ -211,7 +270,7 @@ func get_attack_speed_mult() -> float:
 
 
 func get_crit_chance() -> float:
-	return get_attribute("DEX") * 0.015
+	return get_attribute("DEX") * 0.015 + (0.10 if has_attr_infusion("apex_dex") else 0.0)
 
 
 func get_evasion_chance() -> float:
@@ -225,7 +284,18 @@ func get_tenacity_mult() -> float:
 
 
 func get_regen_per_second() -> float:
-	return get_attribute("CON") * 0.08 + get_proficiency("regen") * 0.6
+	return get_attribute("CON") * 0.08 + get_proficiency("regen") * 0.6 + (1.5 if has_attr_infusion("apex_con") else 0.0)
+
+
+func get_damage_reduction_mult() -> float:
+	return 0.85 if has_attr_infusion("juggernaut") else 1.0
+
+
+func get_attr_damage_mult() -> float:
+	var m: float = 1.15 if has_attr_infusion("apex_for") else 1.0
+	if has_attr_infusion("juggernaut") and hp >= float(max_hp) * 0.6:
+		m *= 1.20
+	return m
 
 
 func get_elemental_damage_mult() -> float:
@@ -276,6 +346,8 @@ func get_build_summary() -> Dictionary:
 		"slots": slots_info,
 		"plasma": plasma_active,
 		"active_fusions": active_fusions.duplicate(),
+		"attr_infusions": active_attr_infusions.duplicate(),
+		"has_escape_crystal": has_escape_crystal,
 		"active_meal": active_meal,
 		"kit_levels": kit_levels.duplicate(),
 		"proficiencies": proficiencies.duplicate(),

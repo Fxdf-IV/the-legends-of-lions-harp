@@ -195,8 +195,12 @@ func take_damage(amount: int, source: Node = null) -> void:
 			_rig.impulse_squash(Vector2(0.86, 1.14))
 		if get_parent() != null:
 			FloatText.spawn(get_parent(), global_position + Vector2(0, -102), "ESQUIVA!", Color(0.65, 0.92, 1.0), 18)
+		if RunData.has_attr_infusion("phantom_guard"):
+			heal(8.0)
+			RunData.set_attack_flag("guaranteed_crit", true)
 		EventBus.emit_signal("hero_dodged")
 		return
+	amount = maxi(1, int(round(float(amount) * RunData.get_damage_reduction_mult())))
 	_apply_damage_to_hp(amount)
 	_iframes = HIT_IFRAMES
 	var away: Vector2 = Vector2.from_angle(randf() * TAU)

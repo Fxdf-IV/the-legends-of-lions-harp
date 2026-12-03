@@ -307,7 +307,13 @@ func get_ult_time_left() -> float:
 func get_dash_cooldown_max() -> float:
 	var lvl: int = int(RunData.kit_levels["dash"])
 	var kit_mult: float = [1.0, 0.7, 0.55][clampi(lvl - 1, 0, 2)]
-	return DASH_COOLDOWN_BASE * kit_mult * maxf(0.5, 1.0 - RunData.get_attribute("DEX") * 0.015)
+	var attr_mult: float = 0.85 if RunData.has_attr_infusion("apex_dex") else 1.0
+	return DASH_COOLDOWN_BASE * kit_mult * maxf(0.5, 1.0 - RunData.get_attribute("DEX") * 0.015) * attr_mult
+
+
+func reduce_skill_cooldowns(sec: float) -> void:
+	dash_cd = maxf(0.0, dash_cd - sec)
+	active_cd = maxf(0.0, active_cd - sec)
 
 
 func get_active_cooldown_max() -> float:

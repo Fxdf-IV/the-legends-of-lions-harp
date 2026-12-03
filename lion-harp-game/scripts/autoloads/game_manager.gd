@@ -122,13 +122,13 @@ func resume_game() -> void:
 	get_tree().paused = false
 
 
-func end_run(victory: bool) -> Dictionary:
+func end_run(victory: bool, is_extraction: bool = false) -> Dictionary:
 	# Idempotente: chamadas repetidas na mesma run devolvem o mesmo resultado
 	if _result_applied_for_run == _run_id:
 		return last_result
 	_result_applied_for_run = _run_id
 	state = GameState.VICTORY if victory else GameState.GAME_OVER
-	last_result = RunData.build_result(victory)
+	last_result = RunData.build_result(victory, is_extraction)
 	SaveManager.apply_run_result(last_result)
 	EventBus.emit_signal("run_ended", victory)
 	return last_result

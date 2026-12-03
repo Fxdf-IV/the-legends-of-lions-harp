@@ -24,12 +24,26 @@ static func generate_offers() -> Array:
 		if RunData.get_attribute(a) < RunData.MAX_ATTRIBUTE:
 			attrs.append(a)
 	if not attrs.is_empty():
-		var attr: String = attrs.pick_random()
-		offers.append({
-			"kind": "attribute", "attr": attr,
-			"title": "%s (%d → %d)" % [ATTR_INFO[attr]["name"], RunData.get_attribute(attr), mini(RunData.get_attribute(attr) + 2, RunData.MAX_ATTRIBUTE)],
-			"desc": ATTR_INFO[attr]["desc"], "tag": "ATRIBUTO", "color": Color(0.95, 0.8, 0.45),
-		})
+		if attrs.size() >= 2 and randf() < 0.35:
+			attrs.shuffle()
+			var attr_a: String = String(attrs[0])
+			var attr_b: String = String(attrs[1])
+			offers.append({
+				"kind": "attribute_split", "attr_a": attr_a, "attr_b": attr_b,
+				"title": "Treino Híbrido: +1 %s / +1 %s" % [attr_a, attr_b],
+				"desc": "%s (%d→%d) e %s (%d→%d)." % [
+					ATTR_INFO[attr_a]["name"], RunData.get_attribute(attr_a), mini(RunData.get_attribute(attr_a) + 1, RunData.MAX_ATTRIBUTE),
+					ATTR_INFO[attr_b]["name"], RunData.get_attribute(attr_b), mini(RunData.get_attribute(attr_b) + 1, RunData.MAX_ATTRIBUTE),
+				],
+				"tag": "ATRIBUTO +1/+1", "color": Color(0.95, 0.84, 0.50),
+			})
+		else:
+			var attr: String = attrs.pick_random()
+			offers.append({
+				"kind": "attribute", "attr": attr,
+				"title": "%s (%d → %d)" % [ATTR_INFO[attr]["name"], RunData.get_attribute(attr), mini(RunData.get_attribute(attr) + 2, RunData.MAX_ATTRIBUTE)],
+				"desc": ATTR_INFO[attr]["desc"], "tag": "ATRIBUTO", "color": Color(0.95, 0.8, 0.45),
+			})
 	else:
 		_append_prof(offers, used_profs)
 
@@ -140,6 +154,9 @@ static func apply_offer(offer: Dictionary) -> void:
 	match String(offer.get("kind", "")):
 		"attribute":
 			RunData.add_attribute(offer["attr"], 2)
+		"attribute_split":
+			RunData.add_attribute(offer["attr_a"], 1)
+			RunData.add_attribute(offer["attr_b"], 1)
 		"weapon":
 			var slot: int = RunData.first_empty_slot()
 			if slot >= 0:
@@ -181,6 +198,26 @@ static func apply_offer(offer: Dictionary) -> void:
 				RunData.gold -= cost_r
 				EventBus.emit_signal("gold_changed", RunData.gold)
 				RunData.rerolls_left += 2
+		"merchant_crystal":
+			var cost_c: int = int(offer.get("cost", 0))
+			if RunData.gold >= cost_c:
+				RunData.gold -= cost_c
+				EventBus.emit_signal("gold_changed", RunData.gold)
+				RunData.has_escape_crystal = true
+		"lore_archive":
+			var lore_id: String = String(offer.get("lore_id", ""))
+			if lore_id != "" and SaveManager.has_method("unlock_lore"):
+				SaveManager.unlock_lore(lore_id)
+				RunData.lore_found_in_run = lore_id
+			SaveManager.data["xp"] = SaveManager.get_value("xp") + 25
+			SaveManager.save_game()
+			RunData.rerolls_left += 1
+		"lore_absorb":
+			RunData.hp = minf(RunData.hp + RunData.max_hp * 0.25, RunData.max_hp)
+			EventBus.emit_signal("hero_hp_changed", int(ceil(RunData.hp)), RunData.max_hp)
+			RunData.add_attribute("FOR", 1)
+			RunData.add_attribute("DEX", 1)
+			RunData.add_gold(20)
 
 
 static func generate_chest_offers() -> Array:
@@ -294,6 +331,7 @@ static func generate_merchant_offers() -> Array:
 	var c1: int = maxi(5, int(round(15.0 * discount)))
 	var c2: int = maxi(8, int(round(25.0 * discount)))
 	var c3: int = maxi(6, int(round(18.0 * discount)))
+	var c_crystal: int = maxi(12, int(round(30.0 * discount)))
 	var offers: Array = []
 	if RunData.gold >= c1:
 		offers.append({
@@ -313,7 +351,14 @@ static func generate_merchant_offers() -> Array:
 		})
 	else:
 		offers.append({"kind": "gold", "tag": "MERCADOR · TROCA", "title": "Moeda da Sorte (+15 Ouro)", "desc": "+15 de ouro para gastar depois.", "color": Color(1.0, 0.85, 0.3)})
-	if RunData.gold >= c3:
+	if not RunData.has_escape_crystal and RunData.gold >= c_crystal:
+		offers.append({
+			"kind": "merchant_crystal", "cost": c_crystal, "tag": "EXTRAÇÃO · %d OURO" % c_crystal,
+			"title": "Cristal de Fuga (%d Ouro)" % c_crystal,
+			"desc": "Abre o Portal de Extração na arena para sair com 100% do ouro e espólios.",
+			"color": Color(0.45, 0.95, 1.0),
+		})
+	elif RunData.gold >= c3:
 		offers.append({
 			"kind": "merchant_reroll", "cost": c3, "tag": "MERCADOR · %d OURO" % c3,
 			"title": "Dados do Trapaceiro (%d Ouro)" % c3,
@@ -323,6 +368,25 @@ static func generate_merchant_offers() -> Array:
 	else:
 		offers.append({"kind": "attribute", "attr": "FOR", "tag": "MERCADOR · TREINO", "title": "Lição Rápida (+2 FOR)", "desc": "+2 de Força imediato.", "color": Color(0.95, 0.8, 0.45)})
 	return offers
+
+
+static func generate_lore_offers(lore_def: Dictionary) -> Array:
+	var lore_title: String = String(lore_def.get("title", "Crônica Antiga"))
+	var lore_id: String = String(lore_def.get("id", ""))
+	return [
+		{
+			"kind": "lore_archive", "lore_id": lore_id,
+			"title": "Preservar na Crônica (%s)" % lore_title,
+			"desc": "Guarda o fragmento na Biblioteca da Taverna (+25 XP de Taverna e +1 Reroll).",
+			"tag": "LORE · TAVERNA", "color": Color(0.55, 0.92, 1.0),
+		},
+		{
+			"kind": "lore_absorb",
+			"title": "Absorver Energia Ancestral",
+			"desc": "Recupera 25% do HP, concede +1 FOR/+1 DEX e +20 Ouro na run.",
+			"tag": "LORE · PODER", "color": Color(0.95, 0.8, 0.45),
+		},
+	]
 
 
 static func _roman(n: int) -> String:

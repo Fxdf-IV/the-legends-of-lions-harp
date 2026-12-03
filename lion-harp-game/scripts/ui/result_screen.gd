@@ -33,7 +33,10 @@ func show_result(r: Dictionary, cause: String) -> void:
 	for c in _vb.get_children():
 		c.queue_free()
 	var victory: bool = bool(r.get("victory", false))
-	_vb.add_child(UIKit.label("VITÓRIA" if victory else "DERROTA", 46, UIKit.C_GOLD if victory else UIKit.C_RED, HORIZONTAL_ALIGNMENT_CENTER, 8))
+	var extracted: bool = bool(r.get("extracted", false))
+	var title_text: String = "EXTRAÇÃO SEGURA" if extracted else ("VITÓRIA" if victory else "DERROTA")
+	var title_col: Color = Color(0.45, 0.95, 1.0) if extracted else (UIKit.C_GOLD if victory else UIKit.C_RED)
+	_vb.add_child(UIKit.label(title_text, 44, title_col, HORIZONTAL_ALIGNMENT_CENTER, 8))
 	_vb.add_child(UIKit.label(cause, 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	_vb.add_child(HSeparator.new())
 	var stats: String = "Tempo: %s    Nível: %d    Abates: %d" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0))]
@@ -90,11 +93,17 @@ func _build_summary_text() -> String:
 			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
 		weapons.append("%s%s" % [w.weapon_name, inf_text])
 	var weapons_text: String = " · ".join(weapons) if not weapons.is_empty() else "—"
-	return "%s\nFOR %d · DEX %d · CON %d  ·  Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [
+	var base_line: String = "%s\nFOR %d · DEX %d · CON %d  ·  Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [
 		weapons_text,
 		RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON"),
 		int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
 	]
+	if not RunData.active_attr_infusions.is_empty():
+		var anames: Array = []
+		for aid in RunData.active_attr_infusions:
+			anames.append(String(RunData.ATTR_INFUSIONS.get(String(aid), {}).get("name", String(aid))))
+		base_line += "\nInfusões Nv 20: " + " · ".join(anames)
+	return base_line
 
 
 func _reward_row(res_name: String, found: int, kept: int) -> Label:

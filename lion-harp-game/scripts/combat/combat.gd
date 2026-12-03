@@ -49,6 +49,7 @@ static func base_weapon_damage(weapon: WeaponData, multiplier: float) -> float:
 	base += RunData.get_attribute(weapon.primary_attr) * 1.5
 	base += RunData.get_attribute(weapon.secondary_attr) * 0.5
 	base *= RunData.get_forge_damage_mult()
+	base *= RunData.get_attr_damage_mult()
 	base *= 1.0 + RunData.get_proficiency(weapon.proficiency_id) * 0.15
 	return base
 
@@ -60,6 +61,10 @@ static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int,
 	var world: Node = enemy.get_parent()
 	var pos: Vector2 = enemy.global_position
 	var final_crit: bool = crit or (enemy.has_method("is_stunned") and bool(enemy.is_stunned()))
+	if final_crit and RunData.has_attr_infusion("blade_storm"):
+		damage *= 1.20
+		if hero != null and hero.has_method("reduce_skill_cooldowns"):
+			hero.reduce_skill_cooldowns(0.5)
 	var dealt: float = enemy.take_hit(damage, {"crit": final_crit, "knockback": knock})
 	var inf: Dictionary = RunData.get_infusion(slot)
 	if not inf.is_empty():

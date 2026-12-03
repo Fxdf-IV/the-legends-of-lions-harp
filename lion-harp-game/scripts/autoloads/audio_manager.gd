@@ -14,6 +14,7 @@ const BOSS_PITCH: float = 1.06
 const PRIORITY_SFX: Array[String] = [
 	"boss_roar", "level_up", "explosion", "victory", "defeat", "purchase", "ui_confirm", "chest",
 ]
+const UI_SFX: Array[String] = ["ui_click", "ui_confirm", "purchase", "level_up"]
 
 var _pool: Array[AudioStreamPlayer] = []
 var _next: int = 0
@@ -25,24 +26,38 @@ var _music_a: AudioStreamPlayer = null
 var _music_b: AudioStreamPlayer = null
 var _music_active: AudioStreamPlayer = null
 var _music_name: String = ""
+var _music_tw: Tween = null
 var _boss_tension: bool = false
 var _muffled: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var has_music_bus: bool = AudioServer.get_bus_index("Music") >= 0
+	var has_sfx_bus: bool = AudioServer.get_bus_index("SFX") >= 0
+	var has_ui_bus: bool = AudioServer.get_bus_index("UI") >= 0
 	for i in range(POOL_SIZE):
 		var p := AudioStreamPlayer.new()
+		if has_sfx_bus:
+			p.bus = &"SFX"
 		add_child(p)
 		_pool.append(p)
 	for i in range(PRIORITY_SFX.size()):
 		var pp := AudioStreamPlayer.new()
+		if PRIORITY_SFX[i] in UI_SFX and has_ui_bus:
+			pp.bus = &"UI"
+		elif has_sfx_bus:
+			pp.bus = &"SFX"
 		add_child(pp)
 		_priority_pool.append(pp)
 	_music_a = AudioStreamPlayer.new()
+	if has_music_bus:
+		_music_a.bus = &"Music"
 	add_child(_music_a)
 	_music_a.finished.connect(_on_music_finished.bind(_music_a))
 	_music_b = AudioStreamPlayer.new()
+	if has_music_bus:
+		_music_b.bus = &"Music"
 	add_child(_music_b)
 	_music_b.finished.connect(_on_music_finished.bind(_music_b))
 	_music_active = _music_a
@@ -82,6 +97,9 @@ func play(sfx_name: String, volume: float = 1.0, pitch_variation: float = 0.06) 
 	else:
 		p = _pool[_next]
 		_next = (_next + 1) % POOL_SIZE
+		var target_bus: String = "UI" if sfx_name in UI_SFX else "SFX"
+		if AudioServer.get_bus_index(target_bus) >= 0:
+			p.bus = StringName(target_bus)
 	p.stream = stream
 	p.volume_db = _linear_to_db_safe(volume * float(SaveManager.get_setting("sfx")))
 	p.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
@@ -104,7 +122,10 @@ func play_music(music_name: String, fade_sec: float = MUSIC_CROSSFADE_DEFAULT) -
 	incoming.play()
 	_music_active = incoming
 	var target_db: float = _music_target_db()
+	if _music_tw != null and is_instance_valid(_music_tw):
+		_music_tw.kill()
 	var tw: Tween = create_tween()
+	_music_tw = tw
 	tw.set_ignore_time_scale(true)
 	tw.set_parallel(true)
 	tw.tween_property(incoming, "volume_db", target_db, maxf(0.01, fade_sec))
@@ -130,6 +151,9 @@ func _music_target_db() -> float:
 
 func set_music_muffled(muffled: bool) -> void:
 	_muffled = muffled
+	var music_idx: int = AudioServer.get_bus_index("Music")
+	if music_idx >= 0 and AudioServer.get_bus_effect_count(music_idx) > 0:
+		AudioServer.set_bus_effect_enabled(music_idx, 0, muffled)
 	refresh_music_volume()
 
 
@@ -149,9 +173,12 @@ func set_boss_music(active: bool) -> void:
 
 
 func refresh_music_volume() -> void:
-	if _music_active == null:
+	if _music_active == null or not is_inside_tree():
 		return
+	if _music_tw != null and is_instance_valid(_music_tw):
+		_music_tw.kill()
 	var tw: Tween = create_tween()
+	_music_tw = tw
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(_music_active, "volume_db", _music_target_db(), 0.15)
 
@@ -161,5 +188,43 @@ func _on_music_finished(player: AudioStreamPlayer) -> void:
 		player.play()
 
 
-func _exit_tree() -> void:
+func stop_all() -> void:
+	_music_name = ""
+	if _music_tw != null and is_instance_valid(_music_tw):
+		_music_tw.kill()
+		_music_tw = null
+	if _music_a != null:
+		_music_a.stop()
+		_music_a.stream = null
+	if _music_b != null:
+		_music_b.stop()
+		_music_b.stream = null
+	for p in _pool:
+		if p != null:
+			p.stop()
+			p.stream = null
+	for pp in _priority_pool:
+		if pp != null:
+			pp.stop()
+			pp.stream = null
 	_cache.clear()
+	_last_played.clear()
+
+
+func _exit_tree() -> void:
+	stop_all()
+	for p in _pool:
+		if is_instance_valid(p):
+			p.queue_free()
+	for pp in _priority_pool:
+		if is_instance_valid(pp):
+			pp.queue_free()
+	if is_instance_valid(_music_a):
+		_music_a.queue_free()
+	if is_instance_valid(_music_b):
+		_music_b.queue_free()
+	_pool.clear()
+	_priority_pool.clear()
+	_music_a = null
+	_music_b = null
+	_music_active = null

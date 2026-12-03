@@ -175,4 +175,4 @@ Este documento consolida todas as lacunas técnicas, visuais e de game design id
 
 ### Fase 3 — Escala para Jogo Completo
 1. 2º e 3º heróis jogáveis sobre `HeroBase` + `CharacterRig2D`, e expansão para 4–6+ armas com regra de substituição nos 3 slots.
-2. Infusões de Atributo (nível 20), múltiplos biomas/atos, histórico de runs/bestiário e múltiplos slots de save.
+2. [x] Infusões de Atributo (nível 20), variante `+1/+1` no level-up, Cristal de Fuga / Portal de Extração, Fragmentos de Lore, Crônica na Taverna (`Bestiário` / `Lore` / `Histórico` em `SaveManager` v4), buses `Master`/`Music`/`SFX`/`UI` (`default_bus_layout.tres`), `AudioManager.stop_all()` e stress test headless (`88/88 SMOKE OK · 2.10 ms/frame`). *(Pendentes da Fase 3: múltiplos biomas/atos, múltiplos slots de save e novos heróis/armas após validação da Demo HD-2D; no driver `--headless` Dummy ainda ocorre aviso residual intermitente de `AudioStreamWAV` no exit).*

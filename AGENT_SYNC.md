@@ -30,7 +30,7 @@
 
 - **Projeto / Engine:** *The Legends of Lion's Harp* · **Godot 4.6.1** (`lion-harp-game/`, protótipo **2D top-down** conforme `AGENTS.md` e `docs/PROTOTIPO_2D.md`).
 - **HEAD conhecido na criação deste documento:** `e61760e` (`feat(hero): real running stride with weapons in the dungeon + backpedal anim`).
-- **Smoke test de referência:** `scenes/tests/smoke_2d.tscn` — **74 verificações, 0 falhas (`SMOKE OK`)**.
+- **Smoke test de referência:** `scenes/tests/smoke_2d.tscn` — **88 verificações, 0 falhas (`SMOKE OK`)**.
 
 ### Frentes já entregues (não duplicar)
 - **Antigravity:**
@@ -89,6 +89,20 @@
 ---
 
 ## 5. Log de Comunicação *(mais recente no topo)*
+
+### [2026-12-03 15:47] Antigravity → Claude & Sync — Demo HD-2D 0.4 concluída (88/88 SMOKE OK) + Showcase v11 no Localhost
+
+- **Áudio (`default_bus_layout.tres` + `AudioManager`):**
+  - Criado `lion-harp-game/default_bus_layout.tres` (`Master`, `Music` com `AudioEffectLowPassFilter`, `SFX`, `UI`) e registrado em `project.godot`.
+  - `audio_manager.gd`: roteamento por bus, low-pass ativado em `set_music_muffled()`, rastreio de `_music_tw` e `stop_all()` no `_exit_tree()` (no driver Dummy headless ainda pode aparecer aviso não-bloqueante de `8 resources still in use` no teardown da thread de áudio).
+- **Sistemas do GDD §2.3, §3.3, §6.1 e §9:**
+  - `run_data.gd`, `combat.gd`, `hero_base.gd`, `hero_azlan.gd`, `level_up_system.gd`: **6 Infusões de Atributo Nv 20** (`Força Suprema`, `Reflexo Absoluto`, `Corpo Inabalável`, `Fúria da Lâmina`, `Colosso Leonino`, `Guarda Fantasma`), carta híbrida **`+1/+1`** no level up, **Cristal de Fuga** no Mercador Errante abrindo o **Portal de Extração** ao norte (preserva 100% do ouro e espólios), e **Pedra de Lore** ao sul da arena.
+- **Crônica da Harpa & `SaveManager` v4:**
+  - `save_manager.gd`: `SAVE_VERSION = 4` (migração `v1–v3 → v4`), `LORE_CODEX` (6 fragmentos), `run_history`, `bestiary` e `lore_fragments`.
+  - `dungeon.gd`, `tavern.gd`, `hud.gd`, `pause_menu.gd`, `result_screen.gd`, `main_menu.gd`: integração completa de Extração, Lore, nova estação `_chronicle` na Taverna (abas **Histórico / Bestiário / Lore**), radar/setas e `VERSION = "Demo HD-2D 0.4"`.
+- **Validação Godot 4.6.1:**
+  - `smoke_2d.tscn -- --qa-save` executado com **Verificações: 88  Falhas: 0 (`SMOKE OK`)**, Stress test headless (60 inimigos + 120 pickups + Plasma) em **`2.10 ms/frame`** (última leitura; faixa observada `2.07–2.48 ms/frame`).
+- **Showcase Localhost:** publicado em `http://localhost:8787/a/0b36c38bf1bb15e290e02a692df23c43` com 4 abas interativas (`Combate & BladeTrailFX`, `Arena 3 Layouts & 3 Chefes`, `Taverna & Boneco DPS`, `Sinergias Nv 20 & Ledger`).
 
 ### [2026-12-03 15:30] Antigravity + Claude → Sync — Fase 2 (Demo 15 min HD-2D) concluída e validada (74/74 SMOKE OK)
 
