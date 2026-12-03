@@ -2,3 +2,4 @@ output/
 .worktrees/
 __pycache__/
 *.pyc
+tools/.claude_session

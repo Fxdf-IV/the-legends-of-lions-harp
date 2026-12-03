@@ -26,6 +26,7 @@ var _charge_hit: bool = false
 var _slam_points: Array = []
 var _ring_waves_left: int = 0
 var _ghost_t: float = 0.0
+var _tele_shudder_t: float = 0.0
 var _rage_embers: CPUParticles2D = null
 
 
@@ -52,6 +53,10 @@ func _think(delta: float) -> void:
 				_start_pattern()
 		Phase.TELEGRAPH:
 			_desired = Vector2.ZERO
+			_tele_shudder_t -= delta
+			if _tele_shudder_t <= 0.0 and _rig != null:
+				_tele_shudder_t = 0.14
+				_rig.trigger_shudder(1.6, 0.08, Vector2.RIGHT)
 			if _phase_t <= 0.0:
 				_execute_pattern()
 		Phase.ACTION:
@@ -65,6 +70,9 @@ func _think(delta: float) -> void:
 				if get_slide_collision_count() > 0:
 					_phase_t = 0.0
 					EventBus.emit_signal("screen_shake_requested", 8.0)
+					if _rig != null:
+						_rig.impulse_squash(Vector2(1.24, 0.78))
+						_rig.trigger_shudder(4.0, 0.14, _charge_dir)
 			elif _pattern == 1 and _ring_waves_left > 0 and _phase_t <= 0.25:
 				_fire_ring(_ring_waves_left % 2 == 1)
 				_ring_waves_left -= 1
@@ -73,6 +81,8 @@ func _think(delta: float) -> void:
 			if _phase_t <= 0.0:
 				_phase = Phase.RECOVER
 				_phase_t = 0.9 if enraged else 1.3
+				if _rig != null:
+					_rig.impulse_squash(Vector2(1.14, 0.84))
 		Phase.RECOVER:
 			# Janela de punição: parado e visivelmente cansado
 			_desired = Vector2.ZERO
@@ -91,6 +101,7 @@ func _next_pattern() -> int:
 func _start_pattern() -> void:
 	_pattern = _next_pattern()
 	_phase = Phase.TELEGRAPH
+	_tele_shudder_t = 0.0
 	var world: Node = get_parent()
 	var tele_time: float = 0.75 if enraged else 1.0
 	AudioManager.play("telegraph", 0.7, 0.0)
@@ -112,7 +123,9 @@ func _start_pattern() -> void:
 				Telegraph.spawn_circle(world, p, SLAM_RADIUS, tele_time + 0.1)
 			tele_time += 0.1
 	_phase_t = tele_time
-	_flash_t = 0.15
+	if _rig != null:
+		_rig.impulse_squash(Vector2(0.92, 1.12))
+		_rig.trigger_hit_flash(Color(1.0, 0.35, 0.45, 1.0), 0.16)
 
 
 func _execute_pattern() -> void:
@@ -122,6 +135,10 @@ func _execute_pattern() -> void:
 			_charge_hit = false
 			_phase_t = CHARGE_LENGTH / CHARGE_SPEED
 			AudioManager.play("dash", 1.0, 0.0)
+			if _rig != null:
+				_rig.impulse_squash(Vector2(1.20, 0.84))
+				_rig.impulse_lean(_charge_dir.x * 0.16)
+				_rig.trigger_smear(_charge_dir, 26.0, _phase_t, Color(0.85, 0.4, 1.0, 1.0))
 		1:
 			_ring_waves_left = 3 if enraged else 2
 			_phase_t = 0.25
@@ -130,6 +147,9 @@ func _execute_pattern() -> void:
 				_slam(p)
 			_phase_t = 0.35
 			EventBus.emit_signal("screen_shake_requested", 9.0)
+			if _rig != null:
+				_rig.impulse_squash(Vector2(1.26, 0.78))
+				_rig.trigger_shudder(3.6, 0.14, Vector2.DOWN)
 
 
 func _fire_ring(offset: bool) -> void:
@@ -139,11 +159,19 @@ func _fire_ring(offset: bool) -> void:
 	for i in range(count):
 		var dir: Vector2 = Vector2.from_angle(start + TAU * i / count)
 		Projectile.spawn(get_parent(), origin, dir * (210.0 if enraged else 180.0), 10, "boss_orb", 11.0)
+	if _rig != null:
+		_rig.impulse_squash(Vector2(1.16, 0.86))
 	AudioManager.play("enemy_shot", 0.9, 0.0)
 
 
 func _slam(p: Vector2) -> void:
 	BurstFX.spawn(get_parent(), p, Color(1.0, 0.3, 0.2), SLAM_RADIUS, 16, true, 0.45, "dark-explosion")
+	PixelFX.spawn(get_parent(), "ground-slam", p, {
+		"scale": Vector2(0.78, 0.72),
+		"modulate": Color(1.15, 0.42, 1.35, 0.95),
+		"speed_scale": 1.7,
+		"z_index": 5,
+	})
 	AudioManager.play("explosion", 0.7)
 	GameManager.hitstop(0.038)
 	if _target != null and is_instance_valid(_target) and _target.global_position.distance_to(p) <= SLAM_RADIUS:
@@ -159,6 +187,10 @@ func _enrage() -> void:
 	_rage_embers.position = Vector2(0, -_height * 0.45)
 	add_child(_rage_embers)
 	PixelFX.spawn(get_parent(), "fire-ring", global_position, {"scale": Vector2(1.1, 1.0), "modulate": Color(1.2, 0.45, 1.4, 1.0), "speed_scale": 1.5})
+	if _rig != null:
+		_rig.impulse_squash(Vector2(1.3, 0.74))
+		_rig.trigger_white_flash(0.14)
+		_rig.trigger_shudder(4.2, 0.2, Vector2.UP)
 	AudioManager.play("boss_roar", 1.0, 0.0)
 	EventBus.emit_signal("screen_shake_requested", 12.0)
 	EventBus.emit_signal("hint_requested", "O Zumbi Elite entrou em fúria!", 2.5)
@@ -169,14 +201,12 @@ func _enrage() -> void:
 
 
 func take_hit(amount: float, info: Dictionary = {}) -> float:
-	# Recuperação é a janela de punição: dano extra
 	if _phase == Phase.RECOVER:
 		amount *= 1.25
 	return super.take_hit(amount, info)
 
 
 func _contact_damage_check(delta: float) -> void:
-	# O contato do chefe causa dano reduzido fora da investida
 	_contact_cd -= delta
 	if _contact_cd > 0.0 or _target == null or not is_instance_valid(_target):
 		return
@@ -190,49 +220,54 @@ func _compute_separation() -> Vector2:
 	return Vector2.ZERO
 
 
-func _animate(delta: float) -> void:
-	super._animate(delta)
-	if dead or _sprite == null or _mat == null:
-		return
+func _get_visual_state() -> Dictionary:
 	var pulse: float = 0.5 + 0.5 * sin(_bob_t * 3.5)
 	match _phase:
 		Phase.TELEGRAPH:
-			_sprite.scale = Vector2(_scale * 0.94, _scale * 1.1)
-			_mat.set_shader_parameter("outline_width", 2.2)
-			_mat.set_shader_parameter("outline_color", Color(1.0, 0.25, 0.35, 0.95))
-			_mat.set_shader_parameter("rim_color", Color(1.0, 0.3, 0.4, 0.4 + 0.25 * pulse))
+			return {
+				"extra_scale": Vector2(0.94, 1.10),
+				"outline_w": 2.2,
+				"outline_col": Color(1.0, 0.25, 0.35, 0.95),
+				"rim_col": Color(1.0, 0.3, 0.4, 0.4 + 0.25 * pulse),
+				"action_active": true,
+			}
 		Phase.ACTION:
-			_sprite.scale = Vector2(_scale * 1.12, _scale * 0.9)
-			_mat.set_shader_parameter("outline_width", 2.0)
-			_mat.set_shader_parameter("outline_color", Color(0.95, 0.4, 1.0, 0.95))
-			_mat.set_shader_parameter("rim_color", Color(0.95, 0.5, 1.0, 0.45))
-			if _pattern == 0:
-				_ghost_t -= delta
-				if _ghost_t <= 0.0:
-					_ghost_t = 0.045
-					var ghost := Sprite2D.new()
-					ghost.texture = _sprite.texture
-					ghost.flip_h = _sprite.flip_h
-					ghost.scale = _sprite.scale
-					ghost.offset = _sprite.offset
-					ghost.modulate = Color(0.75, 0.35, 1.0, 0.5)
-					ghost.material = EnvUtil.additive_material()
-					get_parent().add_child(ghost)
-					ghost.global_position = global_position
-					var tw: Tween = ghost.create_tween()
-					tw.tween_property(ghost, "modulate:a", 0.0, 0.22)
-					tw.tween_callback(ghost.queue_free)
+			return {
+				"extra_scale": Vector2(1.12, 0.90),
+				"outline_w": 2.0,
+				"outline_col": Color(0.95, 0.4, 1.0, 0.95),
+				"rim_col": Color(0.95, 0.5, 1.0, 0.45),
+				"action_active": true,
+			}
 		Phase.RECOVER:
-			var pant: float = sin(_bob_t * 1.3) * 0.035
-			_sprite.scale = Vector2(_scale * (1.13 + pant), _scale * (0.82 - pant))
-			_mat.set_shader_parameter("outline_width", 1.8)
-			_mat.set_shader_parameter("outline_color", Color(0.45, 0.95, 1.0, 0.9))
-			_mat.set_shader_parameter("rim_color", Color(0.45, 0.95, 1.0, 0.25 + 0.15 * pulse))
+			var pant: float = sin(_bob_t * 1.3) * 0.04
+			return {
+				"extra_scale": Vector2(1.13 + pant, 0.82 - pant),
+				"outline_w": 1.8,
+				"outline_col": Color(0.45, 0.95, 1.0, 0.9),
+				"rim_col": Color(0.45, 0.95, 1.0, 0.25 + 0.15 * pulse),
+				"action_active": false,
+			}
 		_:
 			var base_col := Color(1.0, 0.3, 0.5, 0.95) if enraged else Color(0.55, 0.35, 0.95, 0.85)
-			_mat.set_shader_parameter("outline_width", 2.0 if enraged else 1.6)
-			_mat.set_shader_parameter("outline_color", base_col)
-			_mat.set_shader_parameter("rim_color", Color(base_col.r, base_col.g, base_col.b, 0.25 if enraged else 0.0))
+			return {
+				"extra_scale": Vector2.ONE,
+				"outline_w": 2.0 if enraged else 1.6,
+				"outline_col": base_col,
+				"rim_col": Color(base_col.r, base_col.g, base_col.b, 0.25 if enraged else 0.0),
+				"action_active": false,
+			}
+
+
+func _animate(delta: float) -> void:
+	super._animate(delta)
+	if dead or _rig == null:
+		return
+	if _phase == Phase.ACTION and _pattern == 0:
+		_ghost_t -= delta
+		if _ghost_t <= 0.0:
+			_ghost_t = 0.045
+			_rig.spawn_ghost(get_parent(), global_position, Color(0.75, 0.35, 1.0, 0.5), 0.22, -1.0)
 
 
 func _on_death() -> void:

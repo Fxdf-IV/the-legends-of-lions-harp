@@ -7,30 +7,30 @@
 script = ExtResource("2_combo_move")
 body_animation = "swing_horizontal"
 weapon_animation = "axe/attack_1"
-duration = 0.55
-damage_frame = 10
-movement_impulse = Vector2(0, 0)
-can_cancel_after_frame = 18
+duration = 0.56
+damage_frame = 13
+movement_impulse = Vector2(10, 0)
+can_cancel_after_frame = 25
 damage_multiplier = 1.0
 
 [sub_resource type="Resource" id="move_1"]
 script = ExtResource("2_combo_move")
 body_animation = "swing_vertical"
 weapon_animation = "axe/attack_2"
-duration = 0.55
-damage_frame = 10
-movement_impulse = Vector2(0, 0)
-can_cancel_after_frame = 18
-damage_multiplier = 1.0
+duration = 0.58
+damage_frame = 14
+movement_impulse = Vector2(14, 0)
+can_cancel_after_frame = 26
+damage_multiplier = 1.1
 
 [sub_resource type="Resource" id="move_2"]
 script = ExtResource("2_combo_move")
 body_animation = "spin_360"
 weapon_animation = "axe/attack_3"
-duration = 0.8
-damage_frame = 15
-movement_impulse = Vector2(0, 0)
-can_cancel_after_frame = 25
+duration = 0.78
+damage_frame = 16
+movement_impulse = Vector2(20, 0)
+can_cancel_after_frame = 36
 damage_multiplier = 1.8
 
 [resource]

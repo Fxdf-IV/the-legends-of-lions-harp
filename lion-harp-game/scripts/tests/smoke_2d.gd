@@ -103,6 +103,8 @@ func _victory_run() -> void:
 	check(int(RunData.kit_levels["active"]) == 2, "kit ativa nível 2")
 	var hero: HeroAzlan = d.hero
 	check(RunData.get_active_weapon() != null, "espada equipada")
+	check(hero._rig != null and hero._rig.has_anchors(), "herói usa CharacterRig2D com anim_anchors.json")
+	check(hero._rig.get_weapon_tip_local("sword_atk_h_side", 1) != Vector2.ZERO, "CharacterRig2D expõe ponta real da lâmina (weapon_tip)")
 	check(d.hud != null and d.hud._radar != null, "HUD possui minimapa tático")
 
 	# Valida trava de direção para o mouse e penalidade de >= 30% ao andar de costas
@@ -178,13 +180,16 @@ func _victory_run() -> void:
 					break
 			check(anim_ok, "todas as animações por golpe têm 4 quadros")
 			var pfx_ok := true
-			for fx_id in ["sword-slash", "uppercut", "thrust", "heavy-cleave", "spin-slash-axe", "dagger-flurry", "claw-swipe", "double-slash", "hammer-smash"]:
+			for fx_id in ["sword-slash", "uppercut", "thrust", "heavy-cleave", "spin-slash-axe", "dagger-flurry", "claw-swipe", "double-slash", "hammer-smash", "hit-spark", "crit-hit", "parry", "ground-slam", "dash-dust"]:
 				if PixelFX._load_entry(fx_id).is_empty():
 					pfx_ok = false
 					break
-			check(pfx_ok, "todos os 9 PixelFX de combate carregam")
+			check(pfx_ok, "todos os 14 PixelFX de combate carregam")
 			var spear_res: WeaponData = load(RunData.WEAPON_SPEAR)
 			check(spear_res != null and spear_res.combo_moves.size() == 5 and spear_res.combo_moves[1].body_animation == "rapid_thrust" and spear_res.combo_moves[4].body_animation == "thrust_long", "combo da lança tem 3 estocadas rápidas + avanço final")
+			check(hero._combo.has_method("can_cancel") and hero._combo.has_method("get_move_progress"), "ComboSystem expõe cancelamento e progresso sincronizado")
+			var enemies_now: Array = get_tree().get_nodes_in_group("enemy")
+			check(not enemies_now.is_empty() and enemies_now[0]._rig != null, "inimigos usam CharacterRig2D")
 		if step == 1300:
 			var post_anim := String(hero._sprite.animation)
 			check(not hero.is_ultimate_active() and (post_anim.begins_with("sword_") or post_anim.begins_with("axe_") or post_anim.begins_with("spear_")), "animação integrada da arma retorna após ultimate")
@@ -199,6 +204,7 @@ func _victory_run() -> void:
 	check(levels_taken > 0, "level ups escolhidos (%d)" % levels_taken)
 	check(RunData.kills > 0, "inimigos abatidos (%d)" % RunData.kills)
 	check(d._boss != null, "chefe apareceu")
+	check(d._boss != null and d._boss._rig != null, "chefe usa CharacterRig2D")
 	if d._boss != null and is_instance_valid(d._boss):
 		for k in range(60):
 			hero._iframes = 5.0

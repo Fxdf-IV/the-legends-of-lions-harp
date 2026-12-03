@@ -28,13 +28,13 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
 | Economia | Vitória entrega tudo; derrota mantém 40% da sucata e 50% do XP, sem ouro (GDD 13.0). Resultado aplicado uma única vez por run |
 | Áudio | 26 efeitos e 2 trilhas em loop, sintetizados proceduralmente (sem licenças de terceiros) |
 
-## Passada visual de 03/12/2026 (0.2 → polimento)
+## Passada visual e motor de animação de 03/12/2026 (0.2 → base oficial)
 
-- **Animação do Azlan por pose-chave** (`hero_azlan.gd`, `IMPACT_FRAME`): o quadro de cada golpe é calculado pelo progresso do ComboMove — antecipação segurada, quadro de contato no instante exato do dano, pose sustentada e recuperação. Passada sincronizada com a folha, inclinação por `skew`, pops de arranque/parada/virada, sombra no chão, dash com rastro, recuo ao levar dano e morte encenada.
-- **Game feel**: tremor suave + empurrão direcional + zoom de impacto na câmera; faíscas, tremor e pop de morte nos inimigos; brasas em alvos queimando; marca de Plasma animada; números de dano com rebote. Opção nova "Flashes de luz intensos".
-- **Ambientação** (`scripts/vfx/ambience.gd`, `ground_fog.gdshader`, `light_shaft.gdshader`): névoa rasteira, feixes de luz, decalques gerados (`assets/sprites/game2d/decals/`), tapetes tecidos (`rug_main`, `rug_runner`) e luz da dungeon acompanhando o ritmo até o chefe.
-- **UI**: `UIKit` nos tokens do DESIGN.md, títulos serifados por `SystemFont`, cortina entre cenas e entrada animada de pausa, resultado, cartas e menu.
-- Escrito sem o editor aberto: validar no Godot 4.6.1 e rodar `smoke_2d.tscn` antes de seguir.
+- **Motor unificado (`scripts/animation/`):** `CharacterAnimProfile` + `CharacterRig2D` padronizam sombra, `AnimatedSprite2D`, âncoras por quadro (`anim_anchors.json` gerado por `tools/normalize_spritesheets.py` para eliminar saltos de pivô em armas longas), histerese de direção 2.5D, molas amortecidas (`squash`, `recoil`, `lean`), `shudder`, `smear` direcional no shader, rastro `ghost` e animações de morte. Documentação de referência em `docs/GUIA_ANIMACAO_2D.md`.
+- **Shader `entity_fx.gdshader`:** contorno 8-direções sem serrilhado, clamp de UV por quadro (`frame_uv_bounds`) para evitar vazamento entre quadros, *motion smear* direcional em golpes/dash e micro-*sway* orgânico acima da cintura.
+- **Combate híbrido (`ComboSystem` + `.tres`):** execução determinística por frame com janela de cancelamento antecipado (`can_cancel_after_frame`). Espada Longa, Lança e Garras Bestiais com encadeamento ágil estilo *Hades*; Machado Pesado cadenciado com maior antecipação, *hitstop*, tremor e poeira de impacto.
+- **Inimigos e Chefe no mesmo rig:** `Enemy` e `BossZombieElite` usam `CharacterRig2D` com perfis por arquétipo (incluindo antecipação visual de disparo no Arauto Sombrio, *smear* na investida e fôlego na recuperação do chefe).
+- **Game feel & Ambientação:** tremor suave + empurrão direcional + zoom de impacto na câmera; faíscas (`hit-spark`, `crit-hit`), brilho de troca (`parry`), onda de chão (`ground-slam`), poeira de dash (`dash-dust`), *shudder* e pop de morte nos inimigos; brasas em alvos queimando; marca de Plasma animada; 14 PixelFX de combate integrados (24 no pacote `assets/vfx/pixelfx/`); névoa rasteira, feixes de luz, decalques (`assets/sprites/game2d/decals/`) e `UIKit` nos tokens de `DESIGN.md`.
 
 ## Controles padrão
 

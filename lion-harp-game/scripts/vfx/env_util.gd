@@ -206,10 +206,9 @@ static func make_dust_burst(parent: Node, pos: Vector2, dir: Vector2, color: Col
 	p.z_index = 3
 	parent.add_child(p)
 	p.emitting = true
-	parent.get_tree().create_timer(0.5, false).timeout.connect(func():
-		if is_instance_valid(p):
-			p.queue_free()
-	)
+	var tw: Tween = p.create_tween()
+	tw.tween_interval(0.5)
+	tw.tween_callback(p.queue_free)
 
 
 static func make_entity_material() -> ShaderMaterial:

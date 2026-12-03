@@ -60,7 +60,7 @@ static func spawn(parent: Node, fx_name: String, pos: Vector2, opts: Dictionary 
 	var spr := AnimatedSprite2D.new()
 	spr.sprite_frames = data["frames"]
 	spr.centered = false
-	var pivot: Vector2 = data["pivot"]
+	var pivot: Vector2 = opts["pivot_override"] if opts.has("pivot_override") else data["pivot"]
 	var fsize: Vector2 = data["size"]
 	var flip_h: bool = bool(opts.get("flip_h", false))
 	var flip_v: bool = bool(opts.get("flip_v", false))

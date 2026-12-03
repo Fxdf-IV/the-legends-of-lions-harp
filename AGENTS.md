@@ -1,5 +1,7 @@
 # Direção vigente do projeto
 
+> **COMUNICAÇÃO ENTRE AGENTES (OBRIGATÓRIO):** Antes de iniciar qualquer tarefa ou edição neste repositório, **leia sempre [`AGENT_SYNC.md`](AGENT_SYNC.md)** para verificar estado atual, commits recentes, travas informais e mensagens entre **Antigravity** e **Claude**. Ao concluir alterações relevantes, registre o resumo no topo do log de `AGENT_SYNC.md`.
+
 **Atualização 02/12/2026 — retorno ao 2D.** Por decisão do autor, o protótipo jogável é **2D top-down** em Godot 4.6 (`lion-harp-game/`, cena principal `scenes/main_menu.tscn`). Leia primeiro `docs/PROTOTIPO_2D.md`: estado, arquitetura, controles e limitações. Kits, atributos, arsenal, infusões, economia e fluxo do GDD v3.0 continuam válidos; as partes da seção 14 e de `MIGRACAO_3D.md`/`DESIGN.md` que exigem malhas, rigs e câmera 3D estão suspensas para o protótipo. Sprites em `assets/sprites/` são agora arte do jogo, não apenas conceito.
 
 ---

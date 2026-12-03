@@ -1,6 +1,6 @@
 # scripts/enemies/enemy.gd
 # Inimigo genérico da horda 2D: perseguidor, corredor, atirador e elite.
-# Comportamento e números vêm de TYPES; o chefe herda desta classe.
+# Comportamento e números vêm de TYPES; o visual usa CharacterRig2D + CharacterAnimProfile.
 class_name Enemy
 extends CharacterBody2D
 
@@ -21,6 +21,7 @@ const RANGED_MIN: float = 210.0
 const RANGED_MAX: float = 330.0
 const SHOT_INTERVAL: float = 2.6
 const SHOT_SPEED: float = 230.0
+const SHOT_WINDUP: float = 0.22
 
 # ─── Estado público ──────────────────────────────────────────────────────────
 var type_id: String = "common"
@@ -38,7 +39,9 @@ var knockback_resist: float = 1.0
 
 # ─── Estado interno ──────────────────────────────────────────────────────────
 var _target: Node2D = null
-var _sprite: Sprite2D
+var _rig: CharacterRig2D
+var _anim_profile: CharacterAnimProfile
+var _sprite: AnimatedSprite2D
 var _mat: ShaderMaterial = null
 var _tint: Color = Color.WHITE
 var _scale: float = 0.42
@@ -48,13 +51,12 @@ var _knock: Vector2 = Vector2.ZERO
 var _sep: Vector2 = Vector2.ZERO
 var _contact_cd: float = 0.0
 var _shot_cd: float = 0.0
+var _windup_t: float = 0.0
+var _windup_dir: Vector2 = Vector2.RIGHT
 var _frame_offset: int = 0
 var _bob_t: float = 0.0
-var _flash_t: float = 0.0
 var _height: float = 80.0
-var _squash: Vector2 = Vector2.ONE
 var _was_drawing_status: bool = false
-var _hit_jitter: float = 0.0
 var _embers: CPUParticles2D = null
 
 # Status
@@ -85,6 +87,53 @@ func setup(p_type: String, hp_scale: float, target: Node2D) -> void:
 	_shot_cd = randf_range(1.0, SHOT_INTERVAL)
 
 
+static func _build_anim_profile(p_type: String, p_scale: float, p_radius: float) -> CharacterAnimProfile:
+	var p := CharacterAnimProfile.new()
+	p.sprite_scale = p_scale
+	p.shadow_radius = p_radius * 1.25
+	p.shadow_alpha = 0.45
+	p.default_cols = 1
+	p.direction_mode = "1dir_flip"
+	match p_type:
+		"runner":
+			p.walk_bob_amp = 4.2
+			p.walk_lean_amp = 0.14
+			p.idle_breath_amp = 0.024
+			p.idle_breath_speed = 4.2
+			p.idle_sway_px = 1.1
+			p.walk_sway_px = 1.6
+			p.spring_stiffness = 300.0
+			p.spring_damping = 20.0
+		"ranged":
+			p.walk_bob_amp = 3.2
+			p.walk_lean_amp = 0.06
+			p.idle_breath_amp = 0.026
+			p.idle_breath_speed = 3.0
+			p.idle_sway_px = 1.4
+			p.walk_sway_px = 1.5
+			p.spring_stiffness = 230.0
+			p.spring_damping = 20.0
+		"elite", "boss":
+			p.walk_bob_amp = 2.2
+			p.walk_lean_amp = 0.05
+			p.idle_breath_amp = 0.018
+			p.idle_breath_speed = 2.2
+			p.idle_sway_px = 0.7
+			p.walk_sway_px = 0.85
+			p.spring_stiffness = 210.0
+			p.spring_damping = 23.0
+		_:
+			p.walk_bob_amp = 2.6
+			p.walk_lean_amp = 0.08
+			p.idle_breath_amp = 0.02
+			p.idle_breath_speed = 2.6
+			p.idle_sway_px = 0.9
+			p.walk_sway_px = 1.1
+			p.spring_stiffness = 240.0
+			p.spring_damping = 21.0
+	return p
+
+
 func _ready() -> void:
 	add_to_group("enemy")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -95,23 +144,29 @@ func _ready() -> void:
 	var col := CollisionShape2D.new()
 	col.shape = shape
 	add_child(col)
-	add_child(EnvUtil.make_shadow(radius * 1.25, 0.45))
-	_sprite = Sprite2D.new()
+
 	if not _tex_cache.has(_tex_name):
 		_tex_cache[_tex_name] = load(SPRITE_DIR + _tex_name + ".png")
 	var tex: Texture2D = _tex_cache[_tex_name]
-	_sprite.texture = tex
-	_sprite.scale = Vector2(_scale, _scale)
 	if tex != null:
-		_sprite.offset = Vector2(0, -tex.get_height() * 0.5)
 		_height = tex.get_height() * _scale
-	_mat = EnvUtil.make_entity_material()
-	_mat.set_shader_parameter("tint_color", _tint)
-	if is_elite and type_id != "boss":
-		_mat.set_shader_parameter("outline_width", 1.5)
-		_mat.set_shader_parameter("outline_color", Color(1.0, 0.72, 0.25, 0.95))
-	_sprite.material = _mat
-	add_child(_sprite)
+
+	_anim_profile = _build_anim_profile(type_id, _scale, radius)
+	_rig = CharacterRig2D.new()
+	add_child(_rig)
+	_rig.setup(_anim_profile)
+	_rig.add_static_sprite("idle", tex)
+	_rig.add_static_sprite("walk", tex)
+	_sprite = _rig.sprite
+	_mat = _rig.entity_material
+	if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("idle"):
+		_sprite.play("idle")
+		_rig.sync_frame_anchor()
+	if _mat != null:
+		_mat.set_shader_parameter("tint_color", _tint)
+		if is_elite and type_id != "boss":
+			_mat.set_shader_parameter("outline_width", 1.5)
+			_mat.set_shader_parameter("outline_color", Color(1.0, 0.72, 0.25, 0.95))
 	_frame_offset = randi() % 4
 	_bob_t = randf() * TAU
 
@@ -145,6 +200,12 @@ func _think(delta: float) -> void:
 	var dist: float = to_target.length()
 	var dir: Vector2 = to_target / maxf(dist, 0.001)
 	if is_ranged:
+		if _windup_t > 0.0:
+			_desired = Vector2.ZERO
+			_windup_t -= delta
+			if _windup_t <= 0.0:
+				_fire_projectile(_windup_dir)
+			return
 		if dist < RANGED_MIN:
 			_desired = -dir * move_speed
 		elif dist > RANGED_MAX:
@@ -154,19 +215,32 @@ func _think(delta: float) -> void:
 		_shot_cd -= delta
 		if _shot_cd <= 0.0 and dist < RANGED_MAX + 160.0:
 			_shot_cd = SHOT_INTERVAL * randf_range(0.85, 1.15)
-			_shoot(dir)
+			_start_shot_windup(dir)
 	else:
 		_desired = dir * move_speed
 
 
-func _shoot(dir: Vector2) -> void:
-	_flash_t = 0.25
+func _start_shot_windup(dir: Vector2) -> void:
+	_windup_t = SHOT_WINDUP
+	_windup_dir = dir
+	if _rig != null:
+		_rig.impulse_squash(Vector2(0.84, 1.18))
+		_rig.trigger_hit_flash(Color(0.6, 0.88, 1.45, 1.0), SHOT_WINDUP)
+
+
+func _fire_projectile(dir: Vector2) -> void:
+	if _target == null or not is_instance_valid(_target):
+		return
 	var origin: Vector2 = global_position + Vector2(0, -_height * 0.55)
 	var aim: Vector2 = ((_target.global_position + Vector2(0, -30)) - origin).normalized()
 	if aim == Vector2.ZERO:
 		aim = dir
 	Projectile.spawn(get_parent(), origin, aim * SHOT_SPEED, contact_damage, "projectile", 9.0)
 	AudioManager.play("enemy_shot", 0.6)
+	if _rig != null:
+		_rig.impulse_squash(Vector2(1.20, 0.82))
+		_rig.impulse_recoil(-aim * 5.0)
+		_rig.trigger_white_flash(0.08)
 
 
 func _compute_separation() -> Vector2:
@@ -197,37 +271,49 @@ func _contact_damage_check(delta: float) -> void:
 			_target.take_damage(contact_damage, self)
 
 
+# Hook sobrescrito pelo BossZombieElite para injetar escala/contorno por fase
+func _get_visual_state() -> Dictionary:
+	var outline_w: float = 1.5 if (is_elite and type_id != "boss") else 0.0
+	var outline_col := Color(1.0, 0.72, 0.25, 0.95)
+	var rim_col := Color(1.0, 0.5, 0.2, 0.35 if _burn_time > 0.0 else 0.0)
+	if _plasma_time > 0.0:
+		outline_w = 1.8
+		outline_col = Color(0.88, 0.38, 1.0, 0.95)
+		rim_col = Color(0.9, 0.45, 1.0, 0.35 + 0.15 * sin(_bob_t * 3.0))
+	return {
+		"extra_scale": Vector2.ONE,
+		"outline_w": outline_w,
+		"outline_col": outline_col,
+		"rim_col": rim_col,
+		"action_active": _windup_t > 0.0,
+	}
+
+
 func _animate(delta: float) -> void:
 	_bob_t += delta * (6.0 + move_speed * 0.03)
 	var moving: bool = velocity.length() > 5.0
-	_squash = _squash.lerp(Vector2.ONE, 1.0 - exp(-14.0 * delta))
-	if _sprite != null:
-		_sprite.rotation = sin(_bob_t) * 0.065 if moving else 0.0
-		if _hit_jitter > 0.0:
-			_hit_jitter = maxf(0.0, _hit_jitter - delta)
-			_sprite.position.x = randf_range(-2.5, 2.5) * (_hit_jitter / 0.12)
-		else:
-			_sprite.position.x = 0.0
-		_sprite.position.y = -absf(sin(_bob_t)) * 3.0 if moving else lerpf(_sprite.position.y, 0.0, 0.2)
-		var breath: float = 1.0 + sin(_bob_t * 0.6) * 0.02 if not moving else 1.0
-		_sprite.scale = Vector2(_scale * _squash.x / breath, _scale * _squash.y * breath)
+	if _rig != null:
 		if _target != null and is_instance_valid(_target):
-			_sprite.flip_h = _target.global_position.x < global_position.x
+			_rig.update_direction(_target.global_position - global_position, false, false)
+		var vs: Dictionary = _get_visual_state()
+		var action_active: bool = bool(vs.get("action_active", false))
+		_rig.set_locomotion("walk" if moving else "idle", 1.0, moving, false, velocity, maxf(move_speed, 1.0), 1.0, -1)
 		var c: Color = _tint
 		if _burn_time > 0.0 and int(_bob_t * 2.0) % 2 == 0:
 			c = Color(1.5, 0.8, 0.45)
-		if _mat != null:
-			_mat.set_shader_parameter("tint_color", c)
-			if _flash_t > 0.0:
-				_flash_t = maxf(0.0, _flash_t - delta)
-			_mat.set_shader_parameter("flash_amount", clampf(_flash_t / 0.09, 0.0, 1.0))
-			if _plasma_time > 0.0:
-				_mat.set_shader_parameter("outline_width", 1.8)
-				_mat.set_shader_parameter("outline_color", Color(0.88, 0.38, 1.0, 0.95))
-				_mat.set_shader_parameter("rim_color", Color(0.9, 0.45, 1.0, 0.35 + 0.15 * sin(_bob_t * 3.0)))
-			elif not is_elite:
-				_mat.set_shader_parameter("outline_width", 0.0)
-				_mat.set_shader_parameter("rim_color", Color(1.0, 0.5, 0.2, 0.35 if _burn_time > 0.0 else 0.0))
+		var flashes_on: bool = bool(SaveManager.get_setting("flashes"))
+		_rig.tick(
+			delta,
+			moving,
+			action_active,
+			vs.get("extra_scale", Vector2.ONE),
+			c,
+			float(vs.get("outline_w", 0.0)),
+			vs.get("outline_col", Color.WHITE),
+			vs.get("rim_col", Color(1, 1, 1, 0)),
+			flashes_on,
+			1.0
+		)
 	var needs_draw: bool = _plasma_time > 0.0 or _vuln_time > 0.0 or (is_elite and type_id != "boss" and hp < max_hp)
 	if needs_draw or _was_drawing_status:
 		_was_drawing_status = needs_draw
@@ -244,18 +330,34 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 		return 0.0
 	var dmg: float = amount * get_damage_taken_mult()
 	hp -= dmg
-	_flash_t = 0.09
-	_squash = Vector2(1.22, 0.8)
 	var kb: Vector2 = info.get("knockback", Vector2.ZERO)
 	_knock += kb * knockback_resist
 	var crit: bool = bool(info.get("crit", false))
-	# Golpes diretos (com empurrão) tremem o alvo e soltam faíscas no ponto de contato;
-	# ticks de queimadura e saltos de raio têm a própria leitura (brasas / arco elétrico)
+	var from_dir: Vector2 = kb.normalized() if kb.length() > 1.0 else Vector2.RIGHT
+	if _rig != null:
+		_rig.trigger_white_flash(0.09)
+		_rig.impulse_squash(Vector2(1.24, 0.78))
+		if info.has("knockback"):
+			_rig.trigger_shudder(3.2, 0.12, from_dir)
+			_rig.impulse_recoil(from_dir * (4.5 * knockback_resist))
 	if info.has("knockback"):
-		_hit_jitter = 0.12
-		var from_dir: Vector2 = kb.normalized() if kb.length() > 1.0 else Vector2.ZERO
-		var spark_pos: Vector2 = global_position + Vector2(0, -_height * 0.5) - from_dir * radius * 0.6
+		var spark_pos: Vector2 = global_position + Vector2(0, -_height * 0.5) - (from_dir if kb.length() > 1.0 else Vector2.ZERO) * radius * 0.6
 		BurstFX.spawn(get_parent(), spark_pos, Color(1.0, 0.82, 0.35) if crit else Color(1.0, 0.95, 0.85), 30.0 if crit else 20.0, 7 if crit else 4, false, 0.16)
+		if crit:
+			PixelFX.spawn(get_parent(), "crit-hit", spark_pos, {
+				"scale": Vector2(0.85, 0.85),
+				"modulate": Color(1.4, 1.2, 0.75, 1.0),
+				"speed_scale": 1.65,
+				"z_index": 7,
+			})
+		else:
+			PixelFX.spawn(get_parent(), "hit-spark", spark_pos, {
+				"rotation": from_dir.angle(),
+				"scale": Vector2(0.75, 0.75),
+				"modulate": Color(1.3, 1.25, 1.15, 1.0),
+				"speed_scale": 1.75,
+				"z_index": 7,
+			})
 	var col: Color = Color(1.0, 0.85, 0.3) if crit else Color(1, 1, 1)
 	if info.has("color"):
 		col = info["color"]
@@ -269,7 +371,6 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 func apply_burn(damage_per_tick: float, duration: float) -> void:
 	_burn_damage = maxf(_burn_damage, damage_per_tick)
 	_burn_time = maxf(_burn_time, duration)
-	# Fogo se lê por brasas subindo (forma e movimento, não só cor)
 	if _embers == null:
 		_embers = EnvUtil.make_embers(Color(1.0, 0.72, 0.3, 0.95), Color(1.0, 0.25, 0.08, 0.7), 10, Vector2(radius * 0.7, 6.0), 52.0, 0.6)
 		_embers.preprocess = 0.0
@@ -335,29 +436,11 @@ func die() -> void:
 		GameManager.hitstop(0.05)
 		EventBus.emit_signal("screen_shake_requested", 6.0)
 		BurstFX.spawn(get_parent(), global_position + Vector2(0, -_height * 0.5), Color(1.0, 0.72, 0.3), radius * 3.2, 16, true, 0.4)
-	# Pop de morte: flash branco e achatamento antes de dissolver
-	if _sprite != null:
-		var base_s: Vector2 = Vector2(_scale, _scale)
-		_sprite.scale = base_s * Vector2(1.28, 0.78)
-		var pop: Tween = create_tween()
-		pop.tween_property(_sprite, "scale", base_s * Vector2(0.92, 1.08), 0.08)
-		pop.tween_property(_sprite, "scale", base_s, 0.1)
-	if _mat != null:
-		_mat.set_shader_parameter("flash_amount", 1.0)
-		_mat.set_shader_parameter("flash_color", Color(1.0, 1.0, 1.0, 1.0))
-	var tw: Tween = create_tween()
-	if _mat != null:
-		tw.tween_method(func(v: float):
-			if _mat != null:
-				_mat.set_shader_parameter("dissolve_amount", v)
-		, 0.0, 1.0, 0.35)
-		tw.parallel().tween_method(func(v: float):
-			if _mat != null:
-				_mat.set_shader_parameter("flash_amount", v)
-		, 1.0, 0.0, 0.16)
+	var edge_col := Color(0.75, 0.3, 1.0, 1.0) if type_id == "boss" else Color(1.0, 0.45, 0.15, 1.0)
+	if _rig != null:
+		_rig.play_death_dissolve(edge_col, 0.35, queue_free)
 	else:
-		tw.tween_property(self, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(queue_free)
+		queue_free()
 
 
 func _on_death() -> void:
@@ -367,7 +450,6 @@ func _on_death() -> void:
 # ─── Desenho: marcas e barra de vida (sombra usa Sprite2D dedicado) ──────────
 func _draw() -> void:
 	if _plasma_time > 0.0:
-		# Marca de Plasma: anel tracejado girando + núcleo pulsando (lê como "carga" prestes a detonar)
 		var pulse: float = 0.5 + 0.5 * sin(_bob_t * 5.0)
 		var spin: float = _bob_t * 1.6
 		var pc := Color(0.85, 0.35, 1.0, 0.9)
