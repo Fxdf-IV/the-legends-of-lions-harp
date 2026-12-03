@@ -244,6 +244,14 @@ func _add_sheet_set(sf: SpriteFrames, prefix: String, dir_path: String, walk_fps
 			sf.add_frame(walk_name, fallback_tex)
 			sf.add_frame(idle_name, idle_down_override if (dir == "down" and idle_down_override != null) else fallback_tex)
 
+		# Recuo ("andar de costas"): passada em ordem inversa, olhar e arma continuam na mira
+		var back_name: String = prefix + "walkback_" + dir
+		sf.add_animation(back_name)
+		sf.set_animation_speed(back_name, walk_fps * 0.82)
+		sf.set_animation_loop(back_name, true)
+		for i in range(sf.get_frame_count(walk_name) - 1, -1, -1):
+			sf.add_frame(back_name, sf.get_frame_texture(walk_name, i))
+
 		if atk_tex != null:
 			var afw: int = int(atk_tex.get_width() / FRAME_COLS)
 			var afh: int = atk_tex.get_height()
@@ -286,9 +294,10 @@ func _build_sprite_frames() -> SpriteFrames:
 	if raged_idle_down == null:
 		raged_idle_down = load(AZLAN_SHEET_DIR + "raged_idle_down.png")
 	_add_sheet_set(sf, "", AZLAN_SHEET_DIR, 9.5, 10.0, _tex_default)
-	_add_sheet_set(sf, "sword_", AZLAN_SHEET_DIR + "sword/", 9.5, 10.0, _tex_default)
-	_add_sheet_set(sf, "axe_", AZLAN_SHEET_DIR + "axe/", 8.8, 10.0, _tex_default)
-	_add_sheet_set(sf, "spear_", AZLAN_SHEET_DIR + "spear/", 9.8, 10.0, _tex_default)
+	# Na dungeon a passada é de corrida (folhas armadas com pernas da folha de andar)
+	_add_sheet_set(sf, "sword_", AZLAN_SHEET_DIR + "sword/", 11.0, 10.0, _tex_default)
+	_add_sheet_set(sf, "axe_", AZLAN_SHEET_DIR + "axe/", 10.2, 10.0, _tex_default)
+	_add_sheet_set(sf, "spear_", AZLAN_SHEET_DIR + "spear/", 10.8, 10.0, _tex_default)
 	_add_sheet_set(sf, "raged_", AZLAN_SHEET_DIR + "raged/", 12.5, 10.0, _tex_ult, raged_idle_down)
 
 	for dir in ["down", "up", "side"]:
@@ -712,9 +721,9 @@ func _animate(delta: float) -> void:
 		target_spd = 0.0
 		manual_frame = 1
 	elif moving:
-		target_anim = anim_prefix + "walk_" + _facing_dir
-		var spd_ratio: float = clampf(velocity.length() / maxf(move_speed, 1.0), 0.55 if is_backpedaling else 0.75, 1.55)
-		target_spd = -spd_ratio if is_backpedaling else spd_ratio
+		target_anim = anim_prefix + ("walkback_" if is_backpedaling else "walk_") + _facing_dir
+		var spd_ratio: float = clampf(velocity.length() / maxf(move_speed * (BACKPEDAL_SPEED_MULT if is_backpedaling else 1.0), 1.0), 0.75, 1.45)
+		target_spd = spd_ratio
 	if _sprite.animation != target_anim:
 		_sprite.play(target_anim)
 	_sprite.speed_scale = target_spd
