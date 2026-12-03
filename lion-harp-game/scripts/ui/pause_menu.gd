@@ -51,6 +51,7 @@ func _ready() -> void:
 func open() -> void:
 	_controls_label.text = OptionsBuilder.controls_text()
 	visible = true
+	UIKit.pop_in(_root)
 
 
 func close() -> void:

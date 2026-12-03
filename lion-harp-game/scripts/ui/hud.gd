@@ -137,7 +137,7 @@ func _build() -> void:
 	root.add_child(_xp_bar)
 
 	# Painel do Herói: Retrato + Nível + HP + Atributos (canto superior esquerdo)
-	var hp_panel := UIKit.panel(Color(0.08, 0.06, 0.07, 0.88))
+	var hp_panel := UIKit.panel(UIKit.bg(0.88))
 	hp_panel.position = Vector2(16, 18)
 	root.add_child(hp_panel)
 	var hp_outer := HBoxContainer.new()
@@ -146,7 +146,7 @@ func _build() -> void:
 
 	_portrait_frame = PanelContainer.new()
 	_portrait_frame.custom_minimum_size = Vector2(54, 54)
-	_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(Color(0.14, 0.10, 0.11, 0.95), UIKit.C_GOLD, 2, 6, 3))
+	_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(UIKit.panel_col(0.95), UIKit.C_GOLD, 2, 6, 3))
 	hp_outer.add_child(_portrait_frame)
 	_portrait = TextureRect.new()
 	_portrait.texture = _tex_portrait_normal
@@ -189,7 +189,7 @@ func _build() -> void:
 	pills_row.add_child(_back_pill)
 
 	# Medalhão do Relógio & Chefe (centro superior)
-	var t_panel := UIKit.panel(Color(0.08, 0.06, 0.07, 0.84), Color(0.55, 0.42, 0.24, 0.85))
+	var t_panel := UIKit.panel(UIKit.bg(0.84), Color(0.35, 0.38, 0.32, 0.85))
 	_place(t_panel, Control.PRESET_CENTER_TOP, Vector2(-150, 16))
 	t_panel.custom_minimum_size = Vector2(300, 0)
 	root.add_child(t_panel)
@@ -209,7 +209,7 @@ func _build() -> void:
 	_boss_box.add_child(_boss_bar)
 
 	# Recursos (canto superior direito)
-	var res_panel := UIKit.panel(Color(0.08, 0.06, 0.07, 0.88))
+	var res_panel := UIKit.panel(UIKit.bg(0.88))
 	_place(res_panel, Control.PRESET_TOP_RIGHT, Vector2(-196, 18))
 	res_panel.custom_minimum_size = Vector2(180, 0)
 	root.add_child(res_panel)
@@ -262,7 +262,7 @@ func _build() -> void:
 	root.add_child(_beast_label)
 
 	# Habilidades (inferior esquerdo)
-	var ab_panel := UIKit.panel(Color(0.08, 0.06, 0.07, 0.88))
+	var ab_panel := UIKit.panel(UIKit.bg(0.88))
 	_place(ab_panel, Control.PRESET_BOTTOM_LEFT, Vector2(16, -152))
 	root.add_child(ab_panel)
 	var ab_vb := VBoxContainer.new()
@@ -276,7 +276,7 @@ func _build() -> void:
 	ab_vb.add_child(_ult_bar)
 
 	# Minimapa Tático (canto inferior direito)
-	var radar_panel := UIKit.panel(Color(0.07, 0.05, 0.06, 0.88))
+	var radar_panel := UIKit.panel(UIKit.bg(0.88))
 	_place(radar_panel, Control.PRESET_BOTTOM_RIGHT, Vector2(-196, -148))
 	radar_panel.custom_minimum_size = Vector2(180, 132)
 	root.add_child(radar_panel)
@@ -293,7 +293,7 @@ func _build() -> void:
 
 	# Banner de dica (pill elegante) e prompt de interação
 	_hint_panel = PanelContainer.new()
-	_hint_panel.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.07, 0.05, 0.06, 0.88), UIKit.C_BORDER, 18, 8))
+	_hint_panel.add_theme_stylebox_override("panel", UIKit.pill_box(UIKit.bg(0.88), UIKit.C_BORDER, 18, 8))
 	_place(_hint_panel, Control.PRESET_CENTER_BOTTOM, Vector2(-420, -196))
 	_hint_panel.custom_minimum_size = Vector2(840, 0)
 	_hint_panel.visible = false
@@ -303,7 +303,7 @@ func _build() -> void:
 	_hint_panel.add_child(_hint_label)
 
 	_prompt_panel = PanelContainer.new()
-	_prompt_panel.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.11, 0.08, 0.06, 0.92), UIKit.C_GOLD, 16, 6))
+	_prompt_panel.add_theme_stylebox_override("panel", UIKit.pill_box(UIKit.panel_col(0.92), UIKit.C_GOLD, 16, 6))
 	_place(_prompt_panel, Control.PRESET_CENTER, Vector2(-220, 68))
 	_prompt_panel.custom_minimum_size = Vector2(440, 0)
 	_prompt_panel.visible = false
@@ -344,7 +344,7 @@ func _process(delta: float) -> void:
 		var low_hp: bool = hp_frac < 0.32
 		UIKit.set_bar_color(_hp_bar, Color(1.0, 0.25 + 0.2 * sin(_pulse_t * 8.0), 0.2) if low_hp else Color(0.84, 0.20, 0.20))
 		_portrait.texture = _tex_portrait_normal
-		_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(Color(0.14, 0.10, 0.11, 0.95), UIKit.C_GOLD, 2, 6, 3))
+		_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(UIKit.panel_col(0.95), UIKit.C_GOLD, 2, 6, 3))
 
 	_hp_label.text = "HP %d/%d" % [int(ceil(maxf(RunData.hp, 0.0))), RunData.max_hp]
 	_stats_label.text = "FOR %d  ·  DEX %d  ·  CON %d" % [RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON")]
@@ -380,7 +380,7 @@ func _process(delta: float) -> void:
 		if s.get("active", -1) != int(active):
 			s["active"] = int(active)
 			var border: Color = UIKit.C_GOLD if active else Color(0.35, 0.28, 0.22)
-			var bg: Color = Color(0.22, 0.15, 0.10, 0.94) if active else Color(0.08, 0.06, 0.07, 0.84)
+			var bg: Color = Color(0.17, 0.25, 0.25, 0.95) if active else UIKit.bg(0.84)
 			s["panel"].add_theme_stylebox_override("panel", UIKit.style_box(bg, border, 3 if active else 2, 7, 8))
 		s["panel"].modulate = Color(0.45, 0.35, 0.35, 0.75) if ult_on else Color.WHITE
 		s["name"].text = w.weapon_name if w != null else "— vazio —"

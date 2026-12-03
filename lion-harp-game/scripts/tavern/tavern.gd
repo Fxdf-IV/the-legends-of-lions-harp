@@ -263,7 +263,7 @@ func _build_ui() -> void:
 	_hint_label.offset_bottom = -44
 	hud.add_child(_hint_label)
 	_prompt_panel = PanelContainer.new()
-	_prompt_panel.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.11, 0.08, 0.06, 0.92), UIKit.C_GOLD, 16, 6))
+	_prompt_panel.add_theme_stylebox_override("panel", UIKit.pill_box(UIKit.panel_col(0.92), UIKit.C_GOLD, 16, 6))
 	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER)
 	_prompt_panel.offset_left = -210
 	_prompt_panel.offset_right = 210

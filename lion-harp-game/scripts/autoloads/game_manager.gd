@@ -19,12 +19,31 @@ var state: GameState = GameState.MENU
 var last_result: Dictionary = {}
 var _run_id: int = 0
 var _result_applied_for_run: int = -1
+var _fade_rect: ColorRect
+var _transitioning: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_input_actions()
 	_apply_display_settings()
+	_build_fade()
+
+
+# Cortina de transição entre cenas (cor de fundo do DESIGN.md); começa escura e abre na largada.
+func _build_fade() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 128
+	add_child(layer)
+	_fade_rect = ColorRect.new()
+	_fade_rect.color = Color(0.035, 0.055, 0.062, 1.0)
+	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade_rect)
+	var tw: Tween = create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_interval(0.05)
+	tw.tween_property(_fade_rect, "color:a", 0.0, 0.45)
 
 
 # ─── Fluxo de cenas ──────────────────────────────────────────────────────────
@@ -43,8 +62,28 @@ func goto_dungeon() -> void:
 
 
 func _change_scene(path: String) -> void:
-	get_tree().paused = false
-	get_tree().call_deferred("change_scene_to_file", path)
+	if DisplayServer.get_name() == "headless" or _fade_rect == null:
+		get_tree().paused = false
+		get_tree().call_deferred("change_scene_to_file", path)
+		return
+	if _transitioning:
+		return
+	_transitioning = true
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+	Engine.time_scale = 1.0
+	var tw: Tween = create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(_fade_rect, "color:a", 1.0, 0.2).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		get_tree().paused = false
+		get_tree().change_scene_to_file(path)
+	)
+	tw.tween_interval(0.12)
+	tw.tween_property(_fade_rect, "color:a", 0.0, 0.32).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func():
+		_transitioning = false
+		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	)
 
 
 # ─── Run ─────────────────────────────────────────────────────────────────────

@@ -137,6 +137,12 @@ func _ready() -> void:
 	_sub_box = VBoxContainer.new()
 	_sub_box.add_theme_constant_override("separation", 10)
 	_sub_panel.add_child(_sub_box)
+	# Entrada do menu: título e botões surgem em sequência, Azlan acende depois
+	UIKit.stagger_in(left, 0.08, 0.15)
+	_azlan.modulate.a = 0.0
+	var tw: Tween = _azlan.create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_property(_azlan, "modulate:a", 1.0, 0.6)
 
 
 func _process(delta: float) -> void:
@@ -169,6 +175,10 @@ func _show_options() -> void:
 	_sub_box.add_child(b_close)
 	_sub_panel.visible = true
 	_main_box.visible = false
+	_sub_panel.pivot_offset = _sub_panel.size * 0.5
+	_sub_panel.modulate.a = 0.0
+	var tw: Tween = _sub_panel.create_tween()
+	tw.tween_property(_sub_panel, "modulate:a", 1.0, 0.16)
 	b_close.grab_focus.call_deferred()
 
 

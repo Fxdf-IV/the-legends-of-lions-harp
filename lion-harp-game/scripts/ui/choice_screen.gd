@@ -50,6 +50,30 @@ func open(title: String, subtitle: String, options: Array) -> void:
 	visible = true
 	_open = true
 	_opened_at = Time.get_ticks_msec() / 1000.0
+	UIKit.pop_in(_root, 0.98)
+	# Cartas entram uma a uma, subindo com rebote
+	var i: int = 0
+	for card in _cards_box.get_children():
+		var c: Control = card as Control
+		c.modulate.a = 0.0
+		c.scale = Vector2(0.88, 0.88)
+		var tw: Tween = c.create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.set_ignore_time_scale(true)
+		tw.tween_interval(0.06 + i * 0.07)
+		tw.set_parallel(true)
+		tw.tween_property(c, "modulate:a", 1.0, 0.16)
+		tw.tween_property(c, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		i += 1
+
+
+func _tween_scale(c: Control, target: float) -> void:
+	if not is_instance_valid(c):
+		return
+	var tw: Tween = c.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(c, "scale", Vector2.ONE * target, 0.1).set_ease(Tween.EASE_OUT)
 
 
 func is_open() -> bool:
@@ -60,8 +84,9 @@ func _make_card(index: int, opt: Dictionary) -> Control:
 	var accent: Color = opt.get("color", UIKit.C_GOLD)
 	var card := PanelContainer.new()
 	card.custom_minimum_size = Vector2(304, 340)
-	var normal_sb: StyleBoxFlat = UIKit.style_box(Color(0.12, 0.09, 0.09, 0.97), accent * Color(0.85, 0.85, 0.85, 0.85), 2, 10, 16)
-	var hover_sb: StyleBoxFlat = UIKit.style_box(Color(0.18, 0.13, 0.11, 0.99), UIKit.C_GOLD, 3, 10, 16)
+	var normal_sb: StyleBoxFlat = UIKit.style_box(Color(0.085, 0.125, 0.133, 0.97), accent * Color(0.85, 0.85, 0.85, 0.85), 2, 10, 16)
+	var hover_sb: StyleBoxFlat = UIKit.style_box(Color(0.125, 0.180, 0.188, 0.99), UIKit.C_GOLD, 3, 10, 16)
+	card.pivot_offset = card.custom_minimum_size * 0.5
 	card.add_theme_stylebox_override("panel", normal_sb)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
@@ -83,8 +108,14 @@ func _make_card(index: int, opt: Dictionary) -> Control:
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(d)
 	var b := UIKit.button("Escolher  [%d]" % (index + 1), 18, 200)
-	b.mouse_entered.connect(func(): card.add_theme_stylebox_override("panel", hover_sb))
-	b.mouse_exited.connect(func(): card.add_theme_stylebox_override("panel", normal_sb))
+	b.mouse_entered.connect(func():
+		card.add_theme_stylebox_override("panel", hover_sb)
+		_tween_scale(card, 1.035)
+	)
+	b.mouse_exited.connect(func():
+		card.add_theme_stylebox_override("panel", normal_sb)
+		_tween_scale(card, 1.0)
+	)
 	b.pressed.connect(_choose.bind(index))
 	vb.add_child(b)
 	return card

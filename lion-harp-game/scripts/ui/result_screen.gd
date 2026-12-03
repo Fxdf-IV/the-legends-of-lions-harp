@@ -7,18 +7,19 @@ signal tavern_requested()
 signal retry_requested()
 
 var _vb: VBoxContainer
+var _root: Control
 
 
 func _ready() -> void:
 	layer = 40
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(root)
-	root.add_child(UIKit.dim_rect(0.75))
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+	_root.add_child(UIKit.dim_rect(0.75))
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
+	_root.add_child(center)
 	var panel := UIKit.panel()
 	panel.custom_minimum_size = Vector2(560, 0)
 	center.add_child(panel)
@@ -58,6 +59,8 @@ func show_result(r: Dictionary, cause: String) -> void:
 	b_retry.pressed.connect(func(): retry_requested.emit())
 	hb.add_child(b_retry)
 	visible = true
+	UIKit.pop_in(_root, 0.94)
+	UIKit.stagger_in(_vb, 0.07, 0.18)
 	b_tavern.grab_focus()
 	AudioManager.play("victory" if victory else "defeat", 0.9, 0.0)
 
