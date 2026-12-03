@@ -197,6 +197,12 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 			tex_name = "weapon_tome"
 		elif "orb" in path_s:
 			tex_name = "weapon_orb"
+		elif "crossbow" in path_s:
+			tex_name = "weapon_crossbow"
+		elif "bow" in path_s:
+			tex_name = "weapon_bow"
+		elif "dagger" in path_s:
+			tex_name = "weapon_dagger"
 		var tr := TextureRect.new()
 		tr.texture = load(HeroAzlan.SPRITE_DIR + tex_name + ".png")
 		tr.custom_minimum_size = Vector2(36, 36)

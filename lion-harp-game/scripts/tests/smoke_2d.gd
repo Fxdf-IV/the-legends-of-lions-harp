@@ -91,10 +91,20 @@ func _run() -> void:
 	tavern.select_hero("mage")
 	await frames(2)
 	check(tavern.hero is HeroMage, "Quarto do Herói alterna para Lyra (HeroMage) ao vivo")
+	tavern.select_hero("rogue")
+	await frames(2)
+	check(tavern.hero is HeroRogue, "Quarto do Herói alterna para Kael (HeroRogue) ao vivo")
 	tavern.select_hero("azlan")
 	await frames(2)
 	check(tavern.hero is HeroAzlan, "Quarto do Herói retorna para Azlan (HeroAzlan)")
 	tavern._close_station_panel()
+	check(tavern._bard != null and tavern._caravan != null, "Taverna possui Bardo Orfeo e Mercado de Caravana")
+	tavern._talk_to_bard(tavern.hero)
+	check(tavern._hint_label.text.begins_with("Orfeo:"), "Bardo Orfeo responde ao contexto da Taverna")
+	var car_offers: Array = SaveManager.get_caravan_offers()
+	check(car_offers.size() == 2 and SaveManager.buy_caravan_item(String(car_offers[0]["id"]), int(car_offers[0]["cost"])), "Mercado de Caravana vende item rotativo da rodada")
+	SaveManager.data["caravan_buff"] = ""
+	SaveManager.save_game()
 	SaveManager.load_game()
 	check(SaveManager.get_value("forge_level") == 1 and SaveManager.get_value("altar_level") == 1, "save recarregado mantém compras")
 	await frames(10)
@@ -147,6 +157,8 @@ func _run() -> void:
 	await _demo_04_and_stress_run()
 	print("== Demo 0.8 (2º Herói Lyra, Inimigos 4-quadros & Telemetria de Balanceamento)")
 	await _mage_run()
+	print("== Demo 0.9 (3º Herói Kael/Rogue, Stealth, Caravana & AzlanAnimData)")
+	await _rogue_run()
 	_balance_telemetry_check()
 
 	Input.action_release("attack")
@@ -681,12 +693,65 @@ func _mage_run() -> void:
 	await frames(5)
 
 
+func _rogue_run() -> void:
+	SaveManager.data["selected_hero"] = "rogue"
+	SaveManager.data["preferred_mode"] = "short"
+	SaveManager.data["caravan_buff"] = "extra_reroll"
+	SaveManager.save_game()
+	var d: Node = await _make_dungeon()
+	check(d.hero is HeroRogue, "Dungeon instancia 3º herói Kael (HeroRogue)")
+	var rogue: HeroRogue = d.hero as HeroRogue
+	var start_w: WeaponData = RunData.get_active_weapon()
+	check(start_w != null and start_w.weapon_name == "Adagas Duplas" and RunData.rerolls_left >= 3, "Kael inicia com Adagas Duplas e consome buff da Caravana (+2 Rerolls)")
+	_pick_choice(d, 0) # Passo de Sombra II
+	check(rogue.dash_charges == 2 and rogue.get_max_dash_charges() == 2, "Passo de Sombra inicia com 2 cargas")
+
+	rogue._try_dash()
+	await frames(14)
+	rogue._try_dash()
+	check(rogue.dash_charges == 0, "Passo de Sombra consome 2 cargas sequenciais")
+
+	var e1: Enemy = d.spawn_enemy("common", rogue.global_position + Vector2(65, 0))
+	await frames(14)
+	rogue._try_active()
+	check(rogue.is_stealthed(), "Bomba de Fumaça ativa Stealth no Rogue")
+	await frames(4)
+	rogue.aim_locked = true
+	rogue.facing_angle = 0.0
+	if is_instance_valid(e1) and not e1.dead:
+		e1.position = rogue.global_position + Vector2(45, 0)
+	rogue._try_attack()
+	for _i in range(20):
+		rogue._iframes = 5.0
+		await get_tree().physics_frame
+
+	RunData.ultimate_charge = 100.0
+	rogue._try_ultimate()
+	check(rogue.is_ultimate_active() and rogue.is_invulnerable(), "X-Strike torna Kael inalvejável durante a ultimate")
+	for _u in range(30):
+		await get_tree().physics_frame
+
+	var offers_r: Array = LevelUpSystem.generate_offers()
+	var has_rogue_w := false
+	for off in offers_r:
+		if String(off.get("kind", "")) == "weapon" and "Arco" in String(off.get("title", "")):
+			has_rogue_w = true
+	check(has_rogue_w, "LevelUpSystem oferece Arco Curto para Kael")
+	check(AzlanAnimData.IMPACT_FRAME.has("sword_atk_h"), "AzlanAnimData centraliza perfis de animação extraídos de HeroAzlan")
+
+	SaveManager.data["selected_hero"] = "azlan"
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
+
+
 func _balance_telemetry_check() -> void:
 	SaveManager.data["selected_hero"] = "azlan"
 	RunData.setup_tavern_practice()
 	var paths: Array = [
 		RunData.WEAPON_SWORD, RunData.WEAPON_AXE, RunData.WEAPON_SPEAR,
 		RunData.WEAPON_STAFF, RunData.WEAPON_TOME, RunData.WEAPON_ORB,
+		RunData.WEAPON_DAGGER, RunData.WEAPON_BOW, RunData.WEAPON_CROSSBOW,
 	]
 	var dps_ok := true
 	for wp in paths:
@@ -705,4 +770,4 @@ func _balance_telemetry_check() -> void:
 		print("  info Balance %-14s | DPS base: %5.1f | TTK Zumbi: %.2fs | TTK Boss(mid): %4.1fs" % [w.weapon_name, dps, ttk_common, ttk_boss])
 		if dps < 18.0 or dps > 120.0:
 			dps_ok = false
-	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 6 armas")
+	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 9 armas (Azlan + Lyra + Kael)")

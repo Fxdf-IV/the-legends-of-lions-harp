@@ -20,6 +20,8 @@ const ATTR_INFO: Dictionary = {
 static func _hero_attrs() -> Array:
 	if RunData.hero_type == "mage":
 		return ["INT", "WIS", "CHA", "CON"]
+	if RunData.hero_type == "rogue":
+		return ["DEX", "FOR", "WIS", "CON"]
 	return ["FOR", "DEX", "CON"]
 
 
@@ -64,7 +66,14 @@ static func generate_offers() -> Array:
 			"desc": "Nova magia: projéteis explosivos de alto dano em área.",
 			"tag": "ARMA", "color": Color(1.0, 0.56, 0.3),
 		})
-	elif RunData.hero_type != "mage" and not RunData.has_weapon_type(WeaponData.WeaponType.AXE) and RunData.first_empty_slot() >= 0:
+	elif RunData.hero_type == "rogue" and not RunData.has_weapon_type(WeaponData.WeaponType.BOW) and RunData.first_empty_slot() >= 0:
+		offers.append({
+			"kind": "weapon", "path": RunData.WEAPON_BOW,
+			"title": "Arco Curto",
+			"desc": "Nova arma à distância: flechas velozes e leque triplo no 3º disparo.",
+			"tag": "ARMA", "color": Color(0.85, 0.92, 0.52),
+		})
+	elif RunData.hero_type == "azlan" and not RunData.has_weapon_type(WeaponData.WeaponType.AXE) and RunData.first_empty_slot() >= 0:
 		offers.append({
 			"kind": "weapon", "path": RunData.WEAPON_AXE,
 			"title": "Machado Pesado",
@@ -257,6 +266,21 @@ static func generate_chest_offers() -> Array:
 					"desc": "Nova magia do baú: projéteis ígneos explosivos em área.",
 					"tag": "BAÚ · ARMA", "color": Color(1.0, 0.56, 0.3),
 				})
+		elif RunData.hero_type == "rogue":
+			if not RunData.has_weapon_type(WeaponData.WeaponType.CROSSBOW):
+				offers.append({
+					"kind": "weapon", "path": RunData.WEAPON_CROSSBOW,
+					"title": "Besta Pesada",
+					"desc": "Nova arma do baú: virotes perfurantes (atravessam 2 alvos) com alto crítico.",
+					"tag": "BAÚ · ARMA", "color": Color(1.0, 0.58, 0.42),
+				})
+			elif not RunData.has_weapon_type(WeaponData.WeaponType.BOW):
+				offers.append({
+					"kind": "weapon", "path": RunData.WEAPON_BOW,
+					"title": "Arco Curto",
+					"desc": "Nova arma do baú: flechas velozes e leque triplo.",
+					"tag": "BAÚ · ARMA", "color": Color(0.85, 0.92, 0.52),
+				})
 		elif not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
 			offers.append({
 				"kind": "weapon", "path": RunData.WEAPON_SPEAR,
@@ -322,6 +346,21 @@ static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 			"active": {
 				2: {"title": "Onda de Choque II", "desc": "Recarga 4,2 s, +25% de dano e Vulnerabilidade de 4 s."},
 				3: {"title": "Onda de Choque III (Nova Astral)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,2 s e controle ampliado em área."},
+			},
+		}
+	elif RunData.hero_type == "rogue":
+		defs = {
+			"dash": {
+				2: {"title": "Passo de Sombra II", "desc": "Dash 20% mais longo e recarga por carga reduzida (0,85 s)."},
+				3: {"title": "Passo de Sombra III (3 Cargas)", "desc": "EVOLUÇÃO MÁXIMA: Concede 3 cargas máximas de Passo de Sombra e recarga 0,7 s."},
+			},
+			"passive": {
+				2: {"title": "Oportunista II", "desc": "Críticos pelas costas ou em Stealth causam +25% de dano extra."},
+				3: {"title": "Oportunista III (Execução)", "desc": "EVOLUÇÃO MÁXIMA: +45% de dano Oportunista e +80% carga de X-Strike por crítico."},
+			},
+			"active": {
+				2: {"title": "Bomba de Fumaça II", "desc": "Invisibilidade dura 3,2 s e recarga cai para 5,2 s."},
+				3: {"title": "Bomba de Fumaça III (Véu Negro)", "desc": "EVOLUÇÃO MÁXIMA: Stealth 3,8 s, raio 195 px e recarga de 4,0 s."},
 			},
 		}
 	else:

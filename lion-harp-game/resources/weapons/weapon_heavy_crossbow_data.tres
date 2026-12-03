@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "xbow_bolt_1"
+weapon_animation = "xbow/attack_1"
+duration = 0.46
+damage_frame = 8
+movement_impulse = Vector2(-14, 0)
+can_cancel_after_frame = 14
+damage_multiplier = 1.15
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "xbow_bolt_2"
+weapon_animation = "xbow/attack_2"
+duration = 0.46
+damage_frame = 8
+movement_impulse = Vector2(-14, 0)
+can_cancel_after_frame = 14
+damage_multiplier = 1.25
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "xbow_pierce"
+weapon_animation = "xbow/attack_3"
+duration = 0.56
+damage_frame = 10
+movement_impulse = Vector2(-28, 0)
+can_cancel_after_frame = 18
+damage_multiplier = 1.55
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Besta Pesada"
+weapon_type = 4
+hand_offset = Vector2(0, 0)
+proficiency_required = ["rogue"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2")]
+base_damage = 22.0
+primary_attr = "DEX"
+secondary_attr = "FOR"
+reach = 520.0
+knockback = 180.0
+accent_color = Color(1.0, 0.58, 0.42, 1)
+proficiency_id = "crossbows"

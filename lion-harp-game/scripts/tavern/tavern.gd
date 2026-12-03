@@ -33,10 +33,13 @@ var _kitchen: Interactable
 var _board: Interactable
 var _chronicle: Interactable
 var _hero_room: Interactable
+var _caravan: Interactable
 var _borin: Interactable
 var _garrett: Interactable
+var _bard: Interactable
 var _borin_rig: CharacterRig2D
 var _garrett_rig: CharacterRig2D
+var _bard_rig: CharacterRig2D
 var _forge_light: PointLight2D
 var _altar_light: PointLight2D
 var _kitchen_light: PointLight2D
@@ -249,6 +252,20 @@ func _build_room() -> void:
 	_garrett.interacted.connect(_talk_to_garrett)
 	_garrett_rig = _attach_npc_rig(_garrett)
 
+	# Bardo Orfeo (sob o brasão da Harpa do Leão) e Mercado de Caravana (rotativo a cada 3 runs)
+	_bard = Interactable.create(world, Vector2(610, 195), _build_npc_texture(Color(0.88, 0.72, 0.58), Color(0.62, 0.24, 0.28), Color(0.45, 0.24, 0.58), Color(0.85, 0.68, 0.28)), "Ouvir Orfeo (Bardo)", 1.0, 16.0)
+	_bard.interact_radius = 95.0
+	_bard.interacted.connect(_talk_to_bard)
+	_bard_rig = _attach_npc_rig(_bard)
+
+	_caravan = Interactable.create(world, Vector2(1060, 740), MapBuilder.sprite_tex("chest_closed"), "Mercado de Caravana (Rotativo)", 0.95, 22.0)
+	_caravan.sprite.modulate = Color(0.65, 0.98, 0.78)
+	_caravan.interact_radius = 100.0
+	_caravan.interacted.connect(_open_station_panel.bind("caravan"))
+	var car_l: PointLight2D = LightUtil.make_light(Color(0.55, 0.95, 0.72), 0.62, 2.1)
+	car_l.position = Vector2(0, -34)
+	_caravan.add_child(car_l)
+
 	# Mobília
 	for p in [Vector2(640, 640), Vector2(960, 700), Vector2(800, 820)]:
 		MapBuilder.prop(world, p, MapBuilder.sprite_tex("table"), 1.0, 30.0)
@@ -279,7 +296,13 @@ func _build_room() -> void:
 
 func _spawn_selected_hero(pos: Vector2) -> HeroBase:
 	var h_id: String = String(SaveManager.data.get("selected_hero", "azlan"))
-	var h: HeroBase = HeroMage.new() if h_id == "mage" else HeroAzlan.new()
+	var h: HeroBase
+	if h_id == "mage":
+		h = HeroMage.new()
+	elif h_id == "rogue":
+		h = HeroRogue.new()
+	else:
+		h = HeroAzlan.new()
 	h.combat_enabled = true
 	h.position = pos
 	world.add_child(h)
@@ -290,7 +313,7 @@ func _spawn_selected_hero(pos: Vector2) -> HeroBase:
 
 
 func select_hero(hero_id: String) -> void:
-	if not hero_id in ["azlan", "mage"]:
+	if not hero_id in ["azlan", "mage", "rogue"]:
 		return
 	SaveManager.data["selected_hero"] = hero_id
 	SaveManager.save_game()
@@ -301,8 +324,8 @@ func select_hero(hero_id: String) -> void:
 		hero.queue_free()
 	hero = _spawn_selected_hero(pos)
 	hero.input_locked = was_locked
-	var hlabel: String = "Lyra (Arcanista)" if hero_id == "mage" else "Azlan (Leonino)"
-	_show_hint("Herói selecionado: %s. Teste suas magias/golpes no Boneco de Treino!" % hlabel)
+	var hlabel: String = "Lyra (Arcanista)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else "Azlan (Leonino)")
+	_show_hint("Herói selecionado: %s. Teste suas armas/skills no Boneco de Treino!" % hlabel)
 
 
 func _build_ambience() -> void:
@@ -455,6 +478,25 @@ func _talk_to_garrett(_h: Node) -> void:
 	_show_hint(line)
 
 
+func _talk_to_bard(_h: Node) -> void:
+	AudioManager.play("ui_click", 0.7, 0.0)
+	var lore_n: int = (SaveManager.data.get("lore_fragments", []) as Array).size()
+	var wins: int = SaveManager.get_value("wins")
+	var cur_h: String = String(SaveManager.data.get("selected_hero", "azlan"))
+	var line: String
+	if cur_h == "rogue":
+		line = "Orfeo: Passos silenciosos nas sombras, Kael! Já compus baladas sobre suas adagas."
+	elif cur_h == "mage":
+		line = "Orfeo: As cordas da Harpa ressoam com o Fluxo Arcano de Lyra."
+	elif lore_n >= 4:
+		line = "Orfeo: Com %d fragmentos recuperados, a canção antiga da Lion's Harp está quase completa!" % lore_n
+	elif wins > 0:
+		line = "Orfeo: %d vitórias ecoadas no salão! O refrão fica mais forte a cada incursão." % wins
+	else:
+		line = "Orfeo: Bem-vindo à Lion's Harp. Enquanto a harpa vibrar, nenhum herói cai em vão."
+	_show_hint(line)
+
+
 func _build_trophy_wall() -> void:
 	_trophies.clear()
 	var bestiary: Dictionary = SaveManager.data.get("bestiary", {})
@@ -599,6 +641,8 @@ func _process(delta: float) -> void:
 		_borin_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
 	if _garrett_rig != null:
 		_garrett_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
+	if _bard_rig != null:
+		_bard_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
 	_res_label.text = "◆ Ouro %d   ·   ⚙ Sucata %d   ·   ★ XP %d" % [SaveManager.get_value("gold"), SaveManager.get_value("scrap"), SaveManager.get_value("xp")]
 	if _prog_label != null:
 		var meal_id: String = String(SaveManager.data.get("active_meal", ""))
@@ -680,6 +724,9 @@ func _rebuild_station_panel() -> void:
 		return
 	if station == "hero_room":
 		_build_hero_room_panel()
+		return
+	if station == "caravan":
+		_build_caravan_panel()
 		return
 	if station == "door":
 		_build_door_panel()
@@ -859,6 +906,7 @@ func _build_hero_room_panel() -> void:
 	var heroes: Array = [
 		["azlan", "Azlan — Leonino Fighter", "FOR / DEX · Espada, Machado, Lança · Passo do Predador · Forma Bestial"],
 		["mage", "Lyra — Arcanista", "INT / WIS · Cajado, Tomo, Orbe · Blink Arcano · Chuva de Meteoros"],
+		["rogue", "Kael — Assassino de Sombras", "DEX / FOR · Adagas, Arco, Besta · Passo de Sombra (2×) · X-Strike"],
 	]
 	for hdef in heroes:
 		var hid: String = String(hdef[0])
@@ -878,6 +926,33 @@ func _build_hero_room_panel() -> void:
 	var close := UIKit.button("Fechar [Esc]", 18, 200)
 	close.pressed.connect(_close_station_panel)
 	_panel_box.add_child(close)
+
+
+func _build_caravan_panel() -> void:
+	_panel_box.add_child(UIKit.label("Mercado de Caravana", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	var runs_done: int = SaveManager.get_value("runs")
+	var next_rot: int = 3 - (runs_done % 3)
+	_panel_box.add_child(UIKit.label("Estoque rotativo da caravana (muda em %d run(s))." % next_rot, 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var active_c: String = String(SaveManager.data.get("caravan_buff", ""))
+	if active_c != "":
+		_panel_box.add_child(UIKit.label("Item preparado para a próxima run: %s" % active_c, 15, Color(0.55, 1.0, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 2))
+	var gold_now: int = SaveManager.get_value("gold")
+	for item in SaveManager.get_caravan_offers():
+		var iid: String = String(item["id"])
+		var cost: int = int(item["cost"])
+		var b := UIKit.button("%s (%d Ouro)" % [String(item["title"]), cost], 16, 440)
+		b.disabled = (iid == active_c) or gold_now < cost
+		b.pressed.connect(func():
+			if SaveManager.buy_caravan_item(iid, cost):
+				AudioManager.play("purchase", 0.9, 0.0)
+				BurstFX.spawn(world, _caravan.global_position + Vector2(0, -32), Color(0.55, 0.95, 0.72), 80.0, 16, true, 0.45)
+				_rebuild_station_panel()
+		)
+		_panel_box.add_child(b)
+		_panel_box.add_child(UIKit.label(String(item["desc"]), 13, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var close_c := UIKit.button("Fechar [Esc]", 18, 200)
+	close_c.pressed.connect(_close_station_panel)
+	_panel_box.add_child(close_c)
 
 
 func _build_door_panel() -> void:

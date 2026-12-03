@@ -34,6 +34,7 @@ var _bounty_pill: PanelContainer
 var _bounty_label: Label
 var _flow_pill: PanelContainer
 var _flow_label: Label
+var _stealth_pill: PanelContainer
 var _plasma_label: Label
 var _beast_label: Label
 var _boss_box: VBoxContainer
@@ -234,7 +235,7 @@ class AimReticle extends Control:
 
 func _ready() -> void:
 	layer = 10
-	var portrait_file: String = "mage.png" if RunData.hero_type == "mage" else "azlan.png"
+	var portrait_file: String = "mage.png" if RunData.hero_type == "mage" else ("rogue.png" if RunData.hero_type == "rogue" else "azlan.png")
 	_tex_portrait_normal = load(HeroAzlan.SPRITE_DIR + portrait_file)
 	_tex_portrait_raged = load(HeroAzlan.SPRITE_DIR + "azlan_raged.png")
 	_build()
@@ -345,6 +346,11 @@ func _build() -> void:
 	_flow_pill.add_child(_flow_label)
 	_flow_pill.visible = false
 	pills_row.add_child(_flow_pill)
+	_stealth_pill = PanelContainer.new()
+	_stealth_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.06, 0.22, 0.16, 0.94), Color(0.45, 0.95, 0.72)))
+	_stealth_pill.add_child(UIKit.label("◈ INVISÍVEL (STEALTH)", 12, Color(0.55, 0.98, 0.76), HORIZONTAL_ALIGNMENT_CENTER, 2))
+	_stealth_pill.visible = false
+	pills_row.add_child(_stealth_pill)
 
 	# Medalhão do Relógio & Chefe (centro superior)
 	var t_panel := UIKit.panel(UIKit.bg(0.84), Color(0.35, 0.38, 0.32, 0.85))
@@ -426,10 +432,10 @@ func _build() -> void:
 	var ab_vb := VBoxContainer.new()
 	ab_vb.add_theme_constant_override("separation", 4)
 	ab_panel.add_child(ab_vb)
-	var dash_title: String = "Blink Arcano" if RunData.hero_type == "mage" else "Passo do Predador"
-	var act_title: String = "Onda de Choque" if RunData.hero_type == "mage" else "Ponteiro de Ferro"
-	var ult_title: String = "Chuva de Meteoros" if RunData.hero_type == "mage" else "Desafiando a Morte"
-	_dash_bar = _ability_row(ab_vb, "%s  [%s]" % [dash_title, GameManager.describe_action("dash")], Color(0.55, 0.88, 1.0) if RunData.hero_type == "mage" else Color(0.95, 0.8, 0.5))
+	var dash_title: String = "Blink Arcano" if RunData.hero_type == "mage" else ("Passo de Sombra" if RunData.hero_type == "rogue" else "Passo do Predador")
+	var act_title: String = "Onda de Choque" if RunData.hero_type == "mage" else ("Bomba de Fumaça" if RunData.hero_type == "rogue" else "Ponteiro de Ferro")
+	var ult_title: String = "Chuva de Meteoros" if RunData.hero_type == "mage" else ("X-Strike" if RunData.hero_type == "rogue" else "Desafiando a Morte")
+	_dash_bar = _ability_row(ab_vb, "%s  [%s]" % [dash_title, GameManager.describe_action("dash")], Color(0.55, 0.88, 1.0) if RunData.hero_type == "mage" else (Color(0.55, 0.95, 0.72) if RunData.hero_type == "rogue" else Color(0.95, 0.8, 0.5)))
 	_active_bar = _ability_row(ab_vb, "%s  [%s]" % [act_title, GameManager.describe_action("active_skill")], Color(1.0, 0.5, 0.35))
 	_ult_label = UIKit.label("%s  [%s]" % [ult_title, GameManager.describe_action("ultimate")], 13, UIKit.C_TEXT)
 	ab_vb.add_child(_ult_label)
@@ -511,7 +517,7 @@ func _process(delta: float) -> void:
 	_hp_bar.value = hp_frac
 	if int(ult_on) != _last_ult_on:
 		_last_ult_on = int(ult_on)
-		if RunData.hero_type == "mage":
+		if RunData.hero_type == "mage" or RunData.hero_type == "rogue":
 			_portrait.texture = _tex_portrait_normal
 		else:
 			_portrait.texture = _tex_portrait_raged if ult_on else _tex_portrait_normal
@@ -532,6 +538,8 @@ func _process(delta: float) -> void:
 	_hp_label.text = "HP %d/%d" % [int(ceil(maxf(RunData.hp, 0.0))), RunData.max_hp]
 	if RunData.hero_type == "mage":
 		_stats_label.text = "INT %d  ·  WIS %d  ·  CHA %d" % [RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA")]
+	elif RunData.hero_type == "rogue":
+		_stats_label.text = "DEX %d  ·  FOR %d  ·  WIS %d" % [RunData.get_attribute("DEX"), RunData.get_attribute("FOR"), RunData.get_attribute("WIS")]
 	else:
 		_stats_label.text = "FOR %d  ·  DEX %d  ·  CON %d" % [RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON")]
 	_xp_bar.value = float(RunData.current_xp) / maxf(1.0, RunData.xp_to_next_level)
@@ -561,6 +569,8 @@ func _process(delta: float) -> void:
 			_flow_label.text = ("★ FLUXO ARCANO (%d/%d)!" if stacks >= cap else "✦ MANA %d/%d") % [stacks, cap]
 		else:
 			_flow_pill.visible = false
+	if _stealth_pill != null:
+		_stealth_pill.visible = hero != null and is_instance_valid(hero) and hero.has_method("is_stealthed") and bool(hero.call("is_stealthed"))
 
 	# Relógio
 	_timer_label.text = UIKit.format_time(RunData.run_time)
@@ -601,7 +611,7 @@ func _process(delta: float) -> void:
 	for i in range(_slots.size()):
 		var s: Dictionary = _slots[i]
 		var w: WeaponData = RunData.get_weapon(i)
-		var beast_override: bool = ult_on and RunData.hero_type != "mage"
+		var beast_override: bool = ult_on and RunData.hero_type == "azlan"
 		var active: bool = (i == RunData.active_slot and w != null) and not beast_override
 		if s.get("active", -1) != int(active):
 			s["active"] = int(active)
@@ -615,7 +625,7 @@ func _process(delta: float) -> void:
 		if w != null:
 			var wtex: Texture2D = w.sprite
 			if wtex == null:
-				var wtex_map := {0: "weapon_sword", 1: "weapon_axe", 2: "weapon_spear", 8: "weapon_staff", 9: "weapon_tome", 10: "weapon_orb"}
+				var wtex_map := {0: "weapon_sword", 1: "weapon_axe", 2: "weapon_spear", 3: "weapon_bow", 4: "weapon_crossbow", 5: "weapon_dagger", 8: "weapon_staff", 9: "weapon_tome", 10: "weapon_orb"}
 				var wkey: String = String(wtex_map.get(int(w.weapon_type), "weapon_sword"))
 				if not _weapon_tex_cache.has(wkey):
 					_weapon_tex_cache[wkey] = load(HeroAzlan.SPRITE_DIR + wkey + ".png")
@@ -633,7 +643,7 @@ func _process(delta: float) -> void:
 			var el: String = String(inf["element"])
 			s["inf"].text = "%s %s" % [RunData.ELEMENT_NAMES.get(el, el.capitalize()), ["", "I", "II", "III"][lv]]
 			s["inf"].add_theme_color_override("font_color", RunData.ELEMENT_COLORS.get(el, UIKit.C_TEXT))
-	_beast_label.visible = ult_on and RunData.hero_type != "mage"
+	_beast_label.visible = ult_on and RunData.hero_type == "azlan"
 	var fusions_v: Variant = RunData.get("active_fusions")
 	var fusions: Array = fusions_v if typeof(fusions_v) == TYPE_ARRAY else []
 	if not ult_on and (not fusions.is_empty() or RunData.plasma_active):
@@ -660,7 +670,7 @@ func _process(delta: float) -> void:
 			if _ult_bar_mode != 0:
 				_ult_bar_mode = 0
 				UIKit.set_bar_color(_ult_bar, Color(1.0, 0.85, 0.3))
-			var uactive_title: String = "CHUVA DE METEOROS" if RunData.hero_type == "mage" else "DESAFIANDO A MORTE"
+			var uactive_title: String = "CHUVA DE METEOROS" if RunData.hero_type == "mage" else ("X-STRIKE" if RunData.hero_type == "rogue" else "DESAFIANDO A MORTE")
 			_ult_label.text = "%s  %.1fs" % [uactive_title, hero.get_ult_time_left()]
 		else:
 			_ult_bar.value = RunData.ultimate_charge / 100.0
@@ -669,7 +679,7 @@ func _process(delta: float) -> void:
 			if _ult_bar_mode != next_mode:
 				_ult_bar_mode = next_mode
 				UIKit.set_bar_color(_ult_bar, Color(1.0, 0.55, 0.2) if is_ready else Color(0.9, 0.3, 0.2))
-			var uidle_title: String = "Chuva de Meteoros" if RunData.hero_type == "mage" else "Desafiando a Morte"
+			var uidle_title: String = "Chuva de Meteoros" if RunData.hero_type == "mage" else ("X-Strike" if RunData.hero_type == "rogue" else "Desafiando a Morte")
 			_ult_label.text = "%s  [%s]%s" % [uidle_title, GameManager.describe_action("ultimate"), "  PRONTA!" if is_ready else ""]
 		if hero.current_interactable != null and is_instance_valid(hero.current_interactable):
 			_prompt_label.text = "[%s] %s" % [GameManager.describe_action("interact"), hero.current_interactable.get_prompt()]

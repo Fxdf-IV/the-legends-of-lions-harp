@@ -264,6 +264,13 @@ func _think(delta: float) -> void:
 	var eff_speed: float = move_speed * _chill_mult
 	if _melee_windup_t <= 0.0 and _charger_windup_t <= 0.0 and _charger_run_t <= 0.0:
 		_facing_vec = dir
+	var target_stealth: bool = _target != null and is_instance_valid(_target) and _target.has_method("is_stealthed") and bool(_target.call("is_stealthed"))
+	if target_stealth and _charger_run_t <= 0.0:
+		_melee_windup_t = 0.0
+		_windup_t = 0.0
+		_charger_windup_t = 0.0
+		_desired = dir.orthogonal() * eff_speed * 0.30
+		return
 	if is_ranged:
 		if _windup_t > 0.0:
 			_desired = Vector2.ZERO

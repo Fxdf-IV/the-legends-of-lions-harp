@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "dagger_slash_1"
+weapon_animation = "dagger/attack_1"
+duration = 0.25
+damage_frame = 4
+movement_impulse = Vector2(18, 0)
+can_cancel_after_frame = 8
+damage_multiplier = 0.9
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "dagger_slash_2"
+weapon_animation = "dagger/attack_2"
+duration = 0.24
+damage_frame = 4
+movement_impulse = Vector2(18, 0)
+can_cancel_after_frame = 8
+damage_multiplier = 0.95
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "dagger_slash_3"
+weapon_animation = "dagger/attack_3"
+duration = 0.26
+damage_frame = 5
+movement_impulse = Vector2(22, 0)
+can_cancel_after_frame = 9
+damage_multiplier = 1.05
+
+[sub_resource type="Resource" id="move_3"]
+script = ExtResource("2_combo_move")
+body_animation = "dagger_finisher"
+weapon_animation = "dagger/attack_4"
+duration = 0.34
+damage_frame = 6
+movement_impulse = Vector2(46, 0)
+can_cancel_after_frame = 14
+damage_multiplier = 1.45
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Adagas Duplas"
+weapon_type = 5
+hand_offset = Vector2(0, 0)
+proficiency_required = ["rogue"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2"), SubResource("move_3")]
+base_damage = 10.0
+primary_attr = "DEX"
+secondary_attr = "FOR"
+reach = 92.0
+knockback = 95.0
+accent_color = Color(0.58, 0.96, 0.68, 1)
+proficiency_id = "daggers"

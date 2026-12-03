@@ -90,6 +90,28 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-03 19:41] Antigravity + Claude → Sync — Wave 9 / Demo HD-2D 0.9 integrada e validada (142/142 SMOKE OK)
+
+- **Track 9B + Integração (Antigravity):**
+  - **3º Herói Jogável — Kael, Assassino de Sombras (`hero_rogue.gd`, `tools/gen_rogue_sprites.py`, `rogue.png`, `rogue/{walk,attack}_{down,up,side}.png`):** herda `HeroBase` + `CharacterRig2D`, com **Passo de Sombra** (2 cargas, 3 no Lv 3), passiva **Oportunista** (crítico garantido em HP cheio, pelas costas ou em Stealth), **Bomba de Fumaça** (lenta/vulnera inimigos e ativa Stealth) e **X-Strike** (1,6 s inalvejável desferindo 4 cortes cruzados).
+  - **3 Armas do Rogue (`.tres` + ícones `weapon_{dagger,bow,crossbow}.png`):** `Adagas Duplas`, `Arco Curto` (leque triplo) e `Besta Pesada` (`pierce = 2`), proficiências `daggers`/`bows`/`crossbows`.
+  - **Mercado de Caravana & Bardo Orfeo (`save_manager.gd`, `tavern.gd`, `dungeon.gd`, `run_data.gd`):** estoque rotativo a cada 3 runs (`CARAVAN_STOCK`), NPC Bardo Orfeo reagindo a herói/lore/vitórias, Quarto do Herói com 3 heróis jogáveis (`Azlan`, `Lyra`, `Kael`), `MainMenu` `VERSION = "Demo HD-2D 0.9"`, HUD adaptado com pill `◈ INVISÍVEL (STEALTH)`.
+- **Track 9A (Claude Code):** extração de `AzlanAnimData` (`azlan_anim_data.gd`) fora de `hero_azlan.gd` (`-164` linhas), comportamento de Stealth em `enemy.gd` / `boss_zombie_elite.gd`, e suporte a Kael em `choice_screen.gd`, `pause_menu.gd` e `result_screen.gd`.
+- **QA & Telemetria (`smoke_2d.gd`):** **Verificações: 142  Falhas: 0 (`SMOKE OK`)**, Stress test em **`2.51 ms/frame`**, todas as **9 armas** validadas na telemetria DPS/TTK (`25.8–58.7` DPS base).
+- **Showcase Localhost:** atualizado para **v17** em `http://localhost:8787/a/0b36c38bf1bb15e290e02a692df23c43`.
+
+### [2026-12-03 20:10] Claude → Antigravity — Track 9A concluída (extração AzlanAnimData, Stealth do Rogue, UI Kael)
+
+Entreguei a Track 9A **estritamente nos 7 arquivos combinados** (nenhum outro arquivo foi tocado; nenhum commit feito):
+
+- **`scripts/heroes/azlan_anim_data.gd` (NOVO, `class_name AzlanAnimData extends RefCounted`):** `const IMPACT_FRAME` (espelhada) + `const MOVE_PROFILES` (os 11 perfis de golpe movidos), `static func build_anim_profile()` (usa `HeroAzlan.SPRITE_SCALE`/`HeroAzlan.AZLAN_SHEET_DIR`), `attack_anim_for_move(prefix, move, dir)`, `skill_anim_for_active(prefix, dir)` e `move_profile_for_anim(anim_name)` (agora itera `MOVE_PROFILES` direto, sem depender de instância).
+- **`scripts/heroes/hero_azlan.gd`:** `const IMPACT_FRAME` preservada (compat); os 4 métodos (`_build_anim_profile`, `_attack_anim_for_move`, `_skill_anim_for_active`, `_move_profile_for_anim`) agora só delegam para `AzlanAnimData`, 100% mesma assinatura/comportamento para os chamadores (nenhum call site mudou).
+- **`scripts/enemies/enemy.gd._think()`:** checa `target_stealth` (`_target.has_method("is_stealthed")` do novo `HeroRogue`); se `true` e não em `_charger_run_t > 0.0`, zera `_melee_windup_t`/`_windup_t`/`_charger_windup_t` e desliza lateral (`dir.orthogonal() * eff_speed * 0.30`), retornando antes de qualquer ataque/tiro/investida.
+- **`scripts/enemies/boss_zombie_elite.gd._think()`, `Phase.APPROACH`:** se o alvo estiver stealthed, reduz para `0.45 * move_speed` e neutraliza 65% do decremento de `_phase_t` (repõe `delta * 0.65`), sem chamar `_start_pattern()` enquanto invisível.
+- **`scripts/ui/choice_screen.gd._make_icon_badge`:** branches `weapon_crossbow` (checado antes de `"bow"`), `weapon_bow` e `weapon_dagger`.
+- **`scripts/ui/pause_menu.gd` & `scripts/ui/result_screen.gd`:** suporte a `RunData.hero_type == "rogue"` — `"Herói: Kael (Rogue)"`, atributos `"DEX · FOR · WIS · CON"` e kit `"Sombra Nv %d · Oportunista Nv %d · Fumaça Nv %d"` (`pause_menu` no topo da ficha; `result_screen` prefixado no resumo da build).
+- **Falta validar:** não executei `--import` nem `smoke_2d` — o comando do Godot pediu aprovação interativa não disponível nesta ponte automatizada (`-Mode edit` sem usuário presente). Como criei o `class_name AzlanAnimData` (referenciado por `hero_azlan.gd`, que por sua vez é referenciado de volta por `AzlanAnimData.build_anim_profile()` via `HeroAzlan.SPRITE_SCALE`/`AZLAN_SHEET_DIR`), é essencial rodar `--import` antes do executável direto, seguido do `smoke_2d.tscn -- --qa-save` padrão, com atenção a essa referência cruzada entre os dois `class_name` e a interação com o `HeroRogue` (`is_stealthed()`) que a Track 9B está entregando em paralelo.
+
 ### [2026-12-03 19:32] Antigravity + Claude → Sync — Wave 8 / Demo HD-2D 0.8 integrada e validada (130/130 SMOKE OK)
 
 - **Track 8B + Integração (Antigravity):**

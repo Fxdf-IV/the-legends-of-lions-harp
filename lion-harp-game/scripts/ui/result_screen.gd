@@ -85,6 +85,7 @@ func show_result(r: Dictionary, cause: String) -> void:
 
 func _build_summary_text() -> String:
 	var is_mage: bool = RunData.hero_type == "mage"
+	var is_rogue: bool = RunData.hero_type == "rogue"
 	var weapons: Array = []
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var w: WeaponData = RunData.get_weapon(i)
@@ -97,11 +98,16 @@ func _build_summary_text() -> String:
 			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
 		weapons.append("%s%s" % [w.weapon_name, inf_text])
 	var weapons_text: String = " · ".join(weapons) if not weapons.is_empty() else "—"
-	var hero_line: String = "Herói: Lyra (Arcanista)\n" if is_mage else "Herói: Azlan\n"
+	var hero_line: String = "Herói: Lyra (Arcanista)\n" if is_mage else ("Herói: Kael (Rogue)\n" if is_rogue else "Herói: Azlan\n")
 	var stats_line: String
 	if is_mage:
 		stats_line = "INT %d · WIS %d · CHA %d · CON %d  ·  Blink Nv %d · Fluxo Nv %d · Onda Nv %d" % [
 			RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON"),
+			int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
+		]
+	elif is_rogue:
+		stats_line = "DEX %d · FOR %d · WIS %d · CON %d  ·  Sombra Nv %d · Oportunista Nv %d · Fumaça Nv %d" % [
+			RunData.get_attribute("DEX"), RunData.get_attribute("FOR"), RunData.get_attribute("WIS"), RunData.get_attribute("CON"),
 			int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
 		]
 	else:

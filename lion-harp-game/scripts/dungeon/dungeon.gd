@@ -426,12 +426,19 @@ func _update_ambience(delta: float) -> void:
 
 
 func _spawn_hero() -> void:
-	hero = HeroMage.new() if RunData.hero_type == "mage" else HeroAzlan.new()
+	if RunData.hero_type == "mage":
+		hero = HeroMage.new()
+	elif RunData.hero_type == "rogue":
+		hero = HeroRogue.new()
+	else:
+		hero = HeroAzlan.new()
 	hero.position = ARENA.get_center() + Vector2(0, 80)
 	world.add_child(hero)
 	hero.set_camera_limits(ARENA)
 	hero.set_light_enabled(true)
 	hero.snap_camera()
+	if RunData.has_escape_crystal:
+		spawn_extraction_portal()
 
 
 func _build_ui() -> void:
@@ -859,6 +866,13 @@ func _open_kit_choice() -> void:
 			{"tag": "ATIVA", "title": "Onda de Choque II", "desc": "Recarga de 5,5 s → 4,2 s e +25% de dano com repulsão ampliada.", "color": Color(1.0, 0.56, 0.35)},
 		]
 		_choice.open("Prepare-se, Lyra", "Escolha a melhoria inicial do seu kit arcano — ela define o ritmo da run.", _current_offers)
+	elif RunData.hero_type == "rogue":
+		_current_offers = [
+			{"tag": "DASH", "title": "Passo de Sombra II", "desc": "Dash 20% mais longo e recarga por carga reduzida (0,85 s).", "color": Color(0.55, 0.95, 0.72)},
+			{"tag": "PASSIVA", "title": "Oportunista II", "desc": "Críticos pelas costas, HP cheio ou Stealth causam +25% de dano extra.", "color": Color(0.95, 0.52, 0.56)},
+			{"tag": "ATIVA", "title": "Bomba de Fumaça II", "desc": "Stealth dura 3,2 s (+dano e lentidão), recarga cai para 5,2 s.", "color": Color(0.65, 0.92, 0.85)},
+		]
+		_choice.open("Prepare-se, Kael", "Escolha a melhoria inicial do seu kit furtivo — ela define sua abordagem.", _current_offers)
 	else:
 		_current_offers = [
 			{"tag": "DASH", "title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor. Ótimo para atravessar a horda.", "color": Color(0.95, 0.8, 0.5)},
@@ -914,6 +928,9 @@ func _on_choice(index: int) -> void:
 		_pop_modal()
 		_running = true
 		hero.snap_camera()
+		if RunData.caravan_start_lv2:
+			RunData.caravan_start_lv2 = false
+			on_xp_collected(RunData.xp_to_next_level)
 		return
 	if mode == "boss_kit":
 		var off: Dictionary = _current_offers[index]

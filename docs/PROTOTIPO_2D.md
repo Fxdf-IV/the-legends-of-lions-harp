@@ -77,6 +77,9 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **2º Herói Jogável — Lyra (`hero_mage.gd`, `tools/gen_mage_sprites.py`, Quarto do Herói em `tavern.gd`):** entra em combate com `Cajado Arcano`, `Tomo de Chamas` e `Orbe Voltaico` via `HeroProjectile` (com pooling e integração às 4 infusões / 3 Fusões Elite), **Blink Arcano**, **Fluxo Arcano** (`mana_stacks`), **Onda de Choque** e **Chuva de Meteoros** (`HazardZone` contra inimigos). Troca ao vivo no Quarto do Herói da Taverna (`SaveManager` `selected_hero`).
   - **Animações 4-Quadros de Inimigos e Chefes (`tools/gen_enemy_sheets.py`, `enemy.gd`, `boss_zombie_elite.gd`):** spritesheets dedicados `walk` e `attack` (4 quadros) para horda e chefes.
   - **Breakdown de Dano & Telemetria (`run_data.gd`, `combat.gd`, `result_screen.gd`, `pause_menu.gd`, `smoke_2d.gd`):** registro de dano por fonte (`ResultScreen` top 4 com %), adaptação de Ficha/Level Up (`INT`/`WIS`/`CHA` + `apex_int`/`apex_wis`/`apex_cha`), `VERSION = "Demo HD-2D 0.8"`, telemetria automática de DPS/TTK para as 6 armas e **130/130 `SMOKE OK`**.
+- **Demo HD-2D 0.9 (03/12/2026 — 3º Herói Kael/Rogue, Stealth, Mercado de Caravana, Bardo & `AzlanAnimData`):**
+  - **3º Herói Jogável — Kael (`hero_rogue.gd`, `tools/gen_rogue_sprites.py`):** `Adagas Duplas`, `Arco Curto` e `Besta Pesada`, **Passo de Sombra** (2–3 cargas), **Oportunista** (crítico pelas costas / HP cheio / Stealth), **Bomba de Fumaça** (ativa Stealth com reação de `Enemy`/`BossZombieElite`) e **X-Strike** (inalvejável).
+  - **Mercado de Caravana & Bardo Orfeo (`save_manager.gd`, `tavern.gd`, `dungeon.gd`, `hud.gd`, `main_menu.gd`):** estoque rotativo a cada 3 runs, Bardo reativo ao lado do brasão da Harpa, Quarto do Herói com 3 heróis jogáveis, `VERSION = "Demo HD-2D 0.9"`, extração de `AzlanAnimData` (`azlan_anim_data.gd`) e **142/142 `SMOKE OK`** cobrindo todas as **9 armas**.
 
 ## Controles padrão
 

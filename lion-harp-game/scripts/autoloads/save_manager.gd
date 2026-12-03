@@ -63,6 +63,14 @@ const CONTRACT_POOL: Array = [
 	{"id": "fire_kills_15", "title": "Chama Purificadora: abata 15 inimigos usando arma de Fogo", "stat": "fire_kills", "target": 15, "reward_scrap": 18, "reward_gold": 22},
 ]
 
+# Mercado de Caravana (GDD §10): muda a cada 3 runs baseado em runs / 3
+const CARAVAN_STOCK: Array = [
+	{"id": "extra_reroll", "title": "Dados Dourados da Caravana", "desc": "Inicia a próxima run com +2 Rerolls extras.", "cost": 25},
+	{"id": "start_crystal", "title": "Estilhaço de Retorno", "desc": "Inicia a próxima run já com Cristal de Fuga (extração disponível).", "cost": 35},
+	{"id": "swift_boots", "title": "Botas de Seda Sombria", "desc": "Inicia a próxima run com +12% de velocidade de movimento.", "cost": 25},
+	{"id": "start_level_2", "title": "Pergaminho do Veterano", "desc": "Concede +1 Level Up imediato logo após escolher o kit inicial.", "cost": 40},
+]
+
 # Custos das melhorias da taverna (índice = nível que será comprado - 1)
 const FORGE_COSTS: Array = [
 	{"scrap": 15, "gold": 20},
@@ -177,6 +185,7 @@ func _default_data() -> Dictionary:
 		"wins": 0,
 		"best_time": 0.0,
 		"active_meal": "",
+		"caravan_buff": "",
 		"preferred_mode": "demo",
 		"selected_hero": "azlan",
 		"contracts": [],
@@ -277,11 +286,14 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	clean["active_meal"] = String(raw.get("active_meal", ""))
 	if not clean["active_meal"] in ["", "stew", "mead", "bread"]:
 		clean["active_meal"] = ""
+	clean["caravan_buff"] = String(raw.get("caravan_buff", ""))
+	if not clean["caravan_buff"] in ["", "extra_reroll", "start_crystal", "swift_boots", "start_level_2"]:
+		clean["caravan_buff"] = ""
 	clean["preferred_mode"] = String(raw.get("preferred_mode", "demo"))
 	if not clean["preferred_mode"] in ["demo", "short"]:
 		clean["preferred_mode"] = "demo"
 	clean["selected_hero"] = String(raw.get("selected_hero", "azlan"))
-	if not clean["selected_hero"] in ["azlan", "mage"]:
+	if not clean["selected_hero"] in ["azlan", "mage", "rogue"]:
 		clean["selected_hero"] = "azlan"
 	clean["contracts"] = _sanitize_contracts(raw.get("contracts", []))
 	var rh: Variant = raw.get("run_history", [])
@@ -493,6 +505,35 @@ func consume_active_meal() -> String:
 	data["active_meal"] = ""
 	save_game()
 	return meal
+
+
+# ─── Mercado de Caravana (rotativo a cada 3 runs) ────────────────────────────
+func get_caravan_offers() -> Array:
+	var rot: int = int(get_value("runs") / 3)
+	var n: int = CARAVAN_STOCK.size()
+	if n == 0:
+		return []
+	var a: Dictionary = CARAVAN_STOCK[(rot * 2) % n].duplicate()
+	var b: Dictionary = CARAVAN_STOCK[(rot * 2 + 1) % n].duplicate()
+	return [a, b]
+
+
+func buy_caravan_item(item_id: String, gold_cost: int) -> bool:
+	if not item_id in ["extra_reroll", "start_crystal", "swift_boots", "start_level_2"]:
+		return false
+	if get_value("gold") < gold_cost:
+		return false
+	data["gold"] = get_value("gold") - gold_cost
+	data["caravan_buff"] = item_id
+	save_game()
+	return true
+
+
+func consume_caravan_buff() -> String:
+	var buff: String = String(data.get("caravan_buff", ""))
+	data["caravan_buff"] = ""
+	save_game()
+	return buff
 
 
 # ─── Mural de Contratos ──────────────────────────────────────────────────────

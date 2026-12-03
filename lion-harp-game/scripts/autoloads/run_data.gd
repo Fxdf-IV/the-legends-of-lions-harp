@@ -16,6 +16,9 @@ const WEAPON_SPEAR: String = "res://resources/weapons/weapon_spear_data.tres"
 const WEAPON_STAFF: String = "res://resources/weapons/weapon_arcane_staff_data.tres"
 const WEAPON_TOME: String = "res://resources/weapons/weapon_flame_tome_data.tres"
 const WEAPON_ORB: String = "res://resources/weapons/weapon_volt_orb_data.tres"
+const WEAPON_DAGGER: String = "res://resources/weapons/weapon_twin_daggers_data.tres"
+const WEAPON_BOW: String = "res://resources/weapons/weapon_short_bow_data.tres"
+const WEAPON_CROSSBOW: String = "res://resources/weapons/weapon_heavy_crossbow_data.tres"
 
 # Proficiências do protótipo: id -> dados (benefício por nível)
 const PROFICIENCIES: Dictionary = {
@@ -25,6 +28,9 @@ const PROFICIENCIES: Dictionary = {
 	"staves": {"name": "Canalização Astral", "desc": "+15% de dano com o Cajado Arcano por nível.", "max": 3, "weapon": 8},
 	"tomes": {"name": "Sabedoria Proibida", "desc": "+15% de dano com o Tomo de Chamas por nível.", "max": 3, "weapon": 9},
 	"orbs": {"name": "Ressonância Voltaica", "desc": "+15% de dano com o Orbe Voltaico por nível.", "max": 3, "weapon": 10},
+	"daggers": {"name": "Sombra Ligeira", "desc": "+15% de dano com Adagas Duplas por nível.", "max": 3, "weapon": 5},
+	"bows": {"name": "Mira Certeira", "desc": "+15% de dano com o Arco Curto por nível.", "max": 3, "weapon": 3},
+	"crossbows": {"name": "Virote Perfurante", "desc": "+15% de dano com a Besta Pesada por nível.", "max": 3, "weapon": 4},
 	"swift": {"name": "Passos Ligeiros", "desc": "+8% de velocidade de movimento por nível.", "max": 3, "weapon": -1},
 	"magnet": {"name": "Instinto de Caçador", "desc": "+40% de raio de coleta de XP por nível.", "max": 3, "weapon": -1},
 	"regen": {"name": "Sangue Leonino", "desc": "+0,6 HP regenerado por segundo por nível.", "max": 3, "weapon": -1},
@@ -97,6 +103,7 @@ var extracted: bool = false
 var lore_found_in_run: String = ""
 var enemy_kills_by_type: Dictionary = {}
 var damage_by_source: Dictionary = {}
+var caravan_start_lv2: bool = false
 
 # ─── Progressão ──────────────────────────────────────────────────────────────
 var current_level: int = 1
@@ -124,7 +131,7 @@ var _next_attack_flags: Dictionary = {}
 func start_new_run(override_mode: String = "") -> void:
 	reset()
 	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
-	if not hero_type in ["azlan", "mage"]:
+	if not hero_type in ["azlan", "mage", "rogue"]:
 		hero_type = "azlan"
 	if override_mode != "":
 		run_mode = override_mode
@@ -133,13 +140,29 @@ func start_new_run(override_mode: String = "") -> void:
 	if SaveManager.has_method("consume_active_meal"):
 		active_meal = String(SaveManager.consume_active_meal())
 		_apply_meal_buffs(active_meal)
+	if SaveManager.has_method("consume_caravan_buff"):
+		_apply_caravan_buff(String(SaveManager.consume_caravan_buff()))
 	recalc_max_hp()
 	hp = max_hp
 	if hero_type == "mage":
 		equip_weapon(load(WEAPON_STAFF), 0)
+	elif hero_type == "rogue":
+		equip_weapon(load(WEAPON_DAGGER), 0)
 	else:
 		equip_weapon(load(WEAPON_SWORD), 0)
 	active_slot = 0
+
+
+func _apply_caravan_buff(buff_id: String) -> void:
+	match buff_id:
+		"extra_reroll":
+			rerolls_left += 2
+		"start_crystal":
+			has_escape_crystal = true
+		"swift_boots":
+			meal_move_mult *= 1.12
+		"start_level_2":
+			caravan_start_lv2 = true
 
 
 func _apply_meal_buffs(meal_id: String) -> void:
@@ -173,6 +196,7 @@ func reset() -> void:
 	lore_found_in_run = ""
 	enemy_kills_by_type = {}
 	damage_by_source = {}
+	caravan_start_lv2 = false
 	hero_type = "azlan"
 	active_slot = 0
 	current_level = 1
@@ -291,7 +315,7 @@ func get_attribute(attr: String) -> int:
 
 
 func recalc_max_hp() -> void:
-	var hero_base: int = BASE_HP - 15 if hero_type == "mage" else BASE_HP
+	var hero_base: int = BASE_HP - 15 if hero_type == "mage" else (BASE_HP - 10 if hero_type == "rogue" else BASE_HP)
 	var apex_bonus: int = 30 if has_attr_infusion("apex_con") else 0
 	max_hp = hero_base + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus + apex_bonus
 
@@ -372,7 +396,7 @@ func setup_tavern_practice() -> void:
 	# Inicializa arsenal completo apenas para prática livre na Taverna (resetado em start_new_run)
 	reset()
 	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
-	if not hero_type in ["azlan", "mage"]:
+	if not hero_type in ["azlan", "mage", "rogue"]:
 		hero_type = "azlan"
 	recalc_max_hp()
 	hp = max_hp
@@ -380,6 +404,10 @@ func setup_tavern_practice() -> void:
 		equip_weapon(load(WEAPON_STAFF), 0)
 		equip_weapon(load(WEAPON_TOME), 1)
 		equip_weapon(load(WEAPON_ORB), 2)
+	elif hero_type == "rogue":
+		equip_weapon(load(WEAPON_DAGGER), 0)
+		equip_weapon(load(WEAPON_BOW), 1)
+		equip_weapon(load(WEAPON_CROSSBOW), 2)
 	else:
 		equip_weapon(load(WEAPON_SWORD), 0)
 		equip_weapon(load(WEAPON_AXE), 1)

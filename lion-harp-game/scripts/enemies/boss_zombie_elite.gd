@@ -62,9 +62,14 @@ func _think(delta: float) -> void:
 	match _phase:
 		Phase.APPROACH:
 			var to_t: Vector2 = _target.global_position - global_position
-			_desired = to_t.normalized() * move_speed if to_t.length() > 140.0 else Vector2.ZERO
-			if _phase_t <= 0.0:
-				_start_pattern()
+			var stealthed: bool = _target != null and is_instance_valid(_target) and _target.has_method("is_stealthed") and bool(_target.call("is_stealthed"))
+			if stealthed:
+				_desired = to_t.normalized() * (move_speed * 0.45) if to_t.length() > 140.0 else Vector2.ZERO
+				_phase_t += delta * 0.65
+			else:
+				_desired = to_t.normalized() * move_speed if to_t.length() > 140.0 else Vector2.ZERO
+				if _phase_t <= 0.0:
+					_start_pattern()
 		Phase.TELEGRAPH:
 			_desired = Vector2.ZERO
 			_tele_shudder_t -= delta
