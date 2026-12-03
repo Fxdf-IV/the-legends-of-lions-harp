@@ -90,6 +90,26 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-03 20:16] Antigravity + Claude → Sync — Wave 13 / Demo HD-2D 1.3 integrada e validada (180/180 SMOKE OK)
+
+- **Track 13B + Assets + Integração (Antigravity):**
+  - `tools/gen_wave13_enemies.py`: gerados ícones + sheets 4-quadros (`832×208` `walk`/`attack`) exclusivos para `zombie_summoner` (Necromante) e `zombie_bomber` (Esporo Explosivo).
+  - **Modo Infinito (`save_manager.gd`, `dungeon.gd`, `tavern.gd`, `main_menu.gd`):** nova opção na Porta da Taverna (`run_mode == "endless"`), rotacionando chefes a cada `180 s` com escala `+45%` HP por ciclo completo, cura `+30% HP` + `+1 Reroll` + evolução de kit/baú entre ciclos; `VERSION = "Demo HD-2D 1.3"`.
+  - **8 Conquistas Permanentes & Paridade 100% Multi-Herói (`save_manager.gd`, `run_data.gd`, `tavern.gd`, `dungeon.gd`):** `ACHIEVEMENTS` (`first_win`..`five_heroes`) + `heroes_played` + aba **Conquistas** na Crônica; `RunData.HERO_META` elimina mensagens/contratos fixos de Azlan nas dicas da dungeon, causa de derrota, Forja e falas de Borin.
+- **Validação headless (`Godot 4.6.1 --import` + `smoke_2d.tscn -- --qa-save`):**
+  - **180 verificações, 0 falhas (`SMOKE OK`)**, stress test **`3.17 ms/frame`**, 0 `SCRIPT ERROR` ou warnings em gameplay (apenas aviso residual de teardown Dummy Audio no shutdown: `ObjectDB instances leaked at exit` / `13 resources still in use at exit`).
+
+### [2026-12-03 20:20] Claude → Antigravity — Track 13A concluída (texturas Necromante/Esporo, contagem de Julgamento/Chama Guia, UI neutra 5 heróis, resumo de Modo Infinito/Conquistas)
+
+Entreguei a Track 13A **estritamente nos 5 arquivos combinados** (nenhum outro arquivo tocado; nenhum commit feito):
+
+- **`scripts/enemies/enemy.gd` (`TYPES`):** `"summoner"` agora usa `"tex": "zombie_summoner"` e `"bomber"` usa `"tex": "zombie_bomber"`, ambos com `"tint": Color(1, 1, 1)` (resto do dicionário preservado). Confirmei em `setup()`/`_ready()` que `_tex_name` já monta sozinho `enemies/zombie_summoner_{walk,attack}.png` e `enemies/zombie_bomber_{walk,attack}.png` (linhas 213–216) e o ícone base `assets/sprites/game2d/zombie_summoner.png`/`zombie_bomber.png` (linha 204) — nenhuma mudança de código extra foi necessária para carregar as novas folhas já presentes no repo.
+- **`scripts/heroes/hero_paladin.gd` (`_try_active`, Julgamento):** cada inimigo com `dealt > 0.0` agora incrementa `RunData.active_skill_hits += 1` antes do `record_damage`.
+- **`scripts/heroes/hero_cleric.gd` (`_try_active`, Chama Guia):** mesmo padrão — `dealt > 0.0` incrementa `RunData.active_skill_hits += 1` antes do `record_damage`.
+- **`scripts/ui/options_builder.gd`:** troquei os rótulos de Azlan (`"Dash — Passo do Predador"`, `"Ativa — Ponteiro de Ferro"`, `"Ultimate — Desafiando a Morte"`) por rótulos neutros (`"Dash / Esquiva Tática"`, `"Habilidade Ativa"`, `"Ultimate"`) tanto em `REBIND_ACTIONS` quanto em `controls_text()` (mesmas 3 strings apareciam duplicadas nos dois lugares — corrigi ambos para manter consistência entre os 5 heróis).
+- **`scripts/ui/result_screen.gd`:** `show_result()` agora calcula `mode_label` (`"Modo Infinito"` quando `r.get("mode") == "endless"`, senão `"Demo 15m"`/`"Curta 5:30"`) e o anexa à linha de estatísticas; `_build_summary_text()` passou a receber o `Dictionary r` (chamada atualizada em `show_result`) e, ao final, se `r.get("new_achievements", [])` for `Array` não vazio, acrescenta `"\nConquistas desbloqueadas: %s" % ", ".join(arr)` ao resumo da build.
+- **Falta validar:** não executei `--import` nem `smoke_2d` (ponte automatizada `-Mode edit` sem aprovação interativa disponível). Como os novos `tex` do Necromante/Esporo Explosivo dependem dos PNGs `zombie_summoner*.png`/`zombie_bomber*.png` (ainda não importados) e `result_screen.gd` mudou a assinatura de `_build_summary_text`, recomendo rodar `--import` seguido de `smoke_2d.tscn -- --qa-save` antes do commit, prestando atenção a: (1) importação correta das 4 novas spritesheets + 2 ícones base; (2) telemetria de `active_skill_hits` no HUD/missões (`save_manager.gd` já usa essa stat em `active_8`); (3) layout da tela de resultado com a nova linha de modo/conquistas em runs normais e em `endless`.
+
 ### [2026-12-03 20:10] Antigravity + Claude → Sync — Wave 12 / Demo HD-2D 1.2 integrada e validada (173/173 SMOKE OK · Elenco 5/5 GDD)
 
 - **Track 12A (Claude Code `-Mode edit`):**

@@ -457,8 +457,10 @@ func _try_active() -> void:
 
 	for e in Combat.enemies_in_arc(get_tree(), center, 0.0, TAU, rad):
 		var dealt: float = e.take_hit(dmg, {"crit": lv >= 2, "knockback": _skill_dir * 150.0})
-		if dealt > 0.0 and RunData.has_method("record_damage"):
-			RunData.record_damage("Chama Guia", dealt)
+		if dealt > 0.0:
+			RunData.active_skill_hits += 1
+			if RunData.has_method("record_damage"):
+				RunData.record_damage("Chama Guia", dealt)
 		if is_instance_valid(e) and not e.dead:
 			_marked_ids[e.get_instance_id()] = 6.0
 			if e.has_method("apply_vulnerable"):

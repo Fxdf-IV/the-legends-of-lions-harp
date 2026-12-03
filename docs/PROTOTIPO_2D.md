@@ -91,6 +91,10 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
 - **Demo HD-2D 1.2 (03/12/2026 — 5º Herói Elara/Clériga, Elenco 5/5 GDD & 15 Armas):**
   - **5º Herói Jogável — Elara (`hero_cleric.gd`, `tools/gen_cleric_sprites.py`):** fecha os 5 heróis previstos no GDD v3.0 com `Chama Sagrada`, `Raio Guiado` e `Maça do Oráculo`, **Passo Etéreo**, **Conduíte Divino** (pill no HUD + golpe carregado após cura), **Chama Guia** (marca + cura) e **Intervenção Divina** (pilar de luz móvel).
   - **Polimento de Fase 2 & Economia (`boss_zombie_elite.gd`, `dungeon.gd`, `run_data.gd`, `main_menu.gd`):** transição de fúria dos chefes com onda de choque violeta/shake/alerta único, `+1 Relíquia` ao derrotar `plague_lord`, proficiências isoladas por herói em tipos compartilhados, `VERSION = "Demo HD-2D 1.2"` e **173/173 `SMOKE OK`** cobrindo todas as **15 armas**.
+- **Demo HD-2D 1.3 (03/12/2026 — Modo Infinito, 8 Conquistas, Sprites 4-Quadros Necromante/Bomber & Paridade 100%):**
+  - **Modo Infinito (`dungeon.gd`, `tavern.gd`, `save_manager.gd`, `result_screen.gd`):** modo selecionável na porta da Taverna alternando chefes a cada `180 s` com escala `+45% HP` por ciclo, recompensando ciclos sem encerrar a incursão.
+  - **8 Conquistas Permanentes (`save_manager.gd`, `tavern.gd`):** marcos permanentes exibidos na 4ª aba da Crônica da Harpa (`first_win`, `slayer_100`, `boss_hunter_3`, `fusion_master`, `relic_collector`, `glyph_bearer`, `endless_5m`, `five_heroes`) + anúncio no pós-run.
+  - **Sprites 4-Quadros & Paridade Multi-Herói (`tools/gen_wave13_enemies.py`, `enemy.gd`, `run_data.gd`, `hero_paladin.gd`, `hero_cleric.gd`, `options_builder.gd`):** sheets exclusivos para `Necromante` e `Esporo Explosivo`, `RunData.HERO_META` adaptando dicas/morte/diálogos aos 5 heróis, rótulos neutros em Controles/Contratos, `active_skill_hits` em Paladino/Clériga e **180/180 `SMOKE OK`**.
 
 ## Controles padrão
 

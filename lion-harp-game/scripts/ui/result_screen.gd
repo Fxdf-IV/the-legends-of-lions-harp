@@ -39,7 +39,9 @@ func show_result(r: Dictionary, cause: String) -> void:
 	_vb.add_child(UIKit.label(title_text, 44, title_col, HORIZONTAL_ALIGNMENT_CENTER, 8))
 	_vb.add_child(UIKit.label(cause, 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
 	_vb.add_child(HSeparator.new())
-	var stats: String = "Tempo: %s    Nível: %d    Abates: %d" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0))]
+	var mode_s: String = String(r.get("mode", ""))
+	var mode_label: String = "Modo Infinito" if mode_s == "endless" else ("Demo 15m" if mode_s == "demo" else "Curta 5:30")
+	var stats: String = "Tempo: %s    Nível: %d    Abates: %d    %s" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0)), mode_label]
 	_vb.add_child(UIKit.label(stats, 18, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 	var fusions: Array = r.get("fusions", [])
 	if fusions.is_empty() and bool(r.get("plasma", false)):
@@ -54,7 +56,7 @@ func show_result(r: Dictionary, cause: String) -> void:
 		_vb.add_child(UIKit.label("★ Contratos concluídos: " + " · ".join(completed_c), 15, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2))
 	_vb.add_child(HSeparator.new())
 	_vb.add_child(UIKit.label("Build da Run", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4))
-	_vb.add_child(UIKit.label(_build_summary_text(), 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	_vb.add_child(UIKit.label(_build_summary_text(r), 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 0))
 	var dmg_text: String = _build_damage_text()
 	if dmg_text != "":
 		_vb.add_child(UIKit.label(dmg_text, 14, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
@@ -83,7 +85,7 @@ func show_result(r: Dictionary, cause: String) -> void:
 	AudioManager.play("victory" if victory else "defeat", 0.9, 0.0)
 
 
-func _build_summary_text() -> String:
+func _build_summary_text(r: Dictionary) -> String:
 	var is_mage: bool = RunData.hero_type == "mage"
 	var is_rogue: bool = RunData.hero_type == "rogue"
 	var is_paladin: bool = RunData.hero_type == "paladin"
@@ -140,6 +142,9 @@ func _build_summary_text() -> String:
 	var biome_name_s: String = String(RunData.get("biome_name"))
 	if biome_name_s != "":
 		base_line += "\nBioma: %s" % biome_name_s
+	var new_achievements: Variant = r.get("new_achievements", [])
+	if typeof(new_achievements) == TYPE_ARRAY and not new_achievements.is_empty():
+		base_line += "\nConquistas desbloqueadas: %s" % ", ".join(new_achievements)
 	return base_line
 
 

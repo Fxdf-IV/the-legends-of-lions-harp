@@ -14,6 +14,7 @@ var biome_name: String = "Cripta Sombria"
 var boss_time: float = BOSS_TIME
 var boss_schedule: Array = []
 var boss_index: int = 0
+var _endless_cycle: int = 0
 var _last_kit_upgraded: String = ""
 
 var world: Node2D
@@ -152,6 +153,7 @@ func _ready() -> void:
 	else:
 		biome_name = "Cripta Sombria"
 	RunData.biome_name = biome_name
+	_endless_cycle = 0
 	if RunData.run_mode == "demo":
 		boss_schedule = [
 			{"time": 300.0, "type": "boss"},
@@ -161,6 +163,15 @@ func _ready() -> void:
 		_merchant_times = [420.0, 720.0]
 		_invasion_time = 480.0
 		_bounty_time = 145.0
+	elif RunData.run_mode == "endless":
+		boss_schedule = [
+			{"time": 180.0, "type": "boss"},
+			{"time": 360.0, "type": "armored_knight"},
+			{"time": 540.0, "type": "plague_lord"},
+		]
+		_merchant_times = [150.0, 330.0, 510.0, 690.0]
+		_invasion_time = 240.0
+		_bounty_time = 120.0
 	else:
 		boss_schedule = [{"time": BOSS_TIME, "type": "boss"}]
 		_merchant_times = [160.0]
@@ -714,7 +725,8 @@ func _spawn_boss(boss_type: String = "boss") -> void:
 	if pos == Vector2.INF:
 		pos = ARENA.get_center()
 	_boss = BossZombieElite.new()
-	_boss.setup(boss_type, 1.0, hero)
+	var endless_mult: float = (1.0 + float(_endless_cycle) * 0.45) if (RunData.run_mode == "endless" and _endless_cycle > 0) else 1.0
+	_boss.setup(boss_type, endless_mult, hero)
 	_boss.position = pos
 	world.add_child(_boss)
 	BurstFX.spawn(world, pos + Vector2(0, -60), Color(0.7, 0.3, 1.0), 180.0, 30, true, 0.8, "dark-explosion")
@@ -1096,7 +1108,8 @@ func _on_plasma() -> void:
 
 func _on_ult_charge(value: float) -> void:
 	if value >= 100.0:
-		_hint_once("ult", "Ultimate pronta! [%s] Desafiando a Morte." % GameManager.describe_action("ultimate"), 4.0)
+		var hm: Dictionary = RunData.get_hero_meta()
+		_hint_once("ult", "Ultimate pronta! [%s] %s." % [GameManager.describe_action("ultimate"), String(hm["ult"])], 4.0)
 
 
 # ─── Dicas de ritmo ──────────────────────────────────────────────────────────
@@ -1109,12 +1122,13 @@ func _hint_once(id: String, text: String, duration: float) -> void:
 
 func _update_hints() -> void:
 	var t: float = RunData.run_time
+	var hm: Dictionary = RunData.get_hero_meta()
 	if t > 0.5:
 		_hint_once("move", "WASD para mover · o mouse mira · clique (ou segure) para atacar em combo.", 6.0)
 	if t > 9.0:
-		_hint_once("dash", "[%s] Passo do Predador: dash com invulnerabilidade — atravesse a horda." % GameManager.describe_action("dash"), 5.0)
+		_hint_once("dash", "[%s] %s: mobilidade com invulnerabilidade." % [GameManager.describe_action("dash"), String(hm["dash"])], 5.0)
 	if t > 22.0:
-		_hint_once("active", "[%s] Ponteiro de Ferro: estocada que deixa os inimigos Vulneráveis." % GameManager.describe_action("active_skill"), 5.0)
+		_hint_once("active", "[%s] %s: use sua Habilidade Ativa tática contra a horda." % [GameManager.describe_action("active_skill"), String(hm["active"])], 5.0)
 	if t > 50.0 and _chest.enabled:
 		_hint_once("chest", "Um baú de arma brilha a nordeste. Chegue perto e use [%s]." % GameManager.describe_action("interact"), 6.0)
 	if RunData.hp < RunData.max_hp * 0.4 and _fountain.enabled:
@@ -1141,7 +1155,8 @@ func _on_hero_died() -> void:
 	_ending = true
 	_clear_modals_on_end()
 	await get_tree().create_timer(1.6, false).timeout
-	_finish(false, "Azlan caiu em combate aos %s." % UIKit.format_time(RunData.run_time))
+	var hname: String = String(RunData.get_hero_meta().get("name", "Herói"))
+	_finish(false, "%s caiu em combate aos %s." % [hname, UIKit.format_time(RunData.run_time)])
 
 
 func _on_boss_defeated(_boss_id: String) -> void:
@@ -1150,6 +1165,30 @@ func _on_boss_defeated(_boss_id: String) -> void:
 	if _boss_id == "plague_lord" and SaveManager.has_method("add_relic"):
 		SaveManager.add_relic(1)
 	AudioManager.set_boss_music(false)
+	if RunData.run_mode == "endless":
+		var def_endless: String = _boss.display_name if (_boss != null and is_instance_valid(_boss)) else "Chefe"
+		_boss = null
+		_boss_spawned = false
+		boss_index += 1
+		if boss_index >= boss_schedule.size():
+			boss_index = 0
+			_endless_cycle += 1
+		boss_time = RunData.run_time + 180.0
+		if hero != null and is_instance_valid(hero) and not hero.is_dead():
+			hero.heal(RunData.max_hp * 0.30)
+		RunData.rerolls_left += 1
+		EventBus.emit_signal("hint_requested", "%s derrotado (Ciclo %d)! +30%% HP · +1 Reroll · Próximo em 3:00!" % [def_endless, _endless_cycle + 1], 4.5)
+		if _choice_mode == "":
+			var has_kit_up: bool = false
+			for klv in RunData.kit_levels.values():
+				if int(klv) < RunData.MAX_KIT_LEVEL:
+					has_kit_up = true
+					break
+			if has_kit_up:
+				_open_boss_kit_choice()
+			else:
+				_open_chest_choice()
+		return
 	if boss_index < boss_schedule.size() - 1:
 		var defeated_name: String = _boss.display_name if (_boss != null and is_instance_valid(_boss)) else "Chefe"
 		_boss = null
@@ -1211,6 +1250,15 @@ func _finish(victory: bool, cause: String, is_extraction: bool = false) -> void:
 			"fire_kills": RunData.fire_kills,
 		})
 	r["fusions"] = RunData.active_fusions.duplicate()
+	if SaveManager.has_method("evaluate_achievements"):
+		r["new_achievements"] = SaveManager.evaluate_achievements({
+			"kills": RunData.kills,
+			"bosses_killed": RunData.bosses_killed,
+			"fusions_count": RunData.active_fusions.size(),
+			"victory": victory,
+			"mode": RunData.run_mode,
+			"time": RunData.run_time,
+		})
 	_result.show_result(r, cause)
 
 

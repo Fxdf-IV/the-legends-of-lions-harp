@@ -9,7 +9,7 @@ const WALL_H: float = 150.0
 const STATIONS: Dictionary = {
 	"forge": {
 		"title": "Forja do Ferreiro",
-		"desc": "Afie o arsenal de Azlan. Cada nível concede +10% de dano a todas as armas nas próximas runs.",
+		"desc": "Afie o arsenal da Taverna. Cada nível concede +10% de dano a todas as armas nas próximas runs.",
 		"effect": "+10%% de dano (total: +%d%%)",
 	},
 	"altar": {
@@ -69,7 +69,8 @@ func _ready() -> void:
 	_refresh_visuals()
 	AudioManager.play_music("music_tavern")
 	if SaveManager.get_value("runs") == 0:
-		_show_hint("Bem-vindo à Lion's Harp, Azlan. Teste combos no Boneco de Treino ou use a porta ao norte.")
+		var hname0: String = String(RunData.get_hero_meta(String(SaveManager.data.get("selected_hero", "azlan"))).get("name", "Azlan"))
+		_show_hint("Bem-vindo à Lion's Harp, %s. Teste combos no Boneco de Treino ou use a porta ao norte." % hname0)
 	else:
 		_show_hint("De volta à taverna. Gaste ouro/sucata/XP, ou treine combos e trocas [1/2/3] no Boneco.")
 
@@ -452,8 +453,9 @@ func _talk_to_borin(_h: Node) -> void:
 	var last: Dictionary = hist[0] if (not hist.is_empty() and typeof(hist[0]) == TYPE_DICTIONARY) else {}
 	var all_bosses: bool = int(bestiary.get("boss", 0)) > 0 and int(bestiary.get("armored_knight", 0)) > 0 and int(bestiary.get("plague_lord", 0)) > 0
 	var line: String
+	var hname_b: String = String(RunData.get_hero_meta(String(SaveManager.data.get("selected_hero", "azlan"))).get("name", "Azlan"))
 	if all_bosses:
-		line = "Borin: Todos os três troféus brilham na parede, Azlan! Até o aço da Lion's Harp canta com orgulho."
+		line = "Borin: Todos os três troféus brilham na parede, %s! Até o aço da Lion's Harp canta com orgulho." % hname_b
 	elif not last.is_empty() and not (last.get("fusions", []) as Array).is_empty():
 		line = "Borin: Senti o calor dessa Fusão Elite daqui de cima! Duas infusões bem casadas valem por dez escudos."
 	elif not last.is_empty() and bool(last.get("extracted", false)):
@@ -461,11 +463,11 @@ func _talk_to_borin(_h: Node) -> void:
 	elif not last.is_empty() and bool(last.get("victory", false)):
 		line = "Borin: Limpou a cripta como um verdadeiro leão! Venha gastar essa sucata na Forja."
 	elif forge_lvl == 0:
-		line = "Borin: Precisa de uma lâmina afiada, Azlan? A Forja está ali atrás."
+		line = "Borin: Precisa de uma lâmina afiada, %s? A Forja está ali atrás." % hname_b
 	elif runs < 3:
 		line = "Borin: Nv %d na Forja. Ainda aprendendo o peso do aço, hein?" % forge_lvl
 	else:
-		line = "Borin: Já perdi a conta de quantas vezes reforjei esse aço, Azlan."
+		line = "Borin: Já perdi a conta de quantas vezes reforjei esse aço, %s." % hname_b
 	_show_hint(line)
 
 
@@ -848,7 +850,7 @@ func _build_chronicle_panel() -> void:
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	tabs.add_theme_constant_override("separation", 8)
 	_panel_box.add_child(tabs)
-	for pair in [["history", "Histórico"], ["bestiary", "Bestiário"], ["lore", "Lore"]]:
+	for pair in [["history", "Histórico"], ["bestiary", "Bestiário"], ["lore", "Lore"], ["achievements", "Conquistas"]]:
 		var tid: String = String(pair[0])
 		var tb := UIKit.button(String(pair[1]), 15, 140)
 		tb.disabled = (_chronicle_tab == tid)
@@ -918,6 +920,16 @@ func _build_chronicle_panel() -> void:
 				var b_lbl := UIKit.label(body_s, 13, UIKit.C_TEXT if has_it else UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 0)
 				b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				list_vb.add_child(b_lbl)
+		"achievements":
+			var achs: Array = SaveManager.data.get("achievements", [])
+			for aentry in SaveManager.ACHIEVEMENTS:
+				var aid: String = String(aentry["id"])
+				var done: bool = aid in achs
+				var prefix: String = "✓ " if done else "○ "
+				var acol: Color = UIKit.C_GOLD if done else UIKit.C_MUTED
+				var albl := UIKit.label("%s%s — %s" % [prefix, String(aentry["title"]), String(aentry["desc"])], 14, acol, HORIZONTAL_ALIGNMENT_LEFT, 1)
+				albl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				list_vb.add_child(albl)
 
 	var close := UIKit.button("Fechar [Esc]", 18, 200)
 	close.pressed.connect(_close_station_panel)
@@ -1022,6 +1034,9 @@ func _build_door_panel() -> void:
 	var b_short := UIKit.button("Run Curta 5:30 (1 Chefe · Treino rápido)", 18, 430)
 	b_short.pressed.connect(func(): enter_dungeon_now("short"))
 	_panel_box.add_child(b_short)
+	var b_endless := UIKit.button("Modo Infinito (Chefes sem fim · Escalando)", 18, 430)
+	b_endless.pressed.connect(func(): enter_dungeon_now("endless"))
+	_panel_box.add_child(b_endless)
 	var close := UIKit.button("Cancelar [Esc]", 17, 200)
 	close.pressed.connect(_close_station_panel)
 	_panel_box.add_child(close)

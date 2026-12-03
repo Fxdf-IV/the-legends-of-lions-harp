@@ -4,10 +4,10 @@ class_name OptionsBuilder
 extends RefCounted
 
 const REBIND_ACTIONS: Array = [
-	["Dash — Passo do Predador", "dash"],
+	["Dash / Esquiva Tática", "dash"],
 	["Atacar", "attack"],
-	["Ativa — Ponteiro de Ferro", "active_skill"],
-	["Ultimate — Desafiando a Morte", "ultimate"],
+	["Habilidade Ativa", "active_skill"],
+	["Ultimate", "ultimate"],
 	["Interagir", "interact"],
 	["Arma 1", "weapon_slot_1"],
 	["Arma 2", "weapon_slot_2"],
@@ -110,9 +110,9 @@ static func controls_text() -> String:
 	var lines: Array = [
 		["Mover", "move_up"],
 		["Atacar (segure para combo)", "attack"],
-		["Dash — Passo do Predador", "dash"],
-		["Ativa — Ponteiro de Ferro", "active_skill"],
-		["Ultimate — Desafiando a Morte", "ultimate"],
+		["Dash / Esquiva Tática", "dash"],
+		["Habilidade Ativa", "active_skill"],
+		["Ultimate", "ultimate"],
 		["Interagir", "interact"],
 		["Arma 1 / 2 / 3", "weapon_slot_1"],
 		["Próxima / anterior arma", "weapon_next"],

@@ -18,8 +18,8 @@ const TYPES: Dictionary = {
 	"boss": {"name": "Zumbi Elite", "hp": 2200.0, "speed": 70.0, "damage": 20, "xp": 40, "tex": "boss_zombie_elite", "scale": 0.95, "radius": 34.0, "tint": Color(1, 1, 1), "elite": true},
 	"armored_knight": {"name": "Cavaleiro Couraçado", "hp": 3400.0, "speed": 66.0, "damage": 24, "xp": 60, "tex": "boss_zombie_elite", "scale": 1.05, "radius": 36.0, "tint": Color(0.78, 0.90, 1.20), "elite": true},
 	"plague_lord": {"name": "Lorde da Peste", "hp": 4800.0, "speed": 74.0, "damage": 26, "xp": 90, "tex": "boss_zombie_elite", "scale": 1.12, "radius": 38.0, "tint": Color(0.74, 1.18, 0.68), "elite": true},
-	"summoner": {"name": "Necromante", "hp": 46.0, "speed": 54.0, "damage": 9, "xp": 5, "tex": "zombie_common", "scale": 0.48, "radius": 17.0, "tint": Color(0.88, 0.45, 1.30), "summoner": true},
-	"bomber": {"name": "Esporo Explosivo", "hp": 26.0, "speed": 112.0, "damage": 14, "xp": 3, "tex": "zombie_runner", "scale": 0.44, "radius": 16.0, "tint": Color(1.30, 0.55, 0.25), "bomber": true},
+	"summoner": {"name": "Necromante", "hp": 46.0, "speed": 54.0, "damage": 9, "xp": 5, "tex": "zombie_summoner", "scale": 0.48, "radius": 17.0, "tint": Color(1, 1, 1), "summoner": true},
+	"bomber": {"name": "Esporo Explosivo", "hp": 26.0, "speed": 112.0, "damage": 14, "xp": 3, "tex": "zombie_bomber", "scale": 0.44, "radius": 16.0, "tint": Color(1, 1, 1), "bomber": true},
 }
 
 const CONTACT_COOLDOWN: float = 0.8

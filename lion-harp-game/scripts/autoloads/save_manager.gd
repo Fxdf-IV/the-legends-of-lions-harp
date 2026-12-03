@@ -57,7 +57,7 @@ const LORE_CODEX: Array = [
 const CONTRACT_POOL: Array = [
 	{"id": "kills_40", "title": "Limpeza da Cripta: abata 40 inimigos", "stat": "kills", "target": 40, "reward_scrap": 15, "reward_gold": 15},
 	{"id": "boss_1", "title": "Caçador de Elite: derrote 1 chefe", "stat": "bosses_killed", "target": 1, "reward_scrap": 20, "reward_gold": 25},
-	{"id": "active_8", "title": "Estocada Precisa: acerte 8 inimigos com Ponteiro de Ferro", "stat": "active_skill_hits", "target": 8, "reward_scrap": 15, "reward_gold": 20},
+	{"id": "active_8", "title": "Habilidade Precisa: acerte 8 inimigos com sua Habilidade Ativa", "stat": "active_skill_hits", "target": 8, "reward_scrap": 15, "reward_gold": 20},
 	{"id": "fusion_1", "title": "Alquimista Bélico: desperte uma Fusão Elite na run", "stat": "fusions_count", "target": 1, "reward_scrap": 25, "reward_gold": 30},
 	{"id": "no_fountain", "title": "Sangue Frio: vença ou sobreviva sem usar a Fonte", "stat": "no_fountain_win", "target": 1, "reward_scrap": 30, "reward_gold": 35},
 	{"id": "fire_kills_15", "title": "Chama Purificadora: abata 15 inimigos usando arma de Fogo", "stat": "fire_kills", "target": 15, "reward_scrap": 18, "reward_gold": 22},
@@ -70,6 +70,18 @@ const RELIC_GLYPHS: Dictionary = {
 	"reaper": {"title": "Glifo do Ceifador", "desc": "Cada abate cura +1,5 HP e concede +1,5% de carga da Ultimate.", "cost": 1},
 	"bastion": {"title": "Glifo do Bastião", "desc": "+15 de HP máximo e -12% de dano recebido.", "cost": 1},
 }
+
+# Conquistas permanentes (GDD §11 — exibidas na Crônica da Harpa, +20 Ouro ao desbloquear)
+const ACHIEVEMENTS: Array = [
+	{"id": "first_win", "title": "Primeira Vitória", "desc": "Purge a cripta e vença uma incursão completa."},
+	{"id": "slayer_100", "title": "Ceifador de Hordas", "desc": "Abata 100 inimigos acumulados entre runs."},
+	{"id": "boss_hunter_3", "title": "Matador de Titãs", "desc": "Derrote 3 chefes acumulados entre runs."},
+	{"id": "fusion_master", "title": "Fusão Elite", "desc": "Desperte Plasma, Gelo-Trovão ou Veneno Ácido em combate."},
+	{"id": "relic_collector", "title": "Guardião de Relíquias", "desc": "Obtenha uma Relíquia no Portal de Desafio ou Lorde da Peste."},
+	{"id": "glyph_bearer", "title": "Portador de Glifo", "desc": "Desbloqueie um Glifo no Relicário da Harpa."},
+	{"id": "endless_5m", "title": "Sobrevivente do Abismo", "desc": "Sobreviva por 5 minutos ou mais no Modo Infinito."},
+	{"id": "five_heroes", "title": "Companhia da Harpa", "desc": "Entre na dungeon com todos os 5 heróis do elenco."},
+]
 
 # Mercado de Caravana (GDD §10): muda a cada 3 runs baseado em runs / 3
 const CARAVAN_STOCK: Array = [
@@ -199,6 +211,11 @@ func _default_data() -> Dictionary:
 		"selected_hero": "azlan",
 		"unlocked_glyphs": [],
 		"active_glyph": "",
+		"achievements": [],
+		"heroes_played": [],
+		"best_endless_time": 0.0,
+		"total_kills": 0,
+		"total_bosses": 0,
 		"contracts": [],
 		"run_history": [],
 		"bestiary": {},
@@ -301,11 +318,30 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	if not clean["caravan_buff"] in ["", "extra_reroll", "start_crystal", "swift_boots", "start_level_2"]:
 		clean["caravan_buff"] = ""
 	clean["preferred_mode"] = String(raw.get("preferred_mode", "demo"))
-	if not clean["preferred_mode"] in ["demo", "short"]:
+	if not clean["preferred_mode"] in ["demo", "short", "endless"]:
 		clean["preferred_mode"] = "demo"
 	clean["selected_hero"] = String(raw.get("selected_hero", "azlan"))
 	if not clean["selected_hero"] in ["azlan", "mage", "rogue", "paladin", "cleric"]:
 		clean["selected_hero"] = "azlan"
+	clean["best_endless_time"] = maxf(0.0, float(raw.get("best_endless_time", 0.0)))
+	clean["total_kills"] = maxi(0, int(raw.get("total_kills", 0)))
+	clean["total_bosses"] = maxi(0, int(raw.get("total_bosses", 0)))
+	var ach_clean: Array = []
+	var ach_raw: Variant = raw.get("achievements", [])
+	if typeof(ach_raw) == TYPE_ARRAY:
+		for aid in ach_raw:
+			var sa: String = String(aid)
+			if sa != "" and not (sa in ach_clean):
+				ach_clean.append(sa)
+	clean["achievements"] = ach_clean
+	var hp_clean: Array = []
+	var hp_raw: Variant = raw.get("heroes_played", [])
+	if typeof(hp_raw) == TYPE_ARRAY:
+		for hid in hp_raw:
+			var sh: String = String(hid)
+			if sh in ["azlan", "mage", "rogue", "paladin", "cleric"] and not (sh in hp_clean):
+				hp_clean.append(sh)
+	clean["heroes_played"] = hp_clean
 	var ug: Variant = raw.get("unlocked_glyphs", [])
 	var ug_clean: Array = []
 	if typeof(ug) == TYPE_ARRAY:
@@ -472,6 +508,56 @@ func equip_glyph(glyph_id: String) -> bool:
 	data["active_glyph"] = glyph_id
 	save_game()
 	return true
+
+
+func record_hero_played(hero_id: String) -> void:
+	if not hero_id in ["azlan", "mage", "rogue", "paladin", "cleric"]:
+		return
+	var hp_list: Array = data.get("heroes_played", [])
+	if not (hero_id in hp_list):
+		hp_list.append(hero_id)
+		data["heroes_played"] = hp_list
+		save_game()
+
+
+func unlock_achievement(ach_id: String) -> bool:
+	var achs: Array = data.get("achievements", [])
+	if ach_id in achs:
+		return false
+	for entry in ACHIEVEMENTS:
+		if String(entry["id"]) == ach_id:
+			achs.append(ach_id)
+			data["achievements"] = achs
+			data["gold"] = get_value("gold") + 20
+			save_game()
+			return true
+	return false
+
+
+func evaluate_achievements(stats: Dictionary) -> Array:
+	data["total_kills"] = get_value("total_kills") + maxi(0, int(stats.get("kills", 0)))
+	data["total_bosses"] = get_value("total_bosses") + maxi(0, int(stats.get("bosses_killed", 0)))
+	if String(stats.get("mode", "")) == "endless":
+		data["best_endless_time"] = maxf(float(data.get("best_endless_time", 0.0)), float(stats.get("time", 0.0)))
+	var checks: Array = [
+		["first_win", bool(stats.get("victory", false))],
+		["slayer_100", get_value("total_kills") >= 100],
+		["boss_hunter_3", get_value("total_bosses") >= 3],
+		["fusion_master", int(stats.get("fusions_count", 0)) > 0],
+		["relic_collector", get_value("relics") > 0 or not (data.get("unlocked_glyphs", []) as Array).is_empty()],
+		["glyph_bearer", not (data.get("unlocked_glyphs", []) as Array).is_empty()],
+		["endless_5m", String(stats.get("mode", "")) == "endless" and float(stats.get("time", 0.0)) >= 300.0],
+		["five_heroes", (data.get("heroes_played", []) as Array).size() >= 5],
+	]
+	var unlocked_titles: Array = []
+	for pair in checks:
+		var aid: String = String(pair[0])
+		if bool(pair[1]) and unlock_achievement(aid):
+			for entry in ACHIEVEMENTS:
+				if String(entry["id"]) == aid:
+					unlocked_titles.append(String(entry["title"]))
+	save_game()
+	return unlocked_titles
 
 
 func get_setting(key: String) -> Variant:

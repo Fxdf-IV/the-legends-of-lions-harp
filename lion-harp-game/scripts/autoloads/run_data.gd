@@ -80,6 +80,19 @@ const ATTR_INFUSIONS: Dictionary = {
 	"apex_cha": {"name": "Favor da Fortuna", "desc": "CHA 20: +30% Ouro obtido e +1 Reroll imediato."},
 }
 
+const HERO_META: Dictionary = {
+	"azlan": {"name": "Azlan", "title": "Leonino Fighter", "dash": "Passo do Predador", "passive": "Maestria de Troca", "active": "Ponteiro de Ferro", "ult": "Desafiando a Morte", "portrait": "azlan.png"},
+	"mage": {"name": "Lyra", "title": "Arcanista", "dash": "Blink Arcano", "passive": "Fluxo Arcano", "active": "Onda de Choque", "ult": "Chuva de Meteoros", "portrait": "mage.png"},
+	"rogue": {"name": "Kael", "title": "Assassino de Sombras", "dash": "Passo de Sombra", "passive": "Oportunista", "active": "Bomba de Fumaça", "ult": "X-Strike", "portrait": "rogue.png"},
+	"paladin": {"name": "Aldric", "title": "Bastião Sagrado", "dash": "Investida de Escudo", "passive": "Aura Retributiva", "active": "Julgamento", "ult": "Santuário Inviolável", "portrait": "paladin.png"},
+	"cleric": {"name": "Elara", "title": "Oráculo de Luz", "dash": "Passo Etéreo", "passive": "Conduíte Divino", "active": "Chama Guia", "ult": "Intervenção Divina", "portrait": "cleric.png"},
+}
+
+
+static func get_hero_meta(id: String = "") -> Dictionary:
+	var h: String = id if id != "" else RunData.hero_type
+	return HERO_META.get(h, HERO_META["azlan"])
+
 # ─── Herói ───────────────────────────────────────────────────────────────────
 var hero_type: String = "azlan"
 var can_ignore_proficiency: bool = false
@@ -148,6 +161,8 @@ func start_new_run(override_mode: String = "") -> void:
 	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
 	if not hero_type in ["azlan", "mage", "rogue", "paladin", "cleric"]:
 		hero_type = "azlan"
+	if SaveManager.has_method("record_hero_played"):
+		SaveManager.record_hero_played(hero_type)
 	if override_mode != "":
 		run_mode = override_mode
 	elif SaveManager.data.has("preferred_mode"):
@@ -451,6 +466,8 @@ func setup_tavern_practice() -> void:
 	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
 	if not hero_type in ["azlan", "mage", "rogue", "paladin", "cleric"]:
 		hero_type = "azlan"
+	if SaveManager.has_method("record_hero_played"):
+		SaveManager.record_hero_played(hero_type)
 	recalc_max_hp()
 	hp = max_hp
 	if hero_type == "mage":

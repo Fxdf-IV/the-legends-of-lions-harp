@@ -86,6 +86,9 @@ func _run() -> void:
 	tavern._rebuild_station_panel()
 	tavern._chronicle_tab = "lore"
 	tavern._rebuild_station_panel()
+	tavern._chronicle_tab = "achievements"
+	tavern._rebuild_station_panel()
+	check(SaveManager.ACHIEVEMENTS.size() == 8, "Crônica possui aba de 8 Conquistas permanentes")
 	tavern._close_station_panel()
 	check(tavern._hero_room != null, "Taverna possui Quarto do Herói")
 	tavern._open_station_panel(tavern.hero, "hero_room")
@@ -182,6 +185,8 @@ func _run() -> void:
 	await _wave11_systems_run()
 	print("== Demo 1.2 (5º Herói Elara/Clériga — Elenco 5/5 GDD & 15 Armas)")
 	await _cleric_run()
+	print("== Demo 1.3 (Modo Infinito, Conquistas & Sprites 4-Quadros Necromante/Bomber)")
+	await _wave13_endless_and_achievements_run()
 	_balance_telemetry_check()
 
 	Input.action_release("attack")
@@ -938,6 +943,49 @@ func _cleric_run() -> void:
 	check(has_bolt, "LevelUpSystem oferece Raio Guiado para Elara")
 
 	SaveManager.data["selected_hero"] = "azlan"
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
+
+
+func _wave13_endless_and_achievements_run() -> void:
+	check(RunData.HERO_META.size() == 5 and String(RunData.get_hero_meta("cleric").get("name", "")) == "Elara", "RunData.HERO_META centraliza metadados dos 5 heróis")
+	check(ResourceLoader.exists("res://assets/sprites/game2d/enemies/zombie_summoner_walk.png") and ResourceLoader.exists("res://assets/sprites/game2d/enemies/zombie_bomber_attack.png"), "Spritesheets 4-quadros de Necromante e Esporo Explosivo existem")
+
+	SaveManager.data["selected_hero"] = "paladin"
+	SaveManager.data["preferred_mode"] = "endless"
+	SaveManager.data["achievements"] = []
+	SaveManager.save_game()
+	var d: Node = await _make_dungeon()
+	_pick_choice(d, 0)
+
+	var en: Enemy = d.spawn_enemy("common", d.hero.global_position + Vector2(68, 0))
+	await frames(4)
+	d.hero.aim_locked = true
+	d.hero.facing_angle = 0.0
+	var hits_before: int = RunData.active_skill_hits
+	d.hero._try_active()
+	check(RunData.active_skill_hits > hits_before, "Habilidade Ativa de HeroPaladin contabiliza active_skill_hits para contratos")
+
+	d._spawn_boss("boss")
+	await frames(2)
+	check(is_instance_valid(d._boss), "Modo Infinito invoca primeiro chefe normalmente")
+	d._boss.take_hit(99999.0, {"crit": true})
+	await frames(4)
+	check(not d._ending and d.boss_index == 1 and d.boss_time > RunData.run_time, "Modo Infinito não encerra ao derrotar chefe e agenda próximo ciclo")
+	if d._choice_mode != "":
+		_pick_choice(d, 0)
+
+	var new_a: Array = SaveManager.evaluate_achievements({
+		"kills": 15, "bosses_killed": 1, "fusions_count": 0, "victory": true, "mode": "endless", "time": 320.0,
+	})
+	check(("Primeira Vitória" in new_a) and ("Sobrevivente do Abismo" in new_a), "SaveManager avalia e desbloqueia Conquistas permanentes")
+
+	SaveManager.data["achievements"] = []
+	SaveManager.data["heroes_played"] = []
+	SaveManager.data["preferred_mode"] = "short"
+	SaveManager.data["selected_hero"] = "azlan"
+	SaveManager.save_game()
 	get_tree().paused = false
 	d.queue_free()
 	await frames(5)

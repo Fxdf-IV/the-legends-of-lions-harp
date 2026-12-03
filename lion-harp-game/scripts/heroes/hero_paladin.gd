@@ -496,8 +496,10 @@ func _try_active() -> void:
 		if not Combat.has_line_of_sight(get_tree(), global_position, (e as Node2D).global_position):
 			continue
 		var dealt: float = e.take_hit(dmg, {"crit": lv >= 2, "knockback": (_skill_dir * 180.0)})
-		if dealt > 0.0 and RunData.has_method("record_damage"):
-			RunData.record_damage("Julgamento", dealt)
+		if dealt > 0.0:
+			RunData.active_skill_hits += 1
+			if RunData.has_method("record_damage"):
+				RunData.record_damage("Julgamento", dealt)
 		if e.has_method("apply_stun") and not e.dead:
 			e.apply_stun(0.85 + float(lv - 1) * 0.2)
 	if world != null:
