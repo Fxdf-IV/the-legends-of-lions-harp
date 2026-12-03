@@ -178,6 +178,7 @@ func _default_data() -> Dictionary:
 		"best_time": 0.0,
 		"active_meal": "",
 		"preferred_mode": "demo",
+		"selected_hero": "azlan",
 		"contracts": [],
 		"run_history": [],
 		"bestiary": {},
@@ -279,6 +280,9 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	clean["preferred_mode"] = String(raw.get("preferred_mode", "demo"))
 	if not clean["preferred_mode"] in ["demo", "short"]:
 		clean["preferred_mode"] = "demo"
+	clean["selected_hero"] = String(raw.get("selected_hero", "azlan"))
+	if not clean["selected_hero"] in ["azlan", "mage"]:
+		clean["selected_hero"] = "azlan"
 	clean["contracts"] = _sanitize_contracts(raw.get("contracts", []))
 	var rh: Variant = raw.get("run_history", [])
 	clean["run_history"] = (rh as Array).slice(0, 10) if typeof(rh) == TYPE_ARRAY else []

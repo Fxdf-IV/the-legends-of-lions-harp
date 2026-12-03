@@ -200,10 +200,24 @@ func _ready() -> void:
 	_rig = CharacterRig2D.new()
 	add_child(_rig)
 	_rig.setup(_anim_profile)
-	_rig.add_static_sprite("idle", tex)
-	_rig.add_static_sprite("walk", tex)
+	var walk_path := SPRITE_DIR + "enemies/" + _tex_name + "_walk.png"
+	var atk_path := SPRITE_DIR + "enemies/" + _tex_name + "_attack.png"
+	_rig.add_single_anim("walk", walk_path, 7.5 if (type_id == "runner" or type_id == "charger") else 6.0, true, "", 4, tex)
+	_rig.add_single_anim("attack", atk_path, 10.0, false, "", 4, tex)
 	_sprite = _rig.sprite
 	_mat = _rig.entity_material
+	if _sprite != null:
+		var sf: SpriteFrames = _sprite.sprite_frames
+		if sf != null and sf.has_animation("walk") and sf.get_frame_count("walk") > 0:
+			if not sf.has_animation("idle"):
+				sf.add_animation("idle")
+			else:
+				sf.clear("idle")
+			sf.set_animation_speed("idle", 1.0)
+			sf.set_animation_loop("idle", true)
+			sf.add_frame("idle", sf.get_frame_texture("walk", 0))
+		else:
+			_rig.add_static_sprite("idle", tex)
 	if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation("idle"):
 		_sprite.play("idle")
 		_rig.sync_frame_anchor()
@@ -467,12 +481,21 @@ func _get_visual_state() -> Dictionary:
 func _animate(delta: float) -> void:
 	_bob_t += delta * (6.0 + move_speed * 0.03)
 	var moving: bool = velocity.length() > 5.0 and _stun_time <= 0.0
+	var desired_anim: String = "idle"
+	if _melee_windup_t > 0.0 or _windup_t > 0.0 or _charger_windup_t > 0.0 or _charger_run_t > 0.0:
+		desired_anim = "attack"
+	elif velocity.length() > 12.0:
+		desired_anim = "walk"
 	if _rig != null:
 		if _target != null and is_instance_valid(_target) and _stun_time <= 0.0:
 			_rig.update_direction(_target.global_position - global_position, false, false)
 		var vs: Dictionary = _get_visual_state()
 		var action_active: bool = bool(vs.get("action_active", false))
-		_rig.set_locomotion("walk" if moving else "idle", 1.0, moving, false, velocity, maxf(move_speed, 1.0), 1.0, -1)
+		_rig.set_locomotion(desired_anim, 1.0, moving, false, velocity, maxf(move_speed, 1.0), 1.0, -1)
+		if _sprite != null and _sprite.sprite_frames != null and _sprite.sprite_frames.has_animation(desired_anim):
+			if _sprite.animation != desired_anim or (desired_anim == "attack" and not _sprite.is_playing()):
+				_sprite.play(desired_anim)
+			_rig.sync_frame_anchor()
 		var c: Color = _tint
 		if _stun_time > 0.0:
 			c = Color(0.75, 1.18, 1.38)

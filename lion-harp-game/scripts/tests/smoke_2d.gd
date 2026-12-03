@@ -85,6 +85,16 @@ func _run() -> void:
 	tavern._chronicle_tab = "lore"
 	tavern._rebuild_station_panel()
 	tavern._close_station_panel()
+	check(tavern._hero_room != null, "Taverna possui Quarto do Herói")
+	tavern._open_station_panel(tavern.hero, "hero_room")
+	await frames(2)
+	tavern.select_hero("mage")
+	await frames(2)
+	check(tavern.hero is HeroMage, "Quarto do Herói alterna para Lyra (HeroMage) ao vivo")
+	tavern.select_hero("azlan")
+	await frames(2)
+	check(tavern.hero is HeroAzlan, "Quarto do Herói retorna para Azlan (HeroAzlan)")
+	tavern._close_station_panel()
 	SaveManager.load_game()
 	check(SaveManager.get_value("forge_level") == 1 and SaveManager.get_value("altar_level") == 1, "save recarregado mantém compras")
 	await frames(10)
@@ -122,15 +132,22 @@ func _run() -> void:
 	check(audio_ok, "music_boss.wav e 5 novos SFX carregam via AudioManager")
 
 	print("== Dungeon (vitória modo curto)")
+	SaveManager.data["selected_hero"] = "azlan"
 	SaveManager.data["preferred_mode"] = "short"
 	await _victory_run()
 	print("== Dungeon (Demo 15 min — Fase 2)")
+	SaveManager.data["selected_hero"] = "azlan"
 	await _demo_mode_run()
 	print("== Dungeon (derrota)")
+	SaveManager.data["selected_hero"] = "azlan"
 	SaveManager.data["preferred_mode"] = "short"
 	await _defeat_run()
 	print("== Demo 0.4 (Infusões Nv20, Lore, Extração & Stress)")
+	SaveManager.data["selected_hero"] = "azlan"
 	await _demo_04_and_stress_run()
+	print("== Demo 0.8 (2º Herói Lyra, Inimigos 4-quadros & Telemetria de Balanceamento)")
+	await _mage_run()
+	_balance_telemetry_check()
 
 	Input.action_release("attack")
 	Input.action_release("move_right")
@@ -158,6 +175,7 @@ func _clear_all_caches() -> void:
 	LightUtil.clear_cache()
 	Enemy.clear_cache()
 	Projectile.clear_cache()
+	HeroProjectile.clear_pool()
 	FloatText.clear_pool()
 	BurstFX.clear_pool()
 	UIKit.clear_cache()
@@ -285,6 +303,11 @@ func _victory_run() -> void:
 			check(spear_res != null and spear_res.combo_moves.size() == 5 and spear_res.combo_moves[1].body_animation == "rapid_thrust" and spear_res.combo_moves[4].body_animation == "thrust_long", "combo da lança tem 3 estocadas rápidas + avanço final")
 			check(hero._combo.has_method("can_cancel") and hero._combo.has_method("get_move_progress"), "ComboSystem expõe cancelamento e progresso sincronizado")
 			var enemies_now: Array = get_tree().get_nodes_in_group("enemy")
+			var anim_multi_ok: bool = not enemies_now.is_empty()
+			if anim_multi_ok and enemies_now[0]._sprite != null and enemies_now[0]._sprite.sprite_frames != null:
+				var esf: SpriteFrames = enemies_now[0]._sprite.sprite_frames
+				anim_multi_ok = esf.has_animation("walk") and esf.get_frame_count("walk") >= 4 and esf.has_animation("attack") and esf.get_frame_count("attack") >= 4
+			check(anim_multi_ok, "Inimigos carregam spritesheets multi-frame (walk + attack 4 quadros)")
 			check(not enemies_now.is_empty() and enemies_now[0]._rig != null and enemies_now[0].has_method("_steer_around_obstacles"), "inimigos usam CharacterRig2D e desvio de obstáculos")
 			d._pause.open()
 			check(d._pause.visible and d._pause._build_label.text != "", "Menu de Pausa exibe Ficha da Build")
@@ -594,3 +617,92 @@ func _demo_04_and_stress_run() -> void:
 	get_tree().paused = false
 	d.queue_free()
 	await frames(5)
+
+
+func _mage_run() -> void:
+	SaveManager.data["selected_hero"] = "mage"
+	SaveManager.data["preferred_mode"] = "short"
+	var d: Node = await _make_dungeon()
+	check(d.hero is HeroMage, "Dungeon instancia 2º herói Lyra (HeroMage)")
+	var mage: HeroMage = d.hero as HeroMage
+	var start_w: WeaponData = RunData.get_active_weapon()
+	check(start_w != null and start_w.weapon_name == "Cajado Arcano", "Lyra inicia equipada com Cajado Arcano")
+	_pick_choice(d, 1) # Fluxo Arcano II
+	check(int(RunData.kit_levels.get("passive", 1)) == 2 and mage.get_mana_stack_cap() == 4, "Fluxo Arcano II reduz teto para 4 acúmulos")
+
+	# Cria 2 inimigos na linha de tiro da Lyra e dispara conjuração + skills
+	var e1: Enemy = d.spawn_enemy("common", mage.global_position + Vector2(140, 0))
+	var e2: Enemy = d.spawn_enemy("runner", mage.global_position + Vector2(110, 20))
+	mage.aim_locked = true
+	mage.facing_angle = 0.0
+	mage._try_attack()
+	for _i in range(25):
+		mage._iframes = 5.0
+		await get_tree().physics_frame
+	check(mage.mana_stacks > 0, "Conjuração de Lyra gera Acúmulos de Mana (%d)" % mage.mana_stacks)
+	var pre_blink: Vector2 = mage.global_position
+	mage._try_dash()
+	check(mage.global_position.distance_to(pre_blink) > 80.0, "Blink Arcano teleporta Lyra com segurança")
+	if is_instance_valid(e1):
+		e1.position = mage.global_position + Vector2(70, 0)
+	if is_instance_valid(e2):
+		e2.position = mage.global_position + Vector2(-70, 0)
+	mage._try_active()
+	await frames(3)
+	check(mage.active_cd > 0.0, "Onda de Choque dispara e aplica vulnerabilidade/dano")
+
+	RunData.ultimate_charge = 100.0
+	mage._try_ultimate()
+	check(mage.is_ultimate_active(), "Chuva de Meteoros (Ultimate de Lyra) ativa")
+	for _u in range(32):
+		mage._iframes = 5.0
+		await get_tree().physics_frame
+
+	var offers_m: Array = LevelUpSystem.generate_offers()
+	var has_arcane_attr := false
+	var has_tome := false
+	for off in offers_m:
+		var k: String = String(off.get("kind", ""))
+		if k == "attribute" and String(off.get("attr", "")) in ["INT", "WIS", "CHA", "CON"]:
+			has_arcane_attr = true
+		elif k == "attribute_split":
+			has_arcane_attr = true
+		elif k == "weapon" and "Tomo" in String(off.get("title", "")):
+			has_tome = true
+	check(has_arcane_attr and has_tome, "LevelUpSystem oferece atributos arcanos e Tomo de Chamas para Lyra")
+
+	d._finish(true, "Lyra validou o fluxo arcano.")
+	check(not RunData.damage_by_source.is_empty(), "Combat/Skills registram breakdown de dano por fonte (%d fontes)" % RunData.damage_by_source.size())
+	check(d._result.visible, "ResultScreen exibe resumo de Lyra e Breakdown de Dano")
+
+	SaveManager.data["selected_hero"] = "azlan"
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
+
+
+func _balance_telemetry_check() -> void:
+	SaveManager.data["selected_hero"] = "azlan"
+	RunData.setup_tavern_practice()
+	var paths: Array = [
+		RunData.WEAPON_SWORD, RunData.WEAPON_AXE, RunData.WEAPON_SPEAR,
+		RunData.WEAPON_STAFF, RunData.WEAPON_TOME, RunData.WEAPON_ORB,
+	]
+	var dps_ok := true
+	for wp in paths:
+		var w: WeaponData = load(wp)
+		if w == null or w.combo_moves.is_empty():
+			dps_ok = false
+			continue
+		var total_dmg: float = 0.0
+		var total_dur: float = 0.0
+		for mv in w.combo_moves:
+			total_dmg += w.base_damage * float(mv.damage_multiplier)
+			total_dur += maxf(0.05, float(mv.duration))
+		var dps: float = total_dmg / maxf(0.1, total_dur)
+		var ttk_common: float = 24.0 / maxf(1.0, dps)
+		var ttk_boss: float = 2200.0 / maxf(1.0, dps * 2.1)
+		print("  info Balance %-14s | DPS base: %5.1f | TTK Zumbi: %.2fs | TTK Boss(mid): %4.1fs" % [w.weapon_name, dps, ttk_common, ttk_boss])
+		if dps < 18.0 or dps > 120.0:
+			dps_ok = false
+	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 6 armas")

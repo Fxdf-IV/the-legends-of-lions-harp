@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "orb_pulse"
+weapon_animation = "orb/attack_1"
+duration = 0.30
+damage_frame = 5
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 10
+damage_multiplier = 0.95
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "orb_twin"
+weapon_animation = "orb/attack_2"
+duration = 0.32
+damage_frame = 6
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 11
+damage_multiplier = 0.90
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "orb_burst"
+weapon_animation = "orb/attack_3"
+duration = 0.38
+damage_frame = 7
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 14
+damage_multiplier = 1.25
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Orbe Voltaico"
+weapon_type = 10
+hand_offset = Vector2(0, 0)
+proficiency_required = ["mage"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2")]
+base_damage = 14.0
+primary_attr = "WIS"
+secondary_attr = "INT"
+reach = 500.0
+knockback = 135.0
+accent_color = Color(0.58, 0.86, 1, 1)
+proficiency_id = "orbs"

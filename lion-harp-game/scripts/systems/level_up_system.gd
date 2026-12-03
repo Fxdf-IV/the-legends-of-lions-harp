@@ -11,7 +11,16 @@ const ATTR_INFO: Dictionary = {
 	"FOR": {"name": "Força", "desc": "+2 FOR · mais dano físico e empurrão; fortalece a Maestria de Troca."},
 	"DEX": {"name": "Destreza", "desc": "+2 DEX · ataques, movimento, crítico, Esquiva (+3%) e recarga do Dash."},
 	"CON": {"name": "Constituição", "desc": "+2 CON · +10 HP máximo, regeneração e Tenacidade (+4%)."},
+	"INT": {"name": "Inteligência", "desc": "+2 INT · mais dano arcano/elemental e recarga menor do Blink."},
+	"WIS": {"name": "Sabedoria", "desc": "+2 WIS · mais repulsão, área da Onda, carga da Ultimate e alcance de coleta."},
+	"CHA": {"name": "Carisma", "desc": "+2 CHA · mais ouro, descontos no Mercador e chance de dobro de Fluxo Arcano."},
 }
+
+
+static func _hero_attrs() -> Array:
+	if RunData.hero_type == "mage":
+		return ["INT", "WIS", "CHA", "CON"]
+	return ["FOR", "DEX", "CON"]
 
 
 static func generate_offers() -> Array:
@@ -20,7 +29,7 @@ static func generate_offers() -> Array:
 
 	# A) Atributo
 	var attrs: Array = []
-	for a in ["FOR", "DEX", "CON"]:
+	for a in _hero_attrs():
 		if RunData.get_attribute(a) < RunData.MAX_ATTRIBUTE:
 			attrs.append(a)
 	if not attrs.is_empty():
@@ -48,7 +57,14 @@ static func generate_offers() -> Array:
 		_append_prof(offers, used_profs)
 
 	# B) Arma faltante ou proficiência
-	if not RunData.has_weapon_type(WeaponData.WeaponType.AXE) and RunData.first_empty_slot() >= 0:
+	if RunData.hero_type == "mage" and not RunData.has_weapon_type(WeaponData.WeaponType.TOME) and RunData.first_empty_slot() >= 0:
+		offers.append({
+			"kind": "weapon", "path": RunData.WEAPON_TOME,
+			"title": "Tomo de Chamas",
+			"desc": "Nova magia: projéteis explosivos de alto dano em área.",
+			"tag": "ARMA", "color": Color(1.0, 0.56, 0.3),
+		})
+	elif RunData.hero_type != "mage" and not RunData.has_weapon_type(WeaponData.WeaponType.AXE) and RunData.first_empty_slot() >= 0:
 		offers.append({
 			"kind": "weapon", "path": RunData.WEAPON_AXE,
 			"title": "Machado Pesado",
@@ -226,7 +242,22 @@ static func generate_chest_offers() -> Array:
 	var offers: Array = []
 	var used_profs: Array = []
 	if RunData.first_empty_slot() >= 0:
-		if not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
+		if RunData.hero_type == "mage":
+			if not RunData.has_weapon_type(WeaponData.WeaponType.ORB):
+				offers.append({
+					"kind": "weapon", "path": RunData.WEAPON_ORB,
+					"title": "Orbe Voltaico",
+					"desc": "Nova magia do baú: disparos velozes múltiplos com alta cadência.",
+					"tag": "BAÚ · ARMA", "color": Color(0.55, 0.88, 1.0),
+				})
+			elif not RunData.has_weapon_type(WeaponData.WeaponType.TOME):
+				offers.append({
+					"kind": "weapon", "path": RunData.WEAPON_TOME,
+					"title": "Tomo de Chamas",
+					"desc": "Nova magia do baú: projéteis ígneos explosivos em área.",
+					"tag": "BAÚ · ARMA", "color": Color(1.0, 0.56, 0.3),
+				})
+		elif not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
 			offers.append({
 				"kind": "weapon", "path": RunData.WEAPON_SPEAR,
 				"title": "Lança",
@@ -246,7 +277,7 @@ static func generate_chest_offers() -> Array:
 		offers.append(inf_offer)
 
 	var attrs: Array = []
-	for a in ["FOR", "DEX", "CON"]:
+	for a in _hero_attrs():
 		if RunData.get_attribute(a) < RunData.MAX_ATTRIBUTE:
 			attrs.append(a)
 	if not attrs.is_empty():
@@ -277,20 +308,37 @@ static func generate_chest_offers() -> Array:
 
 static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 	# GDD §7: derrota de chefe evolui habilidades do kit até Nível 3, priorizando diversidade.
-	var defs: Dictionary = {
-		"dash": {
-			2: {"title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor."},
-			3: {"title": "Passo do Predador III (Trilha Flamejante)", "desc": "EVOLUÇÃO MÁXIMA: Dash deixa rastro de fogo que queima inimigos atravessados e recarga 45% menor."},
-		},
-		"passive": {
-			2: {"title": "Maestria de Troca II", "desc": "Crítico da troca causa 2,5×, empurrão maior e +50% carga de ultimate."},
-			3: {"title": "Maestria de Troca III (Onda de Impacto)", "desc": "EVOLUÇÃO MÁXIMA: Crítico 3× e trocar de arma libera onda de choque dourada ao redor."},
-		},
-		"active": {
-			2: {"title": "Ponteiro de Ferro II", "desc": "Recarga 4,5 s, +50% de dano e Vulnerabilidade de 4 s."},
-			3: {"title": "Ponteiro de Ferro III (Lança Tempestuosa)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,5 s, golpe mais largo, 2× dano e Vulnerabilidade de 5 s."},
-		},
-	}
+	var defs: Dictionary
+	if RunData.hero_type == "mage":
+		defs = {
+			"dash": {
+				2: {"title": "Blink Arcano II", "desc": "Alcance do teleporte +20% e recarga reduzida (0,85 s)."},
+				3: {"title": "Blink Arcano III (Ruptura)", "desc": "EVOLUÇÃO MÁXIMA: Teleporte libera explosão rúnica na origem causando dano em área."},
+			},
+			"passive": {
+				2: {"title": "Fluxo Arcano II", "desc": "Ativa poder dobrado com apenas 4 acúmulos de Mana (antes 5)."},
+				3: {"title": "Fluxo Arcano III (Sobrecarga)", "desc": "EVOLUÇÃO MÁXIMA: Onda com Fluxo reduz recarga em 35% e atordoa inimigos."},
+			},
+			"active": {
+				2: {"title": "Onda de Choque II", "desc": "Recarga 4,2 s, +25% de dano e Vulnerabilidade de 4 s."},
+				3: {"title": "Onda de Choque III (Nova Astral)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,2 s e controle ampliado em área."},
+			},
+		}
+	else:
+		defs = {
+			"dash": {
+				2: {"title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor."},
+				3: {"title": "Passo do Predador III (Trilha Flamejante)", "desc": "EVOLUÇÃO MÁXIMA: Dash deixa rastro de fogo que queima inimigos atravessados e recarga 45% menor."},
+			},
+			"passive": {
+				2: {"title": "Maestria de Troca II", "desc": "Crítico da troca causa 2,5×, empurrão maior e +50% carga de ultimate."},
+				3: {"title": "Maestria de Troca III (Onda de Impacto)", "desc": "EVOLUÇÃO MÁXIMA: Crítico 3× e trocar de arma libera onda de choque dourada ao redor."},
+			},
+			"active": {
+				2: {"title": "Ponteiro de Ferro II", "desc": "Recarga 4,5 s, +50% de dano e Vulnerabilidade de 4 s."},
+				3: {"title": "Ponteiro de Ferro III (Lança Tempestuosa)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,5 s, golpe mais largo, 2× dano e Vulnerabilidade de 5 s."},
+			},
+		}
 	var colors := {"dash": Color(0.95, 0.8, 0.5), "passive": Color(1.0, 0.7, 0.35), "active": Color(1.0, 0.5, 0.35)}
 	var tags := {"dash": "KIT · DASH", "passive": "KIT · PASSIVA", "active": "KIT · ATIVA"}
 	var candidates: Array = []

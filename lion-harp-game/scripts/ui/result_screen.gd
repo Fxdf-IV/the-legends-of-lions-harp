@@ -55,6 +55,9 @@ func show_result(r: Dictionary, cause: String) -> void:
 	_vb.add_child(HSeparator.new())
 	_vb.add_child(UIKit.label("Build da Run", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4))
 	_vb.add_child(UIKit.label(_build_summary_text(), 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var dmg_text: String = _build_damage_text()
+	if dmg_text != "":
+		_vb.add_child(UIKit.label(dmg_text, 14, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
 	_vb.add_child(HSeparator.new())
 	_vb.add_child(UIKit.label("Levado para a taverna", 22, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	_vb.add_child(_reward_row("Ouro", int(r.get("gold_found", 0)), int(r.get("gold", 0))))
@@ -81,6 +84,7 @@ func show_result(r: Dictionary, cause: String) -> void:
 
 
 func _build_summary_text() -> String:
+	var is_mage: bool = RunData.hero_type == "mage"
 	var weapons: Array = []
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var w: WeaponData = RunData.get_weapon(i)
@@ -93,17 +97,50 @@ func _build_summary_text() -> String:
 			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
 		weapons.append("%s%s" % [w.weapon_name, inf_text])
 	var weapons_text: String = " · ".join(weapons) if not weapons.is_empty() else "—"
-	var base_line: String = "%s\nFOR %d · DEX %d · CON %d  ·  Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [
-		weapons_text,
-		RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON"),
-		int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
-	]
+	var hero_line: String = "Herói: Lyra (Arcanista)\n" if is_mage else "Herói: Azlan\n"
+	var stats_line: String
+	if is_mage:
+		stats_line = "INT %d · WIS %d · CHA %d · CON %d  ·  Blink Nv %d · Fluxo Nv %d · Onda Nv %d" % [
+			RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON"),
+			int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
+		]
+	else:
+		stats_line = "FOR %d · DEX %d · CON %d  ·  Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [
+			RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON"),
+			int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
+		]
+	var base_line: String = "%s%s\n%s" % [hero_line, weapons_text, stats_line]
 	if not RunData.active_attr_infusions.is_empty():
 		var anames: Array = []
 		for aid in RunData.active_attr_infusions:
 			anames.append(String(RunData.ATTR_INFUSIONS.get(String(aid), {}).get("name", String(aid))))
 		base_line += "\nInfusões Nv 20: " + " · ".join(anames)
 	return base_line
+
+
+func _build_damage_text() -> String:
+	var dmg_v: Variant = RunData.get("damage_by_source")
+	if typeof(dmg_v) != TYPE_DICTIONARY:
+		return ""
+	var dmg_dict: Dictionary = dmg_v
+	if dmg_dict.is_empty():
+		return ""
+	var total: float = 0.0
+	for v in dmg_dict.values():
+		total += float(v)
+	if total <= 0.0:
+		return ""
+	var entries: Array = []
+	for k in dmg_dict.keys():
+		entries.append([String(k), float(dmg_dict[k])])
+	entries.sort_custom(func(a, b): return a[1] > b[1])
+	var parts: Array = []
+	for i in range(mini(4, entries.size())):
+		var e_name: String = entries[i][0]
+		var e_val: float = entries[i][1]
+		var pct: int = int(round(e_val / total * 100.0))
+		parts.append("%s %d (%d%%)" % [e_name, int(round(e_val)), pct])
+	return "Dano: " + " · ".join(parts)
 
 
 func _reward_row(res_name: String, found: int, kept: int) -> Label:

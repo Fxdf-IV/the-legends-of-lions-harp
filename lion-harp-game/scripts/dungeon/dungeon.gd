@@ -16,7 +16,7 @@ var boss_index: int = 0
 var _last_kit_upgraded: String = ""
 
 var world: Node2D
-var hero: HeroAzlan
+var hero: HeroBase
 var hud: GameHUD
 var _choice: ChoiceScreen
 var _pause: PauseMenu
@@ -426,7 +426,7 @@ func _update_ambience(delta: float) -> void:
 
 
 func _spawn_hero() -> void:
-	hero = HeroAzlan.new()
+	hero = HeroMage.new() if RunData.hero_type == "mage" else HeroAzlan.new()
 	hero.position = ARENA.get_center() + Vector2(0, 80)
 	world.add_child(hero)
 	hero.set_camera_limits(ARENA)
@@ -852,12 +852,20 @@ func on_xp_collected(value: int) -> void:
 func _open_kit_choice() -> void:
 	_choice_mode = "kit"
 	_push_modal()
-	_current_offers = [
-		{"tag": "DASH", "title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor. Ótimo para atravessar a horda.", "color": Color(0.95, 0.8, 0.5)},
-		{"tag": "PASSIVA", "title": "Maestria de Troca II", "desc": "Crítico da troca causa 2,5× (antes 2×), empurrão maior e +50% de carga da ultimate ao trocar.", "color": Color(1.0, 0.7, 0.35)},
-		{"tag": "ATIVA", "title": "Ponteiro de Ferro II", "desc": "Recarga de 6 s → 4,5 s e +50% de dano. A Vulnerabilidade (+30% de dano recebido) dura 4 s.", "color": Color(1.0, 0.5, 0.35)},
-	]
-	_choice.open("Prepare-se, Azlan", "Escolha a melhoria inicial do seu kit — ela define o estilo desta run.", _current_offers)
+	if RunData.hero_type == "mage":
+		_current_offers = [
+			{"tag": "DASH", "title": "Blink Arcano II", "desc": "Teleporte 20% mais longo e recarga reduzida (0,85 s). Ótimo para reposicionar.", "color": Color(0.55, 0.9, 1.0)},
+			{"tag": "PASSIVA", "title": "Fluxo Arcano II", "desc": "Atinge sobrecarga com apenas 4 acúmulos de Mana, dobrando a próxima Ativa.", "color": Color(0.65, 0.72, 1.0)},
+			{"tag": "ATIVA", "title": "Onda de Choque II", "desc": "Recarga de 5,5 s → 4,2 s e +25% de dano com repulsão ampliada.", "color": Color(1.0, 0.56, 0.35)},
+		]
+		_choice.open("Prepare-se, Lyra", "Escolha a melhoria inicial do seu kit arcano — ela define o ritmo da run.", _current_offers)
+	else:
+		_current_offers = [
+			{"tag": "DASH", "title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor. Ótimo para atravessar a horda.", "color": Color(0.95, 0.8, 0.5)},
+			{"tag": "PASSIVA", "title": "Maestria de Troca II", "desc": "Crítico da troca causa 2,5× (antes 2×), empurrão maior e +50% de carga da ultimate ao trocar.", "color": Color(1.0, 0.7, 0.35)},
+			{"tag": "ATIVA", "title": "Ponteiro de Ferro II", "desc": "Recarga de 6 s → 4,5 s e +50% de dano. A Vulnerabilidade (+30% de dano recebido) dura 4 s.", "color": Color(1.0, 0.5, 0.35)},
+		]
+		_choice.open("Prepare-se, Azlan", "Escolha a melhoria inicial do seu kit — ela define o estilo desta run.", _current_offers)
 
 
 func _open_level_up() -> void:
@@ -1083,5 +1091,6 @@ func _finish(victory: bool, cause: String, is_extraction: bool = false) -> void:
 func _exit_tree() -> void:
 	Pickup.clear_pool()
 	Projectile.clear_pool()
+	HeroProjectile.clear_pool()
 	FloatText.clear_pool()
 	BurstFX.clear_pool()

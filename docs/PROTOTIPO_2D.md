@@ -73,6 +73,10 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **3 Save Slots (`save_manager.gd`, `main_menu.gd`):** Slots 1–3 independentes (Slot 1 mantendo compatibilidade com `lions_harp_save.json`), seletor + resumo ao vivo no Menu Principal (`VERSION = "Demo HD-2D 0.7"`).
   - **Taverna Viva & Contrato de Caçador (`tavern.gd`, `dungeon.gd`, `hud.gd`):** 3 placas de troféus de chefes acesas via `bestiary`, falas reativas de Borin e Garrett baseadas em `run_history`/`lore_fragments`, e evento cronometrado `Contrato de Caçador` no dungeon (`+35 Ouro`, `+1 Reroll`, `+30% Ult`, pill no HUD).
   - **QA:** `smoke_2d.tscn` validado em Godot 4.6.1 com **115 verificações e 0 falhas (`SMOKE OK`)** e stress test em **2.69 ms/frame**.
+- **Demo HD-2D 0.8 (03/12/2026 — 2º Herói Lyra/Arcanista, Inimigos 4-Quadros, Breakdown de Dano & Telemetria de Balanceamento):**
+  - **2º Herói Jogável — Lyra (`hero_mage.gd`, `tools/gen_mage_sprites.py`, Quarto do Herói em `tavern.gd`):** entra em combate com `Cajado Arcano`, `Tomo de Chamas` e `Orbe Voltaico` via `HeroProjectile` (com pooling e integração às 4 infusões / 3 Fusões Elite), **Blink Arcano**, **Fluxo Arcano** (`mana_stacks`), **Onda de Choque** e **Chuva de Meteoros** (`HazardZone` contra inimigos). Troca ao vivo no Quarto do Herói da Taverna (`SaveManager` `selected_hero`).
+  - **Animações 4-Quadros de Inimigos e Chefes (`tools/gen_enemy_sheets.py`, `enemy.gd`, `boss_zombie_elite.gd`):** spritesheets dedicados `walk` e `attack` (4 quadros) para horda e chefes.
+  - **Breakdown de Dano & Telemetria (`run_data.gd`, `combat.gd`, `result_screen.gd`, `pause_menu.gd`, `smoke_2d.gd`):** registro de dano por fonte (`ResultScreen` top 4 com %), adaptação de Ficha/Level Up (`INT`/`WIS`/`CHA` + `apex_int`/`apex_wis`/`apex_cha`), `VERSION = "Demo HD-2D 0.8"`, telemetria automática de DPS/TTK para as 6 armas e **130/130 `SMOKE OK`**.
 
 ## Controles padrão
 

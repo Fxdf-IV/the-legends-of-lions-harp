@@ -80,6 +80,10 @@ static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int,
 		if hero != null and hero.has_method("reduce_skill_cooldowns"):
 			hero.reduce_skill_cooldowns(0.5)
 	var dealt: float = enemy.take_hit(damage, {"crit": final_crit, "knockback": knock})
+	if dealt > 0.0 and RunData.has_method("record_damage"):
+		var w_src: WeaponData = RunData.get_weapon(slot)
+		var src_name: String = w_src.weapon_name if w_src != null else "Arma"
+		RunData.record_damage(src_name, dealt)
 	var inf: Dictionary = RunData.get_infusion(slot)
 	if not inf.is_empty():
 		var lvl: int = int(inf["level"])
@@ -146,7 +150,9 @@ static func _chain_lightning(hero: Node2D, world: Node, source: Node, from: Vect
 		hit.append(best)
 		var bpos: Vector2 = best.global_position
 		LightningFX.spawn(world, last_pos + Vector2(0, -30), bpos + Vector2(0, -30), RunData.ELEMENT_COLORS["lightning"])
-		best.take_hit(damage, {"color": Color(0.6, 0.85, 1.0)})
+		var c_dealt: float = best.take_hit(damage, {"color": Color(0.6, 0.85, 1.0)})
+		if c_dealt > 0.0 and RunData.has_method("record_damage"):
+			RunData.record_damage("Raio", c_dealt)
 		last_pos = bpos
 
 
@@ -166,7 +172,9 @@ static func plasma_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_dam
 		var d: Vector2 = e.global_position - pos
 		if d.length() <= PLASMA_RADIUS + e.radius:
 			var kb: Vector2 = d.normalized() * 220.0 if d.length() > 0.1 else Vector2.ZERO
-			e.take_hit(dmg, {"knockback": kb, "color": Color(0.9, 0.5, 1.0)})
+			var p_dealt: float = e.take_hit(dmg, {"knockback": kb, "color": Color(0.9, 0.5, 1.0)})
+			if p_dealt > 0.0 and RunData.has_method("record_damage"):
+				RunData.record_damage("Plasma", p_dealt)
 
 
 static func frost_thunder_detonation(hero: Node2D, world: Node, target: Node, pos: Vector2, weapon_damage: float) -> void:
@@ -185,7 +193,9 @@ static func frost_thunder_detonation(hero: Node2D, world: Node, target: Node, po
 		if e.global_position.distance_to(pos) <= 105.0 + e.radius:
 			if e.has_method("apply_chill"):
 				e.apply_chill(0.35, 2.5)
-			e.take_hit(dmg, {"crit": true, "color": RunData.ELEMENT_COLORS["frost_thunder"]})
+			var ft_dealt: float = e.take_hit(dmg, {"crit": true, "color": RunData.ELEMENT_COLORS["frost_thunder"]})
+			if ft_dealt > 0.0 and RunData.has_method("record_damage"):
+				RunData.record_damage("Gelo-Trovão", ft_dealt)
 
 
 static func acid_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_damage: float) -> void:
@@ -202,4 +212,6 @@ static func acid_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_damag
 		if e.global_position.distance_to(pos) <= 120.0 + e.radius:
 			if e.has_method("apply_poison"):
 				e.apply_poison(6.0 * RunData.get_elemental_damage_mult(), 0.25, 3.5)
-			e.take_hit(dmg, {"color": RunData.ELEMENT_COLORS["acid_venom"]})
+			var ac_dealt: float = e.take_hit(dmg, {"color": RunData.ELEMENT_COLORS["acid_venom"]})
+			if ac_dealt > 0.0 and RunData.has_method("record_damage"):
+				RunData.record_damage("Veneno Ácido", ac_dealt)

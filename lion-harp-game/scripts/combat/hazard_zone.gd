@@ -73,7 +73,9 @@ func _apply_tick() -> void:
 			var er: float = float(e.get("radius")) if e.get("radius") != null else 16.0
 			if global_position.distance_to((e as Node2D).global_position) <= radius + er:
 				if e.has_method("take_hit"):
-					e.take_hit(damage, {"color": color})
+					var hd: float = e.take_hit(damage, {"color": color})
+					if hd > 0.0 and RunData.has_method("record_damage"):
+						RunData.record_damage("Zona Elemental", hd)
 
 
 func _draw() -> void:

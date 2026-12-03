@@ -2,7 +2,7 @@
 # Menu principal: jogar (taverna), opções, controles, apagar progresso e sair.
 extends Control
 
-const VERSION: String = "Demo HD-2D 0.7"
+const VERSION: String = "Demo HD-2D 0.8"
 
 var _main_box: VBoxContainer
 var _sub_panel: PanelContainer
@@ -242,12 +242,16 @@ func _refresh_slot_ui() -> void:
 		b.disabled = is_act
 		b.modulate = Color(1.15, 1.05, 0.75) if is_act else (Color(0.95, 0.95, 0.95) if bool(sum["exists"]) else Color(0.7, 0.72, 0.76))
 	var cur: Dictionary = SaveManager.get_slot_summary(active)
+	var h_id: String = String(SaveManager.data.get("selected_hero", "azlan"))
+	var h_name: String = "Lyra" if h_id == "mage" else "Azlan"
+	if _azlan != null:
+		_azlan.texture = load("res://assets/sprites/game2d/%s.png" % ("mage" if h_id == "mage" else "azlan"))
 	if _slot_summary_label != null:
 		if not bool(cur["exists"]) and int(cur["runs"]) == 0:
-			_slot_summary_label.text = "Slot %d · Novo jogo" % active
+			_slot_summary_label.text = "Slot %d · %s · Novo jogo" % [active, h_name]
 		else:
-			_slot_summary_label.text = "Slot %d · Forja Nv %d · Altar Nv %d · %d ouro · %d lore" % [
-				active, int(cur["forge_level"]), int(cur["altar_level"]), int(cur["gold"]), int(cur["lore_count"]),
+			_slot_summary_label.text = "Slot %d · %s · Forja Nv %d · Altar Nv %d · %d ouro · %d lore" % [
+				active, h_name, int(cur["forge_level"]), int(cur["altar_level"]), int(cur["gold"]), int(cur["lore_count"]),
 			]
 	if _stats_label != null:
 		_stats_label.text = "Runs: %d  ·  Vitórias: %d  ·  Melhor tempo: %s" % [

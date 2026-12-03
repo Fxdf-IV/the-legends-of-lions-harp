@@ -361,6 +361,23 @@ func _animate(delta: float) -> void:
 	super._animate(delta)
 	if dead or _rig == null:
 		return
+	if _sprite != null and _sprite.sprite_frames != null:
+		var desired_anim: String = "idle"
+		var speed_scale: float = 1.0
+		match _phase:
+			Phase.TELEGRAPH, Phase.ACTION:
+				desired_anim = "attack"
+				speed_scale = 1.35 if enraged else 1.0
+			Phase.APPROACH:
+				desired_anim = "walk" if velocity.length() > 10.0 else "idle"
+			Phase.RECOVER:
+				desired_anim = "idle"
+				speed_scale = 1.0
+		if _sprite.sprite_frames.has_animation(desired_anim):
+			if _sprite.animation != desired_anim or (desired_anim == "attack" and not _sprite.is_playing()):
+				_sprite.play(desired_anim)
+			_sprite.speed_scale = speed_scale
+			_rig.sync_frame_anchor()
 	if _phase == Phase.ACTION and _pattern == 0:
 		_ghost_t -= delta
 		if _ghost_t <= 0.0:

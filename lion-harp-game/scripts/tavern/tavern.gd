@@ -26,12 +26,13 @@ const MEALS: Dictionary = {
 }
 
 var world: Node2D
-var hero: HeroAzlan
+var hero: HeroBase
 var _forge: Interactable
 var _altar: Interactable
 var _kitchen: Interactable
 var _board: Interactable
 var _chronicle: Interactable
+var _hero_room: Interactable
 var _borin: Interactable
 var _garrett: Interactable
 var _borin_rig: CharacterRig2D
@@ -228,6 +229,15 @@ func _build_room() -> void:
 	cl_l.position = Vector2(0, -40)
 	_chronicle.add_child(cl_l)
 
+	# Quarto do Herói (centro-norte oeste) — Escolha entre Azlan e Lyra (Arcanista)
+	_hero_room = Interactable.create(world, Vector2(540, 250), MapBuilder.sprite_tex("table"), "Quarto do Herói (Trocar Herói)", 0.95, 24.0)
+	_hero_room.sprite.modulate = Color(0.86, 0.78, 1.05)
+	_hero_room.interact_radius = 100.0
+	_hero_room.interacted.connect(_open_station_panel.bind("hero_room"))
+	var hl: PointLight2D = LightUtil.make_light(Color(0.62, 0.72, 1.0), 0.55, 2.0)
+	hl.position = Vector2(0, -40)
+	_hero_room.add_child(hl)
+
 	# NPCs vivos: Ferreiro Borin (Forja) e Taverneiro Garrett (balcão)
 	_borin = Interactable.create(world, Vector2(385, 445), _build_npc_texture(Color(0.62, 0.46, 0.34), Color(0.18, 0.15, 0.13), Color(0.42, 0.30, 0.22), Color(0.30, 0.20, 0.14)), "Falar com Borin", 1.0, 16.0)
 	_borin.interact_radius = 90.0
@@ -264,13 +274,35 @@ func _build_room() -> void:
 	dummy.position = Vector2(1380, 740)
 	world.add_child(dummy)
 
-	hero = HeroAzlan.new()
-	hero.combat_enabled = true
-	hero.position = Vector2(800, 600)
-	world.add_child(hero)
-	hero.set_camera_limits(ROOM)
-	hero.set_light_enabled(true)
-	hero.snap_camera()
+	hero = _spawn_selected_hero(Vector2(800, 600))
+
+
+func _spawn_selected_hero(pos: Vector2) -> HeroBase:
+	var h_id: String = String(SaveManager.data.get("selected_hero", "azlan"))
+	var h: HeroBase = HeroMage.new() if h_id == "mage" else HeroAzlan.new()
+	h.combat_enabled = true
+	h.position = pos
+	world.add_child(h)
+	h.set_camera_limits(ROOM)
+	h.set_light_enabled(true)
+	h.snap_camera()
+	return h
+
+
+func select_hero(hero_id: String) -> void:
+	if not hero_id in ["azlan", "mage"]:
+		return
+	SaveManager.data["selected_hero"] = hero_id
+	SaveManager.save_game()
+	RunData.setup_tavern_practice()
+	var pos: Vector2 = hero.position if (hero != null and is_instance_valid(hero)) else Vector2(800, 600)
+	var was_locked: bool = hero.input_locked if (hero != null and is_instance_valid(hero)) else false
+	if hero != null and is_instance_valid(hero):
+		hero.queue_free()
+	hero = _spawn_selected_hero(pos)
+	hero.input_locked = was_locked
+	var hlabel: String = "Lyra (Arcanista)" if hero_id == "mage" else "Azlan (Leonino)"
+	_show_hint("Herói selecionado: %s. Teste suas magias/golpes no Boneco de Treino!" % hlabel)
 
 
 func _build_ambience() -> void:
@@ -646,6 +678,9 @@ func _rebuild_station_panel() -> void:
 	if station == "chronicle":
 		_build_chronicle_panel()
 		return
+	if station == "hero_room":
+		_build_hero_room_panel()
+		return
 	if station == "door":
 		_build_door_panel()
 		return
@@ -812,6 +847,34 @@ func _build_chronicle_panel() -> void:
 				b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				list_vb.add_child(b_lbl)
 
+	var close := UIKit.button("Fechar [Esc]", 18, 200)
+	close.pressed.connect(_close_station_panel)
+	_panel_box.add_child(close)
+
+
+func _build_hero_room_panel() -> void:
+	_panel_box.add_child(UIKit.label("Quarto do Herói", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	_panel_box.add_child(UIKit.label("Escolha qual herói entrará na Dungeon:", 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var cur: String = String(SaveManager.data.get("selected_hero", "azlan"))
+	var heroes: Array = [
+		["azlan", "Azlan — Leonino Fighter", "FOR / DEX · Espada, Machado, Lança · Passo do Predador · Forma Bestial"],
+		["mage", "Lyra — Arcanista", "INT / WIS · Cajado, Tomo, Orbe · Blink Arcano · Chuva de Meteoros"],
+	]
+	for hdef in heroes:
+		var hid: String = String(hdef[0])
+		var active: bool = cur == hid
+		var b := UIKit.button(("%s  [ATIVO]" % String(hdef[1])) if active else String(hdef[1]), 18, 460)
+		b.disabled = active
+		b.pressed.connect(func():
+			select_hero(hid)
+			AudioManager.play("purchase", 0.85, 0.0)
+			_rebuild_station_panel()
+		)
+		_panel_box.add_child(b)
+		var dl := UIKit.label(String(hdef[2]), 13, UIKit.C_TEXT if active else UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.custom_minimum_size = Vector2(460, 0)
+		_panel_box.add_child(dl)
 	var close := UIKit.button("Fechar [Esc]", 18, 200)
 	close.pressed.connect(_close_station_panel)
 	_panel_box.add_child(close)

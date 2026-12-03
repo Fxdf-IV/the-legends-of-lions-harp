@@ -13,12 +13,18 @@ const BASE_HP: int = 100
 const WEAPON_SWORD: String = "res://resources/weapons/weapon_long_sword_data.tres"
 const WEAPON_AXE: String = "res://resources/weapons/weapon_heavy_axe_data.tres"
 const WEAPON_SPEAR: String = "res://resources/weapons/weapon_spear_data.tres"
+const WEAPON_STAFF: String = "res://resources/weapons/weapon_arcane_staff_data.tres"
+const WEAPON_TOME: String = "res://resources/weapons/weapon_flame_tome_data.tres"
+const WEAPON_ORB: String = "res://resources/weapons/weapon_volt_orb_data.tres"
 
 # Proficiências do protótipo: id -> dados (benefício por nível)
 const PROFICIENCIES: Dictionary = {
 	"blades": {"name": "Maestria das Lâminas", "desc": "+15% de dano com a Espada Longa por nível.", "max": 3, "weapon": 0},
 	"axes": {"name": "Fúria do Lenhador", "desc": "+15% de dano com o Machado Pesado por nível.", "max": 3, "weapon": 1},
 	"polearms": {"name": "Disciplina da Haste", "desc": "+15% de dano com a Lança por nível.", "max": 3, "weapon": 2},
+	"staves": {"name": "Canalização Astral", "desc": "+15% de dano com o Cajado Arcano por nível.", "max": 3, "weapon": 8},
+	"tomes": {"name": "Sabedoria Proibida", "desc": "+15% de dano com o Tomo de Chamas por nível.", "max": 3, "weapon": 9},
+	"orbs": {"name": "Ressonância Voltaica", "desc": "+15% de dano com o Orbe Voltaico por nível.", "max": 3, "weapon": 10},
 	"swift": {"name": "Passos Ligeiros", "desc": "+8% de velocidade de movimento por nível.", "max": 3, "weapon": -1},
 	"magnet": {"name": "Instinto de Caçador", "desc": "+40% de raio de coleta de XP por nível.", "max": 3, "weapon": -1},
 	"regen": {"name": "Sangue Leonino", "desc": "+0,6 HP regenerado por segundo por nível.", "max": 3, "weapon": -1},
@@ -51,6 +57,9 @@ const ATTR_INFUSIONS: Dictionary = {
 	"blade_storm": {"name": "Fúria da Lâmina", "desc": "FOR 20 + DEX 20: críticos causam +20% dano e reduzem recargas em 0,5 s."},
 	"juggernaut": {"name": "Colosso Leonino", "desc": "FOR 20 + CON 20: +20% dano com HP ≥ 60% e -15% dano sofrido."},
 	"phantom_guard": {"name": "Guarda Fantasma", "desc": "DEX 20 + CON 20: esquivar cura 8 HP e garante crítico no próximo ataque."},
+	"apex_int": {"name": "Mente Arcana", "desc": "INT 20: +20% dano elemental/arcano."},
+	"apex_wis": {"name": "Terceiro Olho", "desc": "WIS 20: +25% XP ganho e +25% raio de coleta."},
+	"apex_cha": {"name": "Favor da Fortuna", "desc": "CHA 20: +30% Ouro obtido e +1 Reroll imediato."},
 }
 
 # ─── Herói ───────────────────────────────────────────────────────────────────
@@ -87,6 +96,7 @@ var has_escape_crystal: bool = false
 var extracted: bool = false
 var lore_found_in_run: String = ""
 var enemy_kills_by_type: Dictionary = {}
+var damage_by_source: Dictionary = {}
 
 # ─── Progressão ──────────────────────────────────────────────────────────────
 var current_level: int = 1
@@ -113,6 +123,9 @@ var _next_attack_flags: Dictionary = {}
 # ─── Ciclo da run ────────────────────────────────────────────────────────────
 func start_new_run(override_mode: String = "") -> void:
 	reset()
+	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
+	if not hero_type in ["azlan", "mage"]:
+		hero_type = "azlan"
 	if override_mode != "":
 		run_mode = override_mode
 	elif SaveManager.data.has("preferred_mode"):
@@ -122,7 +135,10 @@ func start_new_run(override_mode: String = "") -> void:
 		_apply_meal_buffs(active_meal)
 	recalc_max_hp()
 	hp = max_hp
-	equip_weapon(load(WEAPON_SWORD), 0)
+	if hero_type == "mage":
+		equip_weapon(load(WEAPON_STAFF), 0)
+	else:
+		equip_weapon(load(WEAPON_SWORD), 0)
 	active_slot = 0
 
 
@@ -156,6 +172,8 @@ func reset() -> void:
 	extracted = false
 	lore_found_in_run = ""
 	enemy_kills_by_type = {}
+	damage_by_source = {}
+	hero_type = "azlan"
 	active_slot = 0
 	current_level = 1
 	current_xp = 0
@@ -181,6 +199,12 @@ func record_enemy_kill(type_id: String) -> void:
 	if type_id == "":
 		return
 	enemy_kills_by_type[type_id] = int(enemy_kills_by_type.get(type_id, 0)) + 1
+
+
+func record_damage(source_name: String, amount: float) -> void:
+	if source_name == "" or amount <= 0.0:
+		return
+	damage_by_source[source_name] = float(damage_by_source.get(source_name, 0.0)) + amount
 
 
 func build_result(victory: bool, is_extraction: bool = false) -> Dictionary:
@@ -234,6 +258,9 @@ func _check_attribute_infusions() -> void:
 	var f20: bool = get_attribute("FOR") >= MAX_ATTRIBUTE
 	var d20: bool = get_attribute("DEX") >= MAX_ATTRIBUTE
 	var c20: bool = get_attribute("CON") >= MAX_ATTRIBUTE
+	var i20: bool = get_attribute("INT") >= MAX_ATTRIBUTE
+	var w20: bool = get_attribute("WIS") >= MAX_ATTRIBUTE
+	var ch20: bool = get_attribute("CHA") >= MAX_ATTRIBUTE
 	var checks: Array = [
 		["apex_for", f20],
 		["apex_dex", d20],
@@ -241,6 +268,9 @@ func _check_attribute_infusions() -> void:
 		["blade_storm", f20 and d20],
 		["juggernaut", f20 and c20],
 		["phantom_guard", d20 and c20],
+		["apex_int", i20],
+		["apex_wis", w20],
+		["apex_cha", ch20],
 	]
 	for item in checks:
 		var id: String = String(item[0])
@@ -249,6 +279,8 @@ func _check_attribute_infusions() -> void:
 			if id == "apex_con":
 				recalc_max_hp()
 				hp = minf(hp + 30.0, float(max_hp))
+			elif id == "apex_cha":
+				rerolls_left += 1
 			AudioManager.play("level_up", 0.75, 0.0)
 			var info: Dictionary = ATTR_INFUSIONS.get(id, {})
 			EventBus.emit_signal("hint_requested", "INFUSÃO DE ATRIBUTO: %s — %s" % [String(info.get("name", id)), String(info.get("desc", ""))], 5.5)
@@ -259,8 +291,9 @@ func get_attribute(attr: String) -> int:
 
 
 func recalc_max_hp() -> void:
+	var hero_base: int = BASE_HP - 15 if hero_type == "mage" else BASE_HP
 	var apex_bonus: int = 30 if has_attr_infusion("apex_con") else 0
-	max_hp = BASE_HP + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus + apex_bonus
+	max_hp = hero_base + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus + apex_bonus
 
 
 func get_move_speed_mult() -> float:
@@ -304,7 +337,7 @@ func get_attr_damage_mult() -> float:
 
 
 func get_elemental_damage_mult() -> float:
-	return 1.0 + float(get_attribute("INT")) * 0.04
+	return (1.0 + float(get_attribute("INT")) * 0.04) * (1.20 if has_attr_infusion("apex_int") else 1.0)
 
 
 func get_ult_charge_mult() -> float:
@@ -312,11 +345,11 @@ func get_ult_charge_mult() -> float:
 
 
 func get_gold_mult() -> float:
-	return (1.0 + float(get_attribute("CHA")) * 0.03) * (2.0 if is_cursed() else 1.0)
+	return (1.0 + float(get_attribute("CHA")) * 0.03) * (1.30 if has_attr_infusion("apex_cha") else 1.0) * (2.0 if is_cursed() else 1.0)
 
 
 func get_xp_mult() -> float:
-	return 2.0 if is_cursed() else 1.0
+	return (2.0 if is_cursed() else 1.0) * (1.25 if has_attr_infusion("apex_wis") else 1.0)
 
 
 func is_cursed() -> bool:
@@ -328,7 +361,7 @@ func activate_curse(duration: float = 45.0) -> void:
 
 
 func get_pickup_radius() -> float:
-	return 95.0 * (1.0 + get_proficiency("magnet") * 0.4 + float(get_attribute("WIS")) * 0.02)
+	return 95.0 * (1.0 + get_proficiency("magnet") * 0.4 + float(get_attribute("WIS")) * 0.02) * (1.25 if has_attr_infusion("apex_wis") else 1.0)
 
 
 func get_forge_damage_mult() -> float:
@@ -338,11 +371,19 @@ func get_forge_damage_mult() -> float:
 func setup_tavern_practice() -> void:
 	# Inicializa arsenal completo apenas para prática livre na Taverna (resetado em start_new_run)
 	reset()
+	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
+	if not hero_type in ["azlan", "mage"]:
+		hero_type = "azlan"
 	recalc_max_hp()
 	hp = max_hp
-	equip_weapon(load(WEAPON_SWORD), 0)
-	equip_weapon(load(WEAPON_AXE), 1)
-	equip_weapon(load(WEAPON_SPEAR), 2)
+	if hero_type == "mage":
+		equip_weapon(load(WEAPON_STAFF), 0)
+		equip_weapon(load(WEAPON_TOME), 1)
+		equip_weapon(load(WEAPON_ORB), 2)
+	else:
+		equip_weapon(load(WEAPON_SWORD), 0)
+		equip_weapon(load(WEAPON_AXE), 1)
+		equip_weapon(load(WEAPON_SPEAR), 2)
 	active_slot = 0
 
 

@@ -12,7 +12,10 @@ enum WeaponType {
 	CROSSBOW,
 	DAGGER,
 	MACE,
-	HAMMER
+	HAMMER,
+	STAFF,
+	TOME,
+	ORB
 }
 
 # Nome de exibição da arma (ex: "Espada Longa")

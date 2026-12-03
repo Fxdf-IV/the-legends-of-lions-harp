@@ -68,16 +68,21 @@ func open() -> void:
 
 func _build_sheet_text() -> String:
 	var lines: Array = []
-	var dex: int = RunData.get_attribute("DEX")
-	var con: int = RunData.get_attribute("CON")
-	lines.append("FOR %d · DEX %d · CON %d" % [RunData.get_attribute("FOR"), dex, con])
-	var extra_attrs: Array = []
-	for ak in ["INT", "WIS", "CHA"]:
-		var av: int = RunData.get_attribute(ak)
-		if av > 0:
-			extra_attrs.append("%s %d" % [ak, av])
-	if not extra_attrs.is_empty():
-		lines.append(" · ".join(extra_attrs))
+	var is_mage: bool = RunData.hero_type == "mage"
+	if is_mage:
+		lines.append("Herói: Lyra (Arcanista)")
+		lines.append("INT %d · WIS %d · CHA %d · CON %d" % [RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON")])
+	else:
+		var dex: int = RunData.get_attribute("DEX")
+		var con: int = RunData.get_attribute("CON")
+		lines.append("FOR %d · DEX %d · CON %d" % [RunData.get_attribute("FOR"), dex, con])
+		var extra_attrs: Array = []
+		for ak in ["INT", "WIS", "CHA"]:
+			var av: int = RunData.get_attribute(ak)
+			if av > 0:
+				extra_attrs.append("%s %d" % [ak, av])
+		if not extra_attrs.is_empty():
+			lines.append(" · ".join(extra_attrs))
 	lines.append("Dano Total: +%d%%" % int(round((RunData.get_forge_damage_mult() - 1.0) * 100.0)))
 	lines.append("Vel. Ataque: +%d%%" % int(round((RunData.get_attack_speed_mult() - 1.0) * 100.0)))
 	lines.append("Crítico: %d%%" % int(round(RunData.get_crit_chance() * 100.0)))
@@ -115,7 +120,8 @@ func _build_sheet_text() -> String:
 	if bool(RunData.get("has_escape_crystal")):
 		lines.append("◆ Cristal de Fuga pronto (Portal ao norte)")
 	lines.append("")
-	lines.append("Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1))])
+	var kit_fmt: String = "Blink Nv %d · Fluxo Nv %d · Onda Nv %d" if is_mage else "Dash Nv %d · Passiva Nv %d · Ativa Nv %d"
+	lines.append(kit_fmt % [int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1))])
 	var profs: Array = []
 	for id in RunData.proficiencies.keys():
 		var lv: int = int(RunData.proficiencies[id])

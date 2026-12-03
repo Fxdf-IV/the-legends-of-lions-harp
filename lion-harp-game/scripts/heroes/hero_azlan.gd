@@ -304,6 +304,10 @@ func get_ult_time_left() -> float:
 	return _ult_time
 
 
+func get_ult_duration() -> float:
+	return ULT_DURATION
+
+
 func get_dash_cooldown_max() -> float:
 	var lvl: int = int(RunData.kit_levels["dash"])
 	var kit_mult: float = [1.0, 0.7, 0.55][clampi(lvl - 1, 0, 2)]
