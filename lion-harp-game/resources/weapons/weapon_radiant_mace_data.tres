@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "oracle_mace_1"
+weapon_animation = "mace/attack_1"
+duration = 0.34
+damage_frame = 6
+movement_impulse = Vector2(18, 0)
+can_cancel_after_frame = 11
+damage_multiplier = 0.95
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "oracle_mace_2"
+weapon_animation = "mace/attack_2"
+duration = 0.32
+damage_frame = 6
+movement_impulse = Vector2(20, 0)
+can_cancel_after_frame = 10
+damage_multiplier = 1.05
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "oracle_mace_finisher"
+weapon_animation = "mace/attack_3"
+duration = 0.42
+damage_frame = 8
+movement_impulse = Vector2(36, 0)
+can_cancel_after_frame = 15
+damage_multiplier = 1.4
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Maça do Oráculo"
+weapon_type = 6
+hand_offset = Vector2(0, 0)
+proficiency_required = ["cleric"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2")]
+base_damage = 14.5
+primary_attr = "WIS"
+secondary_attr = "FOR"
+reach = 102.0
+knockback = 165.0
+accent_color = Color(1, 0.85, 0.36, 1)
+proficiency_id = "oracle_maces"

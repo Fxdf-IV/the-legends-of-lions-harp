@@ -295,8 +295,11 @@ func _enrage() -> void:
 		_rig.trigger_shudder(4.2, 0.2, Vector2.UP)
 	AudioManager.play("boss_roar", 1.0, 0.0)
 	AudioManager.set_boss_enraged(true)
-	EventBus.emit_signal("screen_shake_requested", 12.0)
-	EventBus.emit_signal("hint_requested", "%s entrou em fúria!" % display_name, 2.5)
+	if get_parent() != null:
+		BurstFX.spawn(get_parent(), global_position, Color(1.0, 0.35, 0.85), 145.0, 22, true, 0.55)
+	EventBus.emit_signal("screen_shake_requested", 10.0)
+	if display_name != "":
+		EventBus.emit_signal("hint_requested", "%s entrou em FÚRIA!" % display_name, 3.0)
 	var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
 	if dungeon != null and dungeon.has_method("spawn_enemy_near"):
 		var spawn_t: String = "shielded" if boss_id == "armored_knight" else ("runner" if boss_id == "plague_lord" else "common")

@@ -87,6 +87,7 @@ func _build_summary_text() -> String:
 	var is_mage: bool = RunData.hero_type == "mage"
 	var is_rogue: bool = RunData.hero_type == "rogue"
 	var is_paladin: bool = RunData.hero_type == "paladin"
+	var is_cleric: bool = RunData.hero_type == "cleric"
 	var weapons: Array = []
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var w: WeaponData = RunData.get_weapon(i)
@@ -99,7 +100,7 @@ func _build_summary_text() -> String:
 			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
 		weapons.append("%s%s" % [w.weapon_name, inf_text])
 	var weapons_text: String = " · ".join(weapons) if not weapons.is_empty() else "—"
-	var hero_line: String = "Herói: Lyra (Arcanista)\n" if is_mage else ("Herói: Kael (Rogue)\n" if is_rogue else ("Herói: Aldric (Paladino · Bastião Sagrado)\n" if is_paladin else "Herói: Azlan\n"))
+	var hero_line: String = "Herói: Lyra (Arcanista)\n" if is_mage else ("Herói: Kael (Rogue)\n" if is_rogue else ("Herói: Aldric (Paladino · Bastião Sagrado)\n" if is_paladin else ("Herói: Elara (Clériga · Oráculo de Luz)\n" if is_cleric else "Herói: Azlan\n")))
 	var stats_line: String
 	if is_mage:
 		stats_line = "INT %d · WIS %d · CHA %d · CON %d  ·  Blink Nv %d · Fluxo Nv %d · Onda Nv %d" % [
@@ -114,6 +115,11 @@ func _build_summary_text() -> String:
 	elif is_paladin:
 		stats_line = "FOR %d · CON %d · WIS %d · DEX %d  ·  Investida de Escudo Nv %d · Aura Retributiva Nv %d · Julgamento Nv %d" % [
 			RunData.get_attribute("FOR"), RunData.get_attribute("CON"), RunData.get_attribute("WIS"), RunData.get_attribute("DEX"),
+			int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
+		]
+	elif is_cleric:
+		stats_line = "WIS %d · CHA %d · CON %d · FOR %d  ·  Passo Etéreo Nv %d · Conduíte Divino Nv %d · Chama Guia Nv %d" % [
+			RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON"), RunData.get_attribute("FOR"),
 			int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
 		]
 	else:

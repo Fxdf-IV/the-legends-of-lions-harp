@@ -88,6 +88,9 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **Relicário da Harpa (`save_manager.gd`, `tavern.gd`, `run_data.gd`, `dungeon.gd`):** estação `_relic_shrine` converte Relíquias do Portal de Desafio em **4 Glifos equipáveis** (`Vanguarda`, `Alquimista`, `Ceifador`, `Bastião`) com bônus ativos e pill/ficha dedicados na UI (`hud.gd`, `pause_menu.gd`, `result_screen.gd`).
   - **Gestão Avançada de 3 Slots (`run_data.gd`, `level_up_system.gd`, `choice_screen.gd`):** quando todos os slots estão cheios, baús passam a oferecer **Reforja de Slot** (`+12% dano` até Nv 5) e **Transferência de Infusão** entre armas.
   - **Novos Arquétipos & Radar Dinâmico (`enemy.gd`, `hud.gd`, `main_menu.gd`):** adicionados **Necromante** (`summoner`) e **Esporo Explosivo** (`bomber`), radar do minimapa mostrando nome do bioma atual + Portal de Desafio, `VERSION = "Demo HD-2D 1.1"`, **166/166 `SMOKE OK`** (`2.69 ms/frame`).
+- **Demo HD-2D 1.2 (03/12/2026 — 5º Herói Elara/Clériga, Elenco 5/5 GDD & 15 Armas):**
+  - **5º Herói Jogável — Elara (`hero_cleric.gd`, `tools/gen_cleric_sprites.py`):** fecha os 5 heróis previstos no GDD v3.0 com `Chama Sagrada`, `Raio Guiado` e `Maça do Oráculo`, **Passo Etéreo**, **Conduíte Divino** (pill no HUD + golpe carregado após cura), **Chama Guia** (marca + cura) e **Intervenção Divina** (pilar de luz móvel).
+  - **Polimento de Fase 2 & Economia (`boss_zombie_elite.gd`, `dungeon.gd`, `run_data.gd`, `main_menu.gd`):** transição de fúria dos chefes com onda de choque violeta/shake/alerta único, `+1 Relíquia` ao derrotar `plague_lord`, proficiências isoladas por herói em tipos compartilhados, `VERSION = "Demo HD-2D 1.2"` e **173/173 `SMOKE OK`** cobrindo todas as **15 armas**.
 
 ## Controles padrão
 

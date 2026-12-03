@@ -99,6 +99,9 @@ func _run() -> void:
 	tavern.select_hero("paladin")
 	await frames(2)
 	check(tavern.hero is HeroPaladin, "Quarto do Herói alterna para Aldric (HeroPaladin) ao vivo")
+	tavern.select_hero("cleric")
+	await frames(2)
+	check(tavern.hero is HeroCleric, "Quarto do Herói alterna para Elara (HeroCleric) ao vivo")
 	tavern.select_hero("azlan")
 	await frames(2)
 	check(tavern.hero is HeroAzlan, "Quarto do Herói retorna para Azlan (HeroAzlan)")
@@ -177,6 +180,8 @@ func _run() -> void:
 	await _paladin_run()
 	print("== Demo 1.1 (Glifos, Reforja/Transferência de Infusão, Necromante & Esporo Explosivo)")
 	await _wave11_systems_run()
+	print("== Demo 1.2 (5º Herói Elara/Clériga — Elenco 5/5 GDD & 15 Armas)")
+	await _cleric_run()
 	_balance_telemetry_check()
 
 	Input.action_release("attack")
@@ -893,6 +898,51 @@ func _wave11_systems_run() -> void:
 	await frames(5)
 
 
+func _cleric_run() -> void:
+	SaveManager.data["selected_hero"] = "cleric"
+	SaveManager.data["preferred_mode"] = "short"
+	SaveManager.save_game()
+	var d: Node = await _make_dungeon()
+	check(d.hero is HeroCleric, "Dungeon instancia 5º herói Elara (HeroCleric)")
+	var cl: HeroCleric = d.hero as HeroCleric
+	var start_w: WeaponData = RunData.get_active_weapon()
+	check(start_w != null and start_w.weapon_name == "Chama Sagrada", "Elara inicia equipada com Chama Sagrada")
+	_pick_choice(d, 0) # Passo Etéreo II
+
+	d.spawn_enemy("common", cl.global_position + Vector2(110, 0))
+	await frames(4)
+	cl.aim_locked = true
+	cl.facing_angle = 0.0
+	RunData.hp = maxf(1.0, float(RunData.max_hp) - 20.0)
+	var hp0: float = RunData.hp
+	cl._try_active() # Chama Guia
+	check(cl.is_conduit_charged() and RunData.hp > hp0 and RunData.ultimate_charge > 0.0, "Chama Guia cura Elara, carrega Conduíte Divino e gera carga da Ultimate")
+
+	for _s in range(18):
+		await get_tree().physics_frame
+	cl._try_dash()
+	check(cl.dash_cd > 0.0, "Passo Etéreo executa e entra em recarga")
+	await frames(14)
+
+	RunData.ultimate_charge = 100.0
+	cl._try_ultimate()
+	check(cl.is_ultimate_active(), "Intervenção Divina (Ultimate de Elara) ativa")
+	for _u in range(12):
+		await get_tree().physics_frame
+
+	var offers_c: Array = LevelUpSystem.generate_offers()
+	var has_bolt := false
+	for off in offers_c:
+		if String(off.get("kind", "")) == "weapon" and "Raio Guiado" in String(off.get("title", "")):
+			has_bolt = true
+	check(has_bolt, "LevelUpSystem oferece Raio Guiado para Elara")
+
+	SaveManager.data["selected_hero"] = "azlan"
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
+
+
 func _balance_telemetry_check() -> void:
 	SaveManager.data["selected_hero"] = "azlan"
 	RunData.setup_tavern_practice()
@@ -901,6 +951,7 @@ func _balance_telemetry_check() -> void:
 		RunData.WEAPON_STAFF, RunData.WEAPON_TOME, RunData.WEAPON_ORB,
 		RunData.WEAPON_DAGGER, RunData.WEAPON_BOW, RunData.WEAPON_CROSSBOW,
 		RunData.WEAPON_MACE, RunData.WEAPON_HAMMER, RunData.WEAPON_BASTION_SPEAR,
+		RunData.WEAPON_SACRED_FLAME, RunData.WEAPON_GUIDING_BOLT, RunData.WEAPON_RADIANT_MACE,
 	]
 	var dps_ok := true
 	for wp in paths:
@@ -919,4 +970,4 @@ func _balance_telemetry_check() -> void:
 		print("  info Balance %-14s | DPS base: %5.1f | TTK Zumbi: %.2fs | TTK Boss(mid): %4.1fs" % [w.weapon_name, dps, ttk_common, ttk_boss])
 		if dps < 18.0 or dps > 120.0:
 			dps_ok = false
-	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 12 armas (Azlan + Lyra + Kael + Aldric)")
+	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 15 armas (5/5 Heróis GDD)")

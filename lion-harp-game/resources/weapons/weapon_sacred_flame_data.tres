@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "censer_flame_1"
+weapon_animation = "censer/attack_1"
+duration = 0.36
+damage_frame = 6
+movement_impulse = Vector2(10, 0)
+can_cancel_after_frame = 11
+damage_multiplier = 0.95
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "censer_flame_2"
+weapon_animation = "censer/attack_2"
+duration = 0.34
+damage_frame = 6
+movement_impulse = Vector2(10, 0)
+can_cancel_after_frame = 11
+damage_multiplier = 1.05
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "censer_pillar_finisher"
+weapon_animation = "censer/attack_3"
+duration = 0.44
+damage_frame = 8
+movement_impulse = Vector2(16, 0)
+can_cancel_after_frame = 16
+damage_multiplier = 1.4
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Chama Sagrada"
+weapon_type = 8
+hand_offset = Vector2(0, 0)
+proficiency_required = ["cleric"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2")]
+base_damage = 15.0
+primary_attr = "WIS"
+secondary_attr = "CHA"
+reach = 290.0
+knockback = 120.0
+accent_color = Color(1, 0.92, 0.5, 1)
+proficiency_id = "divine_flames"

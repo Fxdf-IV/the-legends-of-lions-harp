@@ -469,6 +469,8 @@ func _spawn_hero() -> void:
 		hero = HeroRogue.new()
 	elif RunData.hero_type == "paladin":
 		hero = HeroPaladin.new()
+	elif RunData.hero_type == "cleric":
+		hero = HeroCleric.new()
 	else:
 		hero = HeroAzlan.new()
 	hero.position = ARENA.get_center() + Vector2(0, 80)
@@ -971,6 +973,13 @@ func _open_kit_choice() -> void:
 			{"tag": "ATIVA", "title": "Julgamento II", "desc": "Recarga cai para 6,0 s com +28% dano e +8 de Escudo de Absorção.", "color": Color(0.75, 0.90, 1.0)},
 		]
 		_choice.open("Prepare-se, Aldric", "Escolha a bênção inicial do Bastião Sagrado — defesa e retribuição.", _current_offers)
+	elif RunData.hero_type == "cleric":
+		_current_offers = [
+			{"tag": "DASH", "title": "Passo Etéreo II", "desc": "Intangibilidade estendida e recarga reduzida (0,96 s).", "color": Color(1.0, 0.94, 0.58)},
+			{"tag": "PASSIVA", "title": "Conduíte Divino II", "desc": "Golpe carregado após curar ou usar Chama Guia causa +65% de dano.", "color": Color(1.0, 0.86, 0.38)},
+			{"tag": "ATIVA", "title": "Chama Guia II", "desc": "Recarga cai para 4,8 s com +28% de dano, cura ampliada e marcação de 5 s.", "color": Color(0.72, 0.96, 1.0)},
+		]
+		_choice.open("Prepare-se, Elara", "Escolha a bênção inicial do Oráculo de Luz — cura e punição sagrada.", _current_offers)
 	else:
 		_current_offers = [
 			{"tag": "DASH", "title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor. Ótimo para atravessar a horda.", "color": Color(0.95, 0.8, 0.5)},
@@ -1138,6 +1147,8 @@ func _on_hero_died() -> void:
 func _on_boss_defeated(_boss_id: String) -> void:
 	if _ending:
 		return
+	if _boss_id == "plague_lord" and SaveManager.has_method("add_relic"):
+		SaveManager.add_relic(1)
 	AudioManager.set_boss_music(false)
 	if boss_index < boss_schedule.size() - 1:
 		var defeated_name: String = _boss.display_name if (_boss != null and is_instance_valid(_boss)) else "Chefe"

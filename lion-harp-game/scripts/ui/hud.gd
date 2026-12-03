@@ -39,6 +39,7 @@ var _challenge_pill: PanelContainer
 var _challenge_label: Label
 var _glyph_pill: PanelContainer
 var _glyph_label: Label
+var _conduit_pill: PanelContainer
 var _radar_title: Label
 var _plasma_label: Label
 var _beast_label: Label
@@ -250,7 +251,7 @@ class AimReticle extends Control:
 
 func _ready() -> void:
 	layer = 10
-	var portrait_file: String = "mage.png" if RunData.hero_type == "mage" else ("rogue.png" if RunData.hero_type == "rogue" else ("paladin.png" if RunData.hero_type == "paladin" else "azlan.png"))
+	var portrait_file: String = "mage.png" if RunData.hero_type == "mage" else ("rogue.png" if RunData.hero_type == "rogue" else ("paladin.png" if RunData.hero_type == "paladin" else ("cleric.png" if RunData.hero_type == "cleric" else "azlan.png")))
 	_tex_portrait_normal = load(HeroAzlan.SPRITE_DIR + portrait_file)
 	_tex_portrait_raged = load(HeroAzlan.SPRITE_DIR + "azlan_raged.png")
 	_build()
@@ -378,6 +379,11 @@ func _build() -> void:
 	_glyph_pill.add_child(_glyph_label)
 	_glyph_pill.visible = false
 	pills_row.add_child(_glyph_pill)
+	_conduit_pill = PanelContainer.new()
+	_conduit_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.22, 0.18, 0.05, 0.94), UIKit.C_GOLD))
+	_conduit_pill.add_child(UIKit.label("☀ CONDUÍTE DIVINO", 12, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2))
+	_conduit_pill.visible = false
+	pills_row.add_child(_conduit_pill)
 
 	# Medalhão do Relógio & Chefe (centro superior)
 	var t_panel := UIKit.panel(UIKit.bg(0.84), Color(0.35, 0.38, 0.32, 0.85))
@@ -459,10 +465,10 @@ func _build() -> void:
 	var ab_vb := VBoxContainer.new()
 	ab_vb.add_theme_constant_override("separation", 4)
 	ab_panel.add_child(ab_vb)
-	var dash_title: String = "Blink Arcano" if RunData.hero_type == "mage" else ("Passo de Sombra" if RunData.hero_type == "rogue" else ("Investida de Escudo" if RunData.hero_type == "paladin" else "Passo do Predador"))
-	var act_title: String = "Onda de Choque" if RunData.hero_type == "mage" else ("Bomba de Fumaça" if RunData.hero_type == "rogue" else ("Julgamento" if RunData.hero_type == "paladin" else "Ponteiro de Ferro"))
-	var ult_title: String = "Chuva de Meteoros" if RunData.hero_type == "mage" else ("X-Strike" if RunData.hero_type == "rogue" else ("Santuário Inviolável" if RunData.hero_type == "paladin" else "Desafiando a Morte"))
-	_dash_bar = _ability_row(ab_vb, "%s  [%s]" % [dash_title, GameManager.describe_action("dash")], Color(0.55, 0.88, 1.0) if RunData.hero_type == "mage" else (Color(0.55, 0.95, 0.72) if RunData.hero_type == "rogue" else (Color(1.0, 0.88, 0.36) if RunData.hero_type == "paladin" else Color(0.95, 0.8, 0.5))))
+	var dash_title: String = "Blink Arcano" if RunData.hero_type == "mage" else ("Passo de Sombra" if RunData.hero_type == "rogue" else ("Investida de Escudo" if RunData.hero_type == "paladin" else ("Passo Etéreo" if RunData.hero_type == "cleric" else "Passo do Predador")))
+	var act_title: String = "Onda de Choque" if RunData.hero_type == "mage" else ("Bomba de Fumaça" if RunData.hero_type == "rogue" else ("Julgamento" if RunData.hero_type == "paladin" else ("Chama Guia" if RunData.hero_type == "cleric" else "Ponteiro de Ferro")))
+	var ult_title: String = "Chuva de Meteoros" if RunData.hero_type == "mage" else ("X-Strike" if RunData.hero_type == "rogue" else ("Santuário Inviolável" if RunData.hero_type == "paladin" else ("Intervenção Divina" if RunData.hero_type == "cleric" else "Desafiando a Morte")))
+	_dash_bar = _ability_row(ab_vb, "%s  [%s]" % [dash_title, GameManager.describe_action("dash")], Color(0.55, 0.88, 1.0) if RunData.hero_type == "mage" else (Color(0.55, 0.95, 0.72) if RunData.hero_type == "rogue" else (Color(1.0, 0.88, 0.36) if RunData.hero_type == "paladin" else (Color(1.0, 0.94, 0.58) if RunData.hero_type == "cleric" else Color(0.95, 0.8, 0.5)))))
 	_active_bar = _ability_row(ab_vb, "%s  [%s]" % [act_title, GameManager.describe_action("active_skill")], Color(1.0, 0.5, 0.35))
 	_ult_label = UIKit.label("%s  [%s]" % [ult_title, GameManager.describe_action("ultimate")], 13, UIKit.C_TEXT)
 	ab_vb.add_child(_ult_label)
@@ -571,6 +577,8 @@ func _process(delta: float) -> void:
 		_stats_label.text = "DEX %d  ·  FOR %d  ·  WIS %d" % [RunData.get_attribute("DEX"), RunData.get_attribute("FOR"), RunData.get_attribute("WIS")]
 	elif RunData.hero_type == "paladin":
 		_stats_label.text = "FOR %d  ·  CON %d  ·  WIS %d" % [RunData.get_attribute("FOR"), RunData.get_attribute("CON"), RunData.get_attribute("WIS")]
+	elif RunData.hero_type == "cleric":
+		_stats_label.text = "WIS %d  ·  CHA %d  ·  CON %d" % [RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON")]
 	else:
 		_stats_label.text = "FOR %d  ·  DEX %d  ·  CON %d" % [RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON")]
 	_xp_bar.value = float(RunData.current_xp) / maxf(1.0, RunData.xp_to_next_level)
@@ -613,6 +621,8 @@ func _process(delta: float) -> void:
 		if glyph_id != "":
 			var glyph_names := {"vanguard": "Vanguarda", "alchemist": "Alquimista", "reaper": "Ceifador", "bastion": "Bastião"}
 			_glyph_label.text = "❖ GLIFO: %s" % String(glyph_names.get(glyph_id, glyph_id.capitalize()))
+	if _conduit_pill != null:
+		_conduit_pill.visible = RunData.hero_type == "cleric" and hero != null and is_instance_valid(hero) and hero.has_method("is_conduit_charged") and bool(hero.call("is_conduit_charged"))
 	if _radar_title != null:
 		var biome: String = String(dungeon.get("biome_name")) if dungeon != null else ""
 		_radar_title.text = biome.to_upper() if biome != "" else "ARENA TÁTICA"
@@ -672,6 +682,11 @@ func _process(delta: float) -> void:
 			if wtex == null:
 				var wtex_map := {0: "weapon_sword", 1: "weapon_axe", 2: "weapon_spear", 3: "weapon_bow", 4: "weapon_crossbow", 5: "weapon_dagger", 6: "weapon_mace", 7: "weapon_hammer", 8: "weapon_staff", 9: "weapon_tome", 10: "weapon_orb"}
 				var wkey: String = String(wtex_map.get(int(w.weapon_type), "weapon_sword"))
+				if RunData.hero_type == "cleric":
+					if int(w.weapon_type) == 8 and ResourceLoader.exists(HeroAzlan.SPRITE_DIR + "weapon_censer.png"):
+						wkey = "weapon_censer"
+					elif int(w.weapon_type) == 10 and ResourceLoader.exists(HeroAzlan.SPRITE_DIR + "weapon_holy_bolt.png"):
+						wkey = "weapon_holy_bolt"
 				if not _weapon_tex_cache.has(wkey):
 					_weapon_tex_cache[wkey] = load(HeroAzlan.SPRITE_DIR + wkey + ".png")
 				wtex = _weapon_tex_cache[wkey]
@@ -715,7 +730,7 @@ func _process(delta: float) -> void:
 			if _ult_bar_mode != 0:
 				_ult_bar_mode = 0
 				UIKit.set_bar_color(_ult_bar, Color(1.0, 0.85, 0.3))
-			var uactive_title: String = "CHUVA DE METEOROS" if RunData.hero_type == "mage" else ("X-STRIKE" if RunData.hero_type == "rogue" else ("SANTUÁRIO INVIOLÁVEL" if RunData.hero_type == "paladin" else "DESAFIANDO A MORTE"))
+			var uactive_title: String = "CHUVA DE METEOROS" if RunData.hero_type == "mage" else ("X-STRIKE" if RunData.hero_type == "rogue" else ("SANTUÁRIO INVIOLÁVEL" if RunData.hero_type == "paladin" else ("INTERVENÇÃO DIVINA" if RunData.hero_type == "cleric" else "DESAFIANDO A MORTE")))
 			_ult_label.text = "%s  %.1fs" % [uactive_title, hero.get_ult_time_left()]
 		else:
 			_ult_bar.value = RunData.ultimate_charge / 100.0
@@ -724,7 +739,7 @@ func _process(delta: float) -> void:
 			if _ult_bar_mode != next_mode:
 				_ult_bar_mode = next_mode
 				UIKit.set_bar_color(_ult_bar, Color(1.0, 0.55, 0.2) if is_ready else Color(0.9, 0.3, 0.2))
-			var uidle_title: String = "Chuva de Meteoros" if RunData.hero_type == "mage" else ("X-Strike" if RunData.hero_type == "rogue" else ("Santuário Inviolável" if RunData.hero_type == "paladin" else "Desafiando a Morte"))
+			var uidle_title: String = "Chuva de Meteoros" if RunData.hero_type == "mage" else ("X-Strike" if RunData.hero_type == "rogue" else ("Santuário Inviolável" if RunData.hero_type == "paladin" else ("Intervenção Divina" if RunData.hero_type == "cleric" else "Desafiando a Morte")))
 			_ult_label.text = "%s  [%s]%s" % [uidle_title, GameManager.describe_action("ultimate"), "  PRONTA!" if is_ready else ""]
 		if hero.current_interactable != null and is_instance_valid(hero.current_interactable):
 			_prompt_label.text = "[%s] %s" % [GameManager.describe_action("interact"), hero.current_interactable.get_prompt()]

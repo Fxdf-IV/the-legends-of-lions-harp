@@ -313,6 +313,8 @@ func _spawn_selected_hero(pos: Vector2) -> HeroBase:
 		h = HeroRogue.new()
 	elif h_id == "paladin":
 		h = HeroPaladin.new()
+	elif h_id == "cleric":
+		h = HeroCleric.new()
 	else:
 		h = HeroAzlan.new()
 	h.combat_enabled = true
@@ -325,7 +327,7 @@ func _spawn_selected_hero(pos: Vector2) -> HeroBase:
 
 
 func select_hero(hero_id: String) -> void:
-	if not hero_id in ["azlan", "mage", "rogue", "paladin"]:
+	if not hero_id in ["azlan", "mage", "rogue", "paladin", "cleric"]:
 		return
 	SaveManager.data["selected_hero"] = hero_id
 	SaveManager.save_game()
@@ -336,7 +338,7 @@ func select_hero(hero_id: String) -> void:
 		hero.queue_free()
 	hero = _spawn_selected_hero(pos)
 	hero.input_locked = was_locked
-	var hlabel: String = "Lyra (Arcanista)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else ("Aldric (Paladino)" if hero_id == "paladin" else "Azlan (Leonino)"))
+	var hlabel: String = "Lyra (Arcanista)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else ("Aldric (Paladino)" if hero_id == "paladin" else ("Elara (Clériga)" if hero_id == "cleric" else "Azlan (Leonino)")))
 	_show_hint("Herói selecionado: %s. Teste suas armas/skills no Boneco de Treino!" % hlabel)
 
 
@@ -502,6 +504,8 @@ func _talk_to_bard(_h: Node) -> void:
 		line = "Orfeo: As cordas da Harpa ressoam com o Fluxo Arcano de Lyra."
 	elif cur_h == "paladin":
 		line = "Orfeo: O escudo de Aldric sustenta a própria Lion's Harp! A canção do Bastião ecoa forte."
+	elif cur_h == "cleric":
+		line = "Orfeo: A luz de Elara transforma feridas em acordes dourados pela taverna."
 	elif lore_n >= 4:
 		line = "Orfeo: Com %d fragmentos recuperados, a canção antiga da Lion's Harp está quase completa!" % lore_n
 	elif wins > 0:
@@ -929,6 +933,7 @@ func _build_hero_room_panel() -> void:
 		["mage", "Lyra — Arcanista", "INT / WIS · Cajado, Tomo, Orbe · Blink Arcano · Chuva de Meteoros"],
 		["rogue", "Kael — Assassino de Sombras", "DEX / FOR · Adagas, Arco, Besta · Passo de Sombra (2×) · X-Strike"],
 		["paladin", "Aldric — Bastião Sagrado", "FOR / CON · Maça, Martelo, Lança · Investida de Escudo · Santuário Inviolável"],
+		["cleric", "Elara — Oráculo de Luz", "WIS / CHA · Chama Sagrada, Raio Guiado, Maça · Passo Etéreo · Intervenção Divina"],
 	]
 	for hdef in heroes:
 		var hid: String = String(hdef[0])

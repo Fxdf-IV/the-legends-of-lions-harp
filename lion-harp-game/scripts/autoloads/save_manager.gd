@@ -304,7 +304,7 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	if not clean["preferred_mode"] in ["demo", "short"]:
 		clean["preferred_mode"] = "demo"
 	clean["selected_hero"] = String(raw.get("selected_hero", "azlan"))
-	if not clean["selected_hero"] in ["azlan", "mage", "rogue", "paladin"]:
+	if not clean["selected_hero"] in ["azlan", "mage", "rogue", "paladin", "cleric"]:
 		clean["selected_hero"] = "azlan"
 	var ug: Variant = raw.get("unlocked_glyphs", [])
 	var ug_clean: Array = []

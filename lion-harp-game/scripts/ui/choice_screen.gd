@@ -207,6 +207,12 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 			tex_name = "weapon_bow"
 		elif "dagger" in path_s:
 			tex_name = "weapon_dagger"
+		elif "sacred_flame" in path_s:
+			tex_name = "weapon_censer"
+		elif "guiding_bolt" in path_s:
+			tex_name = "weapon_holy_bolt"
+		elif "radiant_mace" in path_s:
+			tex_name = "weapon_mace"
 		var icon_path: String = HeroAzlan.SPRITE_DIR + tex_name + ".png"
 		if not ResourceLoader.exists(icon_path):
 			icon_path = HeroAzlan.SPRITE_DIR + "weapon_sword.png"

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_weapon_data"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_combo_move"]
+
+[sub_resource type="Resource" id="move_0"]
+script = ExtResource("2_combo_move")
+body_animation = "bolt_cast_1"
+weapon_animation = "bolt/attack_1"
+duration = 0.30
+damage_frame = 5
+movement_impulse = Vector2(8, 0)
+can_cancel_after_frame = 10
+damage_multiplier = 0.95
+
+[sub_resource type="Resource" id="move_1"]
+script = ExtResource("2_combo_move")
+body_animation = "bolt_cast_2"
+weapon_animation = "bolt/attack_2"
+duration = 0.28
+damage_frame = 5
+movement_impulse = Vector2(8, 0)
+can_cancel_after_frame = 9
+damage_multiplier = 1.0
+
+[sub_resource type="Resource" id="move_2"]
+script = ExtResource("2_combo_move")
+body_animation = "bolt_nova_finisher"
+weapon_animation = "bolt/attack_3"
+duration = 0.36
+damage_frame = 7
+movement_impulse = Vector2(12, 0)
+can_cancel_after_frame = 13
+damage_multiplier = 1.35
+
+[resource]
+script = ExtResource("1_weapon_data")
+weapon_name = "Raio Guiado"
+weapon_type = 10
+hand_offset = Vector2(0, 0)
+proficiency_required = ["cleric"]
+combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2")]
+base_damage = 13.5
+primary_attr = "WIS"
+secondary_attr = "CHA"
+reach = 360.0
+knockback = 105.0
+accent_color = Color(0.7, 0.96, 1, 1)
+proficiency_id = "guiding_bolts"

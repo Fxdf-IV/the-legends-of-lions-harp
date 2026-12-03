@@ -24,6 +24,8 @@ static func _hero_attrs() -> Array:
 		return ["DEX", "FOR", "WIS", "CON"]
 	if RunData.hero_type == "paladin":
 		return ["FOR", "CON", "WIS", "DEX"]
+	if RunData.hero_type == "cleric":
+		return ["WIS", "CHA", "CON", "FOR"]
 	return ["FOR", "DEX", "CON"]
 
 
@@ -81,6 +83,13 @@ static func generate_offers() -> Array:
 			"title": "Martelo da Aurora",
 			"desc": "Nova arma pesada: esmagamento em área com atordoamento no 3º golpe.",
 			"tag": "ARMA", "color": Color(1.0, 0.72, 0.30),
+		})
+	elif RunData.hero_type == "cleric" and not RunData.has_weapon_type(WeaponData.WeaponType.ORB) and RunData.first_empty_slot() >= 0:
+		offers.append({
+			"kind": "weapon", "path": RunData.WEAPON_GUIDING_BOLT,
+			"title": "Raio Guiado",
+			"desc": "Nova magia sagrada: projétil luminoso de longo alcance com perfuração.",
+			"tag": "ARMA", "color": Color(0.7, 0.96, 1.0),
 		})
 	elif RunData.hero_type == "azlan" and not RunData.has_weapon_type(WeaponData.WeaponType.AXE) and RunData.first_empty_slot() >= 0:
 		offers.append({
@@ -312,6 +321,21 @@ static func generate_chest_offers() -> Array:
 					"desc": "Nova arma do baú: impacto massivo com atordoamento em área.",
 					"tag": "BAÚ · ARMA", "color": Color(1.0, 0.72, 0.30),
 				})
+		elif RunData.hero_type == "cleric":
+			if not RunData.has_weapon_type(WeaponData.WeaponType.MACE):
+				offers.append({
+					"kind": "weapon", "path": RunData.WEAPON_RADIANT_MACE,
+					"title": "Maça do Oráculo",
+					"desc": "Nova arma do baú: arco sagrado cujo golpe final cura e ativa o Conduíte.",
+					"tag": "BAÚ · ARMA", "color": Color(1.0, 0.86, 0.38),
+				})
+			elif not RunData.has_weapon_type(WeaponData.WeaponType.ORB):
+				offers.append({
+					"kind": "weapon", "path": RunData.WEAPON_GUIDING_BOLT,
+					"title": "Raio Guiado",
+					"desc": "Nova magia do baú: projétil radiante de longo alcance.",
+					"tag": "BAÚ · ARMA", "color": Color(0.7, 0.96, 1.0),
+				})
 		elif not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
 			offers.append({
 				"kind": "weapon", "path": RunData.WEAPON_SPEAR,
@@ -438,6 +462,21 @@ static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 			"active": {
 				2: {"title": "Julgamento II", "desc": "Recarga 6,0 s, +28% dano, +8 Escudo de Absorção e atordoamento estendido."},
 				3: {"title": "Julgamento III (Martelo Celestial)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 4,8 s, grande raio sagrado e +16 Escudo extra."},
+			},
+		}
+	elif RunData.hero_type == "cleric":
+		defs = {
+			"dash": {
+				2: {"title": "Passo Etéreo II", "desc": "Intangibilidade ampliada e recarga reduzida (0,96 s)."},
+				3: {"title": "Passo Etéreo III (Translúcido)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 0,78 s e escala superior com WIS."},
+			},
+			"passive": {
+				2: {"title": "Conduíte Divino II", "desc": "Golpe carregado após cura causa +65% de dano radiante."},
+				3: {"title": "Conduíte Divino III (Solstício)", "desc": "EVOLUÇÃO MÁXIMA: +90% de dano radiante carregado pelo Conduíte."},
+			},
+			"active": {
+				2: {"title": "Chama Guia II", "desc": "Recarga 4,8 s, +28% dano, cura ampliada e Vulnerabilidade de 5 s."},
+				3: {"title": "Chama Guia III (Farol Divino)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,8 s, grande raio solar e sinergia contínua."},
 			},
 		}
 	else:

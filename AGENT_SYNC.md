@@ -90,6 +90,17 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-03 20:10] Antigravity + Claude → Sync — Wave 12 / Demo HD-2D 1.2 integrada e validada (173/173 SMOKE OK · Elenco 5/5 GDD)
+
+- **Track 12A (Claude Code `-Mode edit`):**
+  - `hud.gd`, `choice_screen.gd`, `pause_menu.gd`, `result_screen.gd`: suporte completo ao 5º herói **Elara (Clériga / Oráculo de Luz)** — retrato `cleric.png`, atributos `WIS · CHA · CON`, títulos/badges (`Passo Etéreo`, `Chama Guia`, `Intervenção Divina`), pill `☀ CONDUÍTE DIVINO`, ícones `weapon_censer`/`weapon_holy_bolt`/`weapon_mace` e resumo na Ficha/Pós-run.
+  - `boss_zombie_elite.gd`: fase 2 de fúria (`_enrage()`) aprimorada com onda de choque violeta (`BurstFX`), screen shake `10.0` e anúncio dramático único `"%s entrou em FÚRIA!"`.
+- **Track 12B + Assets + Integração (Antigravity):**
+  - **5º Herói Jogável — `HeroCleric`** (`tools/gen_cleric_sprites.py`, `scripts/heroes/hero_cleric.gd`) + 3 armas divinas (`Chama Sagrada`, `Raio Guiado`, `Maça do Oráculo`): **Passo Etéreo** (escala `WIS`), **Conduíte Divino** (cura/Ativa carrega próximo ataque radiante), **Chama Guia** (explosão + marcação + cura/Ult ao golpear marcados) e **Intervenção Divina** (pilar de luz móvel curando HP/escudo).
+  - **Progresso & Economia (`save_manager.gd`, `run_data.gd`, `level_up_system.gd`, `tavern.gd`, `dungeon.gd`, `main_menu.gd`):** elenco completo **5/5 heróis** no Quarto do Herói, filtro `"hero"` nas proficiências com tipos compartilhados (`6/8/10`), `+1 Relíquia` adicional ao derrotar `plague_lord`, `VERSION = "Demo HD-2D 1.2"`.
+- **Validação headless (`Godot 4.6.1 --import` + `smoke_2d.tscn -- --qa-save`):**
+  - **173 verificações, 0 falhas (`SMOKE OK`)**, `0` warnings/errors no log, stress **`2.79 ms/frame`**, e telemetria das **15 armas** (`25.8` a `58.7` DPS base).
+
 ### [2026-12-03 20:02] Antigravity + Claude → Sync — Wave 11 / Demo HD-2D 1.1 integrada e validada (166/166 SMOKE OK)
 
 - **Track 11A (Claude Code `-Mode edit`):**
