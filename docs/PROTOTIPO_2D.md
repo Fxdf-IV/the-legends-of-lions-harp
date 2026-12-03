@@ -98,6 +98,10 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
 - **Demo HD-2D 1.4 (03/12/2026 — Identidade Mecânica dos 3 Biomas, Santuários, Seletor de Bioma, Killstreak & `DungeonBiomes`):**
   - **Refatoração & Biomas Vivos (`dungeon_biomes.gd`, `dungeon.gd`, `tavern.gd`, `save_manager.gd`):** dados, layouts e perigos ambientais (`Rajada Glacial` no Gelo, `Poças de Esporos` na Peste) extraídos para `DungeonBiomes`; cada bioma ganhou um **Santuário de Bioma** interativo (`Chama`, `Glacial`, `Peste`) marcado no minimapa; Porta da Taverna permite escolher o bioma preferido (`preferred_biome`).
   - **Sequência de Abates / Killstreak (`run_data.gd`, `hud.gd`, `combat.gd`, `pause_menu.gd`, `result_screen.gd`):** abates consecutivos em até `4,2 s` acumulam Killstreak com marcos em `×10`, `×25` e `×50` (+velocidade/ouro e pill na HUD), persistindo `best_killstreak`; `VERSION = "Demo HD-2D 1.4"`, **187/187 `SMOKE OK`**.
+- **Demo HD-2D 1.5 (03/12/2026 — Dificuldades Escaláveis, Alto Contraste para Daltonismo, `TavernPanels` & Compêndio):**
+  - **Dificuldades Escaláveis (`run_data.gd`, `dungeon.gd`, `hero_base.gd`, `tavern_panels.gd`, `hud.gd`, `pause_menu.gd`, `result_screen.gd`):** modos `Padrão`, `Veterano` (`1.30×` HP / `1.20×` dano / `+25%` espólio) e `Pesadelo` (`1.65×` HP / `1.45×` dano / `+50%` espólio + `+1 Relíquia` na vitória) alternáveis na porta da Taverna.
+  - **Modo Alto Contraste (`options_builder.gd`, `telegraph.gd`, `hazard_zone.gd`, `save_manager.gd`):** opção persistente para daltonismo com paleta Okabe-Ito e anéis duplos brancos em telegraphs e zonas de perigo.
+  - **`TavernPanels`, Compêndio & 10 Conquistas (`tavern_panels.gd`, `tavern.gd`, `save_manager.gd`, `main_menu.gd`):** extração dos painéis da Taverna (`-319` linhas em `tavern.gd`), 5ª aba **Compêndio** na Crônica da Harpa, **10 Conquistas permanentes** (`streak_25`, `nightmare_win`), `VERSION = "Demo HD-2D 1.5"` e **194/194 `SMOKE OK`** (`2.74 ms/frame`).
 
 ## Controles padrão
 

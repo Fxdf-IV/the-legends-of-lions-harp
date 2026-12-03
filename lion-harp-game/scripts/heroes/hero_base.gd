@@ -240,7 +240,7 @@ func take_damage(amount: int, source: Node = null) -> void:
 			RunData.set_attack_flag("guaranteed_crit", true)
 		EventBus.emit_signal("hero_dodged")
 		return
-	amount = maxi(1, int(round(float(amount) * RunData.get_damage_reduction_mult())))
+	amount = maxi(1, int(round(float(amount) * RunData.get_enemy_damage_mult() * RunData.get_damage_reduction_mult())))
 	var eff_amount: float = float(amount)
 	var source_tag: String = source.name if is_instance_valid(source) else "enemy"
 	_on_damage_received(eff_amount, source_tag)

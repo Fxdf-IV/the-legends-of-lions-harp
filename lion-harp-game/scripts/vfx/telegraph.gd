@@ -58,11 +58,15 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var hc: bool = bool(SaveManager.get_setting("high_contrast"))
+	var draw_col: Color = Color(1.0, 0.86, 0.14) if hc else color
 	var k: float = clampf(_t / duration, 0.0, 1.0)
 	var pulse: float = 0.5 + 0.5 * sin(_t * 18.0)
-	var edge: Color = Color(color.r, color.g, color.b, 0.65 + 0.35 * pulse)
-	var fill: Color = Color(color.r, color.g, color.b, 0.14)
-	var fill2: Color = Color(color.r, color.g, color.b, 0.38)
+	var edge: Color = Color(draw_col.r, draw_col.g, draw_col.b, 0.65 + 0.35 * pulse)
+	var fill: Color = Color(draw_col.r, draw_col.g, draw_col.b, 0.14)
+	var fill2: Color = Color(draw_col.r, draw_col.g, draw_col.b, 0.38)
+	var edge_width: float = 4.0 if hc else 3.0
+	var line_width: float = 4.0 if hc else 2.5
 	if shape == "line":
 		var dir: Vector2 = line_to.normalized()
 		var side: Vector2 = dir.orthogonal() * width * 0.5
@@ -71,9 +75,13 @@ func _draw() -> void:
 		var inner_end: Vector2 = line_to * k
 		var inner := PackedVector2Array([side, inner_end + side, inner_end - side, -side])
 		draw_colored_polygon(inner, fill2)
-		draw_polyline(PackedVector2Array([side, line_to + side, line_to - side, -side, side]), edge, 2.5)
+		draw_polyline(PackedVector2Array([side, line_to + side, line_to - side, -side, side]), edge, line_width)
+		if hc:
+			draw_polyline(PackedVector2Array([side, line_to + side, line_to - side, -side, side]), Color(1.0, 1.0, 1.0, 0.9), 1.8)
 	else:
 		draw_circle(Vector2.ZERO, radius, fill)
 		draw_circle(Vector2.ZERO, radius * k, fill2)
 		draw_arc(Vector2.ZERO, radius * k, 0.0, TAU, 40, Color(1.0, 0.9, 0.8, 0.55), 1.5)
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, edge, 3.0)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, edge, edge_width)
+		if hc:
+			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, Color(1.0, 1.0, 1.0, 0.9), 1.8)

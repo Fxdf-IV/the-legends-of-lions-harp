@@ -81,6 +81,8 @@ const ACHIEVEMENTS: Array = [
 	{"id": "glyph_bearer", "title": "Portador de Glifo", "desc": "Desbloqueie um Glifo no Relicário da Harpa."},
 	{"id": "endless_5m", "title": "Sobrevivente do Abismo", "desc": "Sobreviva por 5 minutos ou mais no Modo Infinito."},
 	{"id": "five_heroes", "title": "Companhia da Harpa", "desc": "Entre na dungeon com todos os 5 heróis do elenco."},
+	{"id": "streak_25", "title": "Frenesi Imparável", "desc": "Alcance uma Sequência de Abates de ×25 em combate."},
+	{"id": "nightmare_win", "title": "Lenda da Harpa", "desc": "Conquiste uma vitória na dificuldade Pesadelo."},
 ]
 
 # Mercado de Caravana (GDD §10): muda a cada 3 runs baseado em runs / 3
@@ -209,6 +211,7 @@ func _default_data() -> Dictionary:
 		"caravan_buff": "",
 		"preferred_mode": "demo",
 		"preferred_biome": -1,
+		"difficulty": "normal",
 		"selected_hero": "azlan",
 		"unlocked_glyphs": [],
 		"active_glyph": "",
@@ -232,6 +235,7 @@ func _default_data() -> Dictionary:
 			"camera_lookahead": true,
 			"shake_intensity": 1.0,
 			"auto_pause_unfocus": true,
+			"high_contrast": false,
 			"keybindings": {},
 		},
 	}
@@ -310,6 +314,7 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 		clean["settings"]["camera_lookahead"] = bool(s.get("camera_lookahead", true))
 		clean["settings"]["shake_intensity"] = clampf(float(s.get("shake_intensity", 1.0 if bool(s.get("screen_shake", true)) else 0.0)), 0.0, 1.0)
 		clean["settings"]["auto_pause_unfocus"] = bool(s.get("auto_pause_unfocus", true))
+		clean["settings"]["high_contrast"] = bool(s.get("high_contrast", false))
 		var kb: Variant = s.get("keybindings", {})
 		clean["settings"]["keybindings"] = kb if typeof(kb) == TYPE_DICTIONARY else {}
 
@@ -323,6 +328,8 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	if not clean["preferred_mode"] in ["demo", "short", "endless"]:
 		clean["preferred_mode"] = "demo"
 	clean["preferred_biome"] = clampi(int(raw.get("preferred_biome", -1)), -1, 2)
+	var diff_raw: String = String(raw.get("difficulty", "normal"))
+	clean["difficulty"] = diff_raw if diff_raw in ["normal", "veteran", "nightmare"] else "normal"
 	clean["best_killstreak"] = maxi(0, int(raw.get("best_killstreak", 0)))
 	clean["selected_hero"] = String(raw.get("selected_hero", "azlan"))
 	if not clean["selected_hero"] in ["azlan", "mage", "rogue", "paladin", "cleric"]:
@@ -552,6 +559,8 @@ func evaluate_achievements(stats: Dictionary) -> Array:
 		["glyph_bearer", not (data.get("unlocked_glyphs", []) as Array).is_empty()],
 		["endless_5m", String(stats.get("mode", "")) == "endless" and float(stats.get("time", 0.0)) >= 300.0],
 		["five_heroes", (data.get("heroes_played", []) as Array).size() >= 5],
+		["streak_25", maxi(int(stats.get("best_killstreak", 0)), get_value("best_killstreak")) >= 25],
+		["nightmare_win", bool(stats.get("victory", false)) and String(stats.get("difficulty", "normal")) == "nightmare"],
 	]
 	var unlocked_titles: Array = []
 	for pair in checks:
@@ -568,6 +577,8 @@ func get_setting(key: String) -> Variant:
 	var v: Variant = data["settings"].get(key)
 	if v == null and (key == "flashes" or key == "hd2d_dof" or key == "camera_lookahead"):
 		return true
+	if v == null and key == "high_contrast":
+		return false
 	return v
 
 

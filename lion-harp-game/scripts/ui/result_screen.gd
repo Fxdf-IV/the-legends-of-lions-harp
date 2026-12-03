@@ -41,7 +41,9 @@ func show_result(r: Dictionary, cause: String) -> void:
 	_vb.add_child(HSeparator.new())
 	var mode_s: String = String(r.get("mode", ""))
 	var mode_label: String = "Modo Infinito" if mode_s == "endless" else ("Demo 15m" if mode_s == "demo" else "Curta 5:30")
-	var stats: String = "Tempo: %s    Nível: %d    Abates: %d    %s" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0)), mode_label]
+	var diff_s: String = String(r.get("difficulty", "normal"))
+	var diff_tag: String = " · Veterano" if diff_s == "veteran" else (" · Pesadelo" if diff_s == "nightmare" else "")
+	var stats: String = "Tempo: %s    Nível: %d    Abates: %d    %s%s" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0)), mode_label, diff_tag]
 	_vb.add_child(UIKit.label(stats, 18, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 	var fusions: Array = r.get("fusions", [])
 	if fusions.is_empty() and bool(r.get("plasma", false)):
@@ -61,6 +63,8 @@ func show_result(r: Dictionary, cause: String) -> void:
 	if dmg_text != "":
 		_vb.add_child(UIKit.label(dmg_text, 14, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
 	_vb.add_child(HSeparator.new())
+	if int(r.get("difficulty_relic", 0)) > 0:
+		_vb.add_child(UIKit.label("✦ +%d Relíquia (Vitória Pesadelo)" % int(r.get("difficulty_relic", 0)), 16, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	_vb.add_child(UIKit.label("Levado para a taverna", 22, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	_vb.add_child(_reward_row("Ouro", int(r.get("gold_found", 0)), int(r.get("gold", 0))))
 	_vb.add_child(_reward_row("Sucata", int(r.get("scrap_found", 0)), int(r.get("scrap", 0))))
@@ -102,7 +106,8 @@ func _build_summary_text(r: Dictionary) -> String:
 			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
 		weapons.append("%s%s" % [w.weapon_name, inf_text])
 	var weapons_text: String = " · ".join(weapons) if not weapons.is_empty() else "—"
-	var hero_line: String = "Herói: Lyra (Arcanista)\n" if is_mage else ("Herói: Kael (Rogue)\n" if is_rogue else ("Herói: Aldric (Paladino · Bastião Sagrado)\n" if is_paladin else ("Herói: Elara (Clériga · Oráculo de Luz)\n" if is_cleric else "Herói: Azlan\n")))
+	var hero_meta: Dictionary = RunData.get_hero_meta()
+	var hero_line: String = "Herói: %s (%s)\n" % [String(hero_meta.get("name", "Azlan")), String(hero_meta.get("title", "Leonino Fighter"))]
 	var stats_line: String
 	if is_mage:
 		stats_line = "INT %d · WIS %d · CHA %d · CON %d  ·  Blink Nv %d · Fluxo Nv %d · Onda Nv %d" % [

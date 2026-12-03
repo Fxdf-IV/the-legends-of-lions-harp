@@ -88,6 +88,12 @@ const HERO_META: Dictionary = {
 	"cleric": {"name": "Elara", "title": "Oráculo de Luz", "dash": "Passo Etéreo", "passive": "Conduíte Divino", "active": "Chama Guia", "ult": "Intervenção Divina", "portrait": "cleric.png"},
 }
 
+const DIFFICULTY_DEFS: Dictionary = {
+	"normal": {"name": "Padrão", "hp_mult": 1.0, "dmg_mult": 1.0, "reward_mult": 1.0, "elite_mult": 1.0, "bonus_relic": 0},
+	"veteran": {"name": "Veterano", "hp_mult": 1.30, "dmg_mult": 1.20, "reward_mult": 1.25, "elite_mult": 0.80, "bonus_relic": 0},
+	"nightmare": {"name": "Pesadelo", "hp_mult": 1.65, "dmg_mult": 1.45, "reward_mult": 1.50, "elite_mult": 0.65, "bonus_relic": 1},
+}
+
 
 static func get_hero_meta(id: String = "") -> Dictionary:
 	var h: String = id if id != "" else RunData.hero_type
@@ -118,6 +124,7 @@ var proficiencies: Dictionary = {}
 
 # ─── Modo, Refeição & Contratos ──────────────────────────────────────────────
 var run_mode: String = "short"   # "short" (5:30 · 1 chefe) | "demo" (15:00 · 3 chefes)
+var difficulty: String = "normal"  # "normal" | "veteran" | "nightmare"
 var biome_name: String = "Cripta Sombria"
 var active_glyph: String = ""
 var killstreak: int = 0
@@ -172,6 +179,9 @@ func start_new_run(override_mode: String = "") -> void:
 		run_mode = override_mode
 	elif SaveManager.data.has("preferred_mode"):
 		run_mode = String(SaveManager.data.get("preferred_mode", "short"))
+	difficulty = String(SaveManager.data.get("difficulty", "normal"))
+	if not DIFFICULTY_DEFS.has(difficulty):
+		difficulty = "normal"
 	if SaveManager.has_method("consume_active_meal"):
 		active_meal = String(SaveManager.consume_active_meal())
 		_apply_meal_buffs(active_meal)
@@ -231,6 +241,7 @@ func reset() -> void:
 	active_meal = ""
 	active_glyph = ""
 	biome_name = "Cripta Sombria"
+	difficulty = "normal"
 	killstreak = 0
 	best_killstreak = 0
 	killstreak_time = 0.0
@@ -281,25 +292,44 @@ func record_damage(source_name: String, amount: float) -> void:
 	damage_by_source[source_name] = float(damage_by_source.get(source_name, 0.0)) + amount
 
 
+func get_difficulty_def() -> Dictionary:
+	return DIFFICULTY_DEFS.get(difficulty, DIFFICULTY_DEFS["normal"])
+
+
+func get_enemy_hp_mult() -> float:
+	return float(get_difficulty_def().get("hp_mult", 1.0))
+
+
+func get_enemy_damage_mult() -> float:
+	return float(get_difficulty_def().get("dmg_mult", 1.0))
+
+
+func get_reward_mult() -> float:
+	return float(get_difficulty_def().get("reward_mult", 1.0))
+
+
 func build_result(victory: bool, is_extraction: bool = false) -> Dictionary:
 	# Regras do protótipo: vitória/extração entrega 100%; derrota preserva 40% da sucata e 50% do XP, sem ouro
-	var scrap_total: int = int(kills / 4.0) + (25 if boss_defeated else 0)
-	var xp_total: int = int(total_xp_earned / 2.0) + (60 if boss_defeated else 0)
+	var rmult: float = get_reward_mult()
+	var gold_total: int = int(round(float(gold) * rmult))
+	var scrap_total: int = int(round(float(int(kills / 4.0) + (25 if boss_defeated else 0)) * rmult))
+	var xp_total: int = int(round(float(int(total_xp_earned / 2.0) + (60 if boss_defeated else 0)) * rmult))
 	var result: Dictionary = {
 		"victory": victory,
 		"extracted": is_extraction,
 		"mode": run_mode,
+		"difficulty": difficulty,
 		"bosses_killed": bosses_killed,
 		"time": run_time,
 		"kills": kills,
 		"level": current_level,
 		"plasma": plasma_active,
-		"gold_found": gold,
+		"gold_found": gold_total,
 		"scrap_found": scrap_total,
 		"xp_found": xp_total,
 	}
 	if victory or is_extraction:
-		result["gold"] = gold
+		result["gold"] = gold_total
 		result["scrap"] = scrap_total
 		result["xp"] = xp_total
 	else:

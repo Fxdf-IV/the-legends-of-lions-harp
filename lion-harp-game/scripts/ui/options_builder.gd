@@ -49,6 +49,12 @@ static func add_options(parent: Control) -> void:
 	la.add_theme_font_size_override("font_size", 17)
 	la.toggled.connect(func(on: bool): SaveManager.set_setting("camera_lookahead", on))
 	parent.add_child(la)
+	var hc := CheckBox.new()
+	hc.text = "Modo Alto Contraste (daltonismo)"
+	hc.button_pressed = bool(SaveManager.get_setting("high_contrast"))
+	hc.add_theme_font_size_override("font_size", 17)
+	hc.toggled.connect(func(on: bool): SaveManager.set_setting("high_contrast", on))
+	parent.add_child(hc)
 	var fs := CheckBox.new()
 	fs.text = "Tela cheia (F11)"
 	fs.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

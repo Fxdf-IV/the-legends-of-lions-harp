@@ -81,12 +81,18 @@ func _apply_tick() -> void:
 func _draw() -> void:
 	var fade: float = clampf(life / minf(0.6, duration), 0.0, 1.0)
 	var pulse: float = 0.5 + 0.5 * sin(_anim_t * 6.0)
+	var hc: bool = bool(SaveManager.get_setting("high_contrast"))
+	var draw_col: Color = (Color(1.0, 0.38, 0.82) if hostile else Color(0.22, 0.92, 1.0)) if hc else color
+	var edge_width: float = 3.6 if hc else 2.5
+	var edge_alpha: float = (0.85 + 0.10 * pulse) * fade if hc else (0.55 + 0.25 * pulse) * fade
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.62))
-	draw_circle(Vector2.ZERO, radius, Color(color.r, color.g, color.b, (0.16 + 0.06 * pulse) * fade))
-	draw_circle(Vector2.ZERO, radius * 0.58, Color(color.r, color.g, color.b, 0.22 * fade))
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(color.r, color.g, color.b, (0.55 + 0.25 * pulse) * fade), 2.5)
+	draw_circle(Vector2.ZERO, radius, Color(draw_col.r, draw_col.g, draw_col.b, (0.16 + 0.06 * pulse) * fade))
+	draw_circle(Vector2.ZERO, radius * 0.58, Color(draw_col.r, draw_col.g, draw_col.b, 0.22 * fade))
+	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(draw_col.r, draw_col.g, draw_col.b, edge_alpha), edge_width)
+	if hc and hostile:
+		draw_arc(Vector2.ZERO, radius * 0.78, 0.0, TAU, 28, Color(1.0, 1.0, 1.0, 0.78 * fade), 1.8)
 	for i in range(4):
 		var a: float = _anim_t * 1.4 + i * TAU * 0.25
 		var bp := Vector2(cos(a), sin(a)) * (radius * (0.35 + 0.35 * fmod(_anim_t * 0.8 + i * 0.3, 1.0)))
-		draw_circle(bp, 3.2, Color(minf(1.0, color.r + 0.25), minf(1.0, color.g + 0.25), minf(1.0, color.b + 0.25), 0.65 * fade))
+		draw_circle(bp, 3.2, Color(minf(1.0, draw_col.r + 0.25), minf(1.0, draw_col.g + 0.25), minf(1.0, draw_col.b + 0.25), 0.65 * fade))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

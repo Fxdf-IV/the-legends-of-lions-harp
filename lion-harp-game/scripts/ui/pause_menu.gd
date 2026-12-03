@@ -97,6 +97,9 @@ func _build_sheet_text() -> String:
 				extra_attrs.append("%s %d" % [ak, av])
 		if not extra_attrs.is_empty():
 			lines.append(" · ".join(extra_attrs))
+	var diff_id: String = String(RunData.get("difficulty")) if RunData.get("difficulty") != null else "normal"
+	var diff_labels: Dictionary = {"veteran": "Veterano (+25% espólio)", "nightmare": "Pesadelo (+50% + ✦1)"}
+	lines.append("Dificuldade: %s" % String(diff_labels.get(diff_id, "Padrão")))
 	lines.append("Dano Total: +%d%%" % int(round((RunData.get_forge_damage_mult() - 1.0) * 100.0)))
 	lines.append("Vel. Ataque: +%d%%" % int(round((RunData.get_attack_speed_mult() - 1.0) * 100.0)))
 	lines.append("Crítico: %d%%" % int(round(RunData.get_crit_chance() * 100.0)))

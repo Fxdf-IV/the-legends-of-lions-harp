@@ -644,7 +644,8 @@ func _update_director(delta: float) -> void:
 	if t >= 120.0 and not _boss_spawned:
 		_elite_t -= delta
 		if _elite_t <= 0.0:
-			_elite_t = 50.0 if t < 240.0 else 34.0
+			var elite_mult: float = float(RunData.get_difficulty_def().get("elite_mult", 1.0))
+			_elite_t = (50.0 if t < 240.0 else 34.0) * elite_mult
 			var ep: Vector2 = _find_spawn_point()
 			if ep != Vector2.INF:
 				spawn_enemy("elite", ep)
@@ -664,7 +665,7 @@ func _weighted(weights: Dictionary) -> String:
 
 
 func _hp_scale() -> float:
-	return 1.0 + RunData.run_time / 60.0 * 0.22
+	return (1.0 + RunData.run_time / 60.0 * 0.22) * RunData.get_enemy_hp_mult()
 
 
 func _find_spawn_point() -> Vector2:
@@ -1239,6 +1240,11 @@ func _finish(victory: bool, cause: String, is_extraction: bool = false) -> void:
 	AudioManager.set_music_muffled(false)
 	get_tree().paused = true
 	var r: Dictionary = GameManager.end_run(victory, is_extraction)
+	if victory and not is_extraction:
+		var diff_relic: int = int(RunData.get_difficulty_def().get("bonus_relic", 0))
+		if diff_relic > 0:
+			SaveManager.add_relic(diff_relic)
+			r["difficulty_relic"] = diff_relic
 	if RunData.best_killstreak > SaveManager.get_value("best_killstreak"):
 		SaveManager.data["best_killstreak"] = RunData.best_killstreak
 		SaveManager.save_game()
@@ -1247,6 +1253,7 @@ func _finish(victory: bool, cause: String, is_extraction: bool = false) -> void:
 		"victory": victory,
 		"extracted": is_extraction,
 		"mode": RunData.run_mode,
+		"difficulty": RunData.difficulty,
 		"time": RunData.run_time,
 		"kills": RunData.kills,
 		"level": RunData.current_level,
@@ -1271,6 +1278,8 @@ func _finish(victory: bool, cause: String, is_extraction: bool = false) -> void:
 			"fusions_count": RunData.active_fusions.size(),
 			"victory": victory,
 			"mode": RunData.run_mode,
+			"difficulty": RunData.difficulty,
+			"best_killstreak": RunData.best_killstreak,
 			"time": RunData.run_time,
 		})
 	_result.show_result(r, cause)

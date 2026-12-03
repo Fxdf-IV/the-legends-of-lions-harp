@@ -45,6 +45,7 @@ var _streak_label: Label
 var _shrine_pill: PanelContainer
 var _shrine_label: Label
 var _radar_title: Label
+var _last_biome_diff_key: String = ""
 var _plasma_label: Label
 var _beast_label: Label
 var _boss_box: VBoxContainer
@@ -657,7 +658,20 @@ func _process(delta: float) -> void:
 			_shrine_label.text = "✦ BÊNÇÃO · %ds" % int(ceil(shrine_t))
 	if _radar_title != null:
 		var biome: String = String(dungeon.get("biome_name")) if dungeon != null else ""
-		_radar_title.text = biome.to_upper() if biome != "" else "ARENA TÁTICA"
+		var diff: String = String(RunData.get("difficulty")) if RunData.get("difficulty") != null else "normal"
+		var biome_diff_key: String = biome + "|" + diff
+		if biome_diff_key != _last_biome_diff_key:
+			_last_biome_diff_key = biome_diff_key
+			var base_title: String = biome.to_upper() if biome != "" else "ARENA TÁTICA"
+			if diff == "veteran":
+				_radar_title.text = base_title + " · VETERANO"
+				_radar_title.add_theme_color_override("font_color", Color(1.0, 0.72, 0.2))
+			elif diff == "nightmare":
+				_radar_title.text = base_title + " · PESADELO"
+				_radar_title.add_theme_color_override("font_color", Color(0.95, 0.25, 0.22))
+			else:
+				_radar_title.text = base_title
+				_radar_title.add_theme_color_override("font_color", UIKit.C_MUTED)
 
 	# Relógio
 	_timer_label.text = UIKit.format_time(RunData.run_time)

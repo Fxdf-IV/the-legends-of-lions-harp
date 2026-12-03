@@ -88,7 +88,7 @@ func _run() -> void:
 	tavern._rebuild_station_panel()
 	tavern._chronicle_tab = "achievements"
 	tavern._rebuild_station_panel()
-	check(SaveManager.ACHIEVEMENTS.size() == 8, "Crônica possui aba de 8 Conquistas permanentes")
+	check(SaveManager.ACHIEVEMENTS.size() == 10, "Crônica possui aba de 10 Conquistas permanentes")
 	tavern._close_station_panel()
 	check(tavern._hero_room != null, "Taverna possui Quarto do Herói")
 	tavern._open_station_panel(tavern.hero, "hero_room")
@@ -189,6 +189,8 @@ func _run() -> void:
 	await _wave13_endless_and_achievements_run()
 	print("== Demo 1.4 (Santuários de Bioma, Seletor de Bioma, Killstreak & DungeonBiomes)")
 	await _wave14_biomes_and_killstreak_run()
+	print("== Demo 1.5 (Dificuldades, Alto Contraste, Compêndio, 10 Conquistas & TavernPanels)")
+	await _wave15_difficulty_compendium_accessibility()
 	_balance_telemetry_check()
 
 	Input.action_release("attack")
@@ -1028,6 +1030,68 @@ func _wave14_biomes_and_killstreak_run() -> void:
 	get_tree().paused = false
 	d.queue_free()
 	await frames(5)
+
+
+func _wave15_difficulty_compendium_accessibility() -> void:
+	var dn: Dictionary = RunData.DIFFICULTY_DEFS["normal"]
+	var dv: Dictionary = RunData.DIFFICULTY_DEFS["veteran"]
+	var dnm: Dictionary = RunData.DIFFICULTY_DEFS["nightmare"]
+	check(
+		float(dn["hp_mult"]) < float(dv["hp_mult"]) and float(dv["hp_mult"]) < float(dnm["hp_mult"]) and float(dnm["reward_mult"]) >= 1.5,
+		"RunData.DIFFICULTY_DEFS define escalonamento Padrão < Veterano < Pesadelo"
+	)
+
+	RunData.reset()
+	RunData.gold = 100
+	RunData.kills = 20
+	RunData.difficulty = "normal"
+	var res_norm: Dictionary = RunData.build_result(true, false)
+	RunData.difficulty = "nightmare"
+	var res_nm: Dictionary = RunData.build_result(true, false)
+	check(int(res_norm["gold"]) == 100 and int(res_nm["gold"]) == 150, "Dificuldade Pesadelo aplica +50% em build_result")
+
+	SaveManager.set_setting("high_contrast", true)
+	check(bool(SaveManager.get_setting("high_contrast")), "SaveManager persiste Modo Alto Contraste")
+	var tele: Telegraph = Telegraph.spawn_circle(self, Vector2(120, 120), 60.0, 0.15)
+	var hz: HazardZone = HazardZone.spawn(self, Vector2(120, 120), 50.0, 0.15, 4.0, 0.5, Color(1.0, 0.2, 0.2), true)
+	await frames(2)
+	check(is_instance_valid(tele) and is_instance_valid(hz), "Telegraph e HazardZone renderizam sem erro no Modo Alto Contraste")
+	if is_instance_valid(tele):
+		tele.queue_free()
+	if is_instance_valid(hz):
+		hz.queue_free()
+	SaveManager.set_setting("high_contrast", false)
+
+	SaveManager.data["achievements"] = []
+	var ach_titles: Array = SaveManager.evaluate_achievements({
+		"kills": 30, "bosses_killed": 1, "fusions_count": 0,
+		"victory": true, "mode": "short", "difficulty": "nightmare", "best_killstreak": 25, "time": 210.0,
+	})
+	check(("Frenesi Imparável" in ach_titles) and ("Lenda da Harpa" in ach_titles), "Conquistas #9 (Frenesi Imparável) e #10 (Lenda da Harpa) desbloqueiam")
+
+	var tav: Node = load("res://scenes/tavern/tavern.tscn").instantiate()
+	add_child(tav)
+	await frames(10)
+	tav._chronicle_tab = "compendium"
+	tav._open_station_panel(tav.hero, "chronicle")
+	await frames(2)
+	check(tav._panel_box.get_child_count() >= 3, "TavernPanels renderiza 5ª aba Compêndio na Crônica da Harpa")
+	tav._open_station_panel(tav.hero, "door")
+	await frames(2)
+	var has_diff_btn := false
+	for ch in tav._panel_box.get_children():
+		if ch is Button and String((ch as Button).text).begins_with("Dificuldade:"):
+			has_diff_btn = true
+			break
+	check(has_diff_btn, "TavernPanels exibe seletor cíclico de Dificuldade na porta da Dungeon")
+	tav._close_station_panel()
+	tav.queue_free()
+	await frames(4)
+
+	SaveManager.data["achievements"] = []
+	SaveManager.data["difficulty"] = "normal"
+	SaveManager.data["best_killstreak"] = 0
+	SaveManager.save_game()
 
 
 func _balance_telemetry_check() -> void:
