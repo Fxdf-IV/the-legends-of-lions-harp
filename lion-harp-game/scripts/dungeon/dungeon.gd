@@ -34,6 +34,8 @@ var _lore_stone: Interactable = null
 var _extraction_portal: Interactable = null
 var _cursed_altar: Interactable = null
 var _challenge_portal: Interactable = null
+var _biome_shrine: Interactable = null
+var _biome_hazard_t: float = 16.0
 var _traps: Array = []
 var _current_lore_def: Dictionary = {}
 var nav_grid: ArenaGridNav = null
@@ -145,13 +147,12 @@ func _ready() -> void:
 	add_to_group("dungeon")
 	GameManager.start_run()
 	if arena_preset < 0:
-		arena_preset = randi() % 3
-	if arena_preset == 1:
-		biome_name = "Salão das Colunas Gélidas"
-	elif arena_preset == 2:
-		biome_name = "Catacumbas da Peste"
-	else:
-		biome_name = "Cripta Sombria"
+		var pref_b: int = int(SaveManager.data.get("preferred_biome", -1))
+		arena_preset = pref_b if (pref_b >= 0 and pref_b <= 2) else (randi() % 3)
+	var bdef: Dictionary = DungeonBiomes.get_def(arena_preset)
+	biome_name = String(bdef.get("name", "Cripta Sombria"))
+	var h_iv: float = float(bdef.get("hazard_interval", 0.0))
+	_biome_hazard_t = h_iv if h_iv > 0.0 else 9999.0
 	RunData.biome_name = biome_name
 	_endless_cycle = 0
 	if RunData.run_mode == "demo":
@@ -206,21 +207,13 @@ func _build_world() -> void:
 	_cm.color = CM_START
 	add_child(_cm)
 
-	# Piso com normal map e variação de lajotas conforme bioma (3 biomas visuais)
-	var floor_tint := Color(0.66, 0.65, 0.74)
-	var tile_tint := Color(0.56, 0.56, 0.65)
-	var fog_tint := Color(0.60, 0.68, 0.86)
-	var wall_tint := Color(0.76, 0.76, 0.86)
-	if arena_preset == 1:
-		floor_tint = Color(0.54, 0.66, 0.84)
-		tile_tint = Color(0.46, 0.58, 0.78)
-		fog_tint = Color(0.42, 0.72, 0.96)
-		wall_tint = Color(0.62, 0.76, 0.92)
-	elif arena_preset == 2:
-		floor_tint = Color(0.54, 0.66, 0.56)
-		tile_tint = Color(0.45, 0.58, 0.47)
-		fog_tint = Color(0.42, 0.74, 0.48)
-		wall_tint = Color(0.62, 0.74, 0.64)
+	# Piso com normal map e variação de lajotas conforme bioma (extraído para DungeonBiomes)
+	var bdef: Dictionary = DungeonBiomes.get_def(arena_preset)
+	var blay: Dictionary = DungeonBiomes.get_layout(arena_preset)
+	var floor_tint: Color = bdef["floor_tint"]
+	var tile_tint: Color = bdef["tile_tint"]
+	var fog_tint: Color = bdef["fog_tint"]
+	var wall_tint: Color = bdef["wall_tint"]
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), ARENA, floor_tint, -20, 2.5)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1337 + arena_preset * 97
@@ -234,14 +227,8 @@ func _build_world() -> void:
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(center - Vector2(288, 224), Vector2(576, 448)), Color(0.50, 0.49, 0.60), -19, 2.4)
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(center - Vector2(256, 192), Vector2(512, 384)), Color(0.74, 0.72, 0.84), -18, 2.9)
 
-	var fountain_pos: Vector2 = Vector2(330, 1340)
-	var chest_pos: Vector2 = Vector2(2240, 260)
-	if arena_preset == 1:
-		fountain_pos = Vector2(330, 320)
-		chest_pos = Vector2(2230, 1340)
-	elif arena_preset == 2:
-		fountain_pos = Vector2(2220, 832)
-		chest_pos = Vector2(340, 832)
+	var fountain_pos: Vector2 = blay["fountain_pos"]
+	var chest_pos: Vector2 = blay["chest_pos"]
 
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(fountain_pos - Vector2(140, 130), Vector2(280, 260)), Color(0.42, 0.52, 0.66), -19, 2.4)
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(fountain_pos - Vector2(126, 116), Vector2(252, 232)), Color(0.72, 0.86, 1.0), -18, 2.8)
@@ -293,32 +280,9 @@ func _build_world() -> void:
 	MapBuilder.solid_rect(self, Rect2(0, ARENA.size.y - WALL, ARENA.size.x, WALL))
 	_inner = Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6)
 
-	# Blocos internos e pilares por preset de layout (0=Cripta, 1=Salão das Colunas, 2=Catacumbas Cruzadas)
-	if arena_preset == 1:
-		_block_rects = [
-			Rect2(448, 512, 256, 64), Rect2(1856, 512, 256, 64),
-			Rect2(448, 1088, 256, 64), Rect2(1856, 1088, 256, 64),
-		]
-		_pillars = [
-			Vector2(768, 384), Vector2(1088, 384), Vector2(1472, 384), Vector2(1792, 384),
-			Vector2(768, 1280), Vector2(1088, 1280), Vector2(1472, 1280), Vector2(1792, 1280),
-		]
-	elif arena_preset == 2:
-		_block_rects = [
-			Rect2(768, 448, 192, 64), Rect2(768, 448, 64, 192),
-			Rect2(1600, 448, 192, 64), Rect2(1728, 448, 64, 192),
-			Rect2(768, 1152, 192, 64), Rect2(768, 1024, 64, 192),
-			Rect2(1600, 1152, 192, 64), Rect2(1728, 1024, 64, 192),
-		]
-		_pillars = [Vector2(448, 448), Vector2(2112, 448), Vector2(448, 1216), Vector2(2112, 1216), Vector2(1280, 320), Vector2(1280, 1344)]
-	else:
-		_block_rects = [
-			Rect2(640, 448, 64, 320), Rect2(640, 448, 256, 64),
-			Rect2(1856, 1088, 64, 320), Rect2(1664, 1344, 256, 64),
-			Rect2(1152, 1216, 256, 64), Rect2(1856, 384, 320, 64),
-		]
-		_pillars = [Vector2(448, 1150), Vector2(1088, 512), Vector2(1472, 512), Vector2(2240, 832),
-			Vector2(1024, 1000), Vector2(832, 1408), Vector2(2304, 1408), Vector2(384, 320)]
+	# Blocos internos e pilares carregados de DungeonBiomes
+	_block_rects = blay["block_rects"]
+	_pillars = blay["pillars"]
 	for r in _block_rects:
 		MapBuilder.wall_block(world, r, stone, brick, dark, Color(0.7, 0.7, 0.8))
 	for p in _pillars:
@@ -397,7 +361,7 @@ func _build_world() -> void:
 	_lore_stone.add_child(ll)
 
 	# Altar de Maldição (GDD §9): +2× Ouro e XP por 45s vs +35% dano sofrido
-	var curse_pos := Vector2(1280.0, 440.0) if arena_preset == 2 else Vector2(330.0, 832.0)
+	var curse_pos: Vector2 = blay["curse_pos"]
 	_cursed_altar = Interactable.create(world, curse_pos, MapBuilder.sprite_tex("altar_2"), "Ativar Maldição da Dungeon (2× Loot / +35% Dano)", 0.76, 22.0)
 	_cursed_altar.sprite.modulate = Color(1.0, 0.42, 0.55)
 	_cursed_altar.interact_radius = 90.0
@@ -407,7 +371,7 @@ func _build_world() -> void:
 	_cursed_altar.add_child(cal)
 
 	# Portal de Desafio (onda Elite por Relíquia + Ouro + Baú)
-	var ch_pos := Vector2(1856.0, 1340.0) if arena_preset == 2 else Vector2(2230.0, 832.0)
+	var ch_pos: Vector2 = blay["challenge_pos"]
 	_challenge_portal = Interactable.create(world, ch_pos, MapBuilder.sprite_tex("altar_2"), "Ativar Portal de Desafio (Onda Elite · +Relíquia)", 0.78, 22.0)
 	_challenge_portal.sprite.modulate = Color(0.84, 0.56, 1.0)
 	_challenge_portal.interact_radius = 95.0
@@ -415,6 +379,17 @@ func _build_world() -> void:
 	var cpl: PointLight2D = LightUtil.make_light(Color(0.82, 0.45, 1.0), 1.0, 2.2)
 	cpl.position = Vector2(0, -28)
 	_challenge_portal.add_child(cpl)
+
+	# Santuário de Bioma exclusivo (Chama / Glacial / Peste)
+	var sh_pos: Vector2 = blay["shrine_pos"]
+	var sh_col: Color = bdef["shrine_color"]
+	_biome_shrine = Interactable.create(world, sh_pos, MapBuilder.sprite_tex("altar_3"), String(bdef["shrine_prompt"]), 0.78, 22.0)
+	_biome_shrine.sprite.modulate = sh_col
+	_biome_shrine.interact_radius = 95.0
+	_biome_shrine.interacted.connect(_on_biome_shrine)
+	var shl: PointLight2D = LightUtil.make_light(sh_col, 1.0, 2.2)
+	shl.position = Vector2(0, -28)
+	_biome_shrine.add_child(shl)
 
 	# 3 Armadilhas Rúnicas (detectáveis com WIS >= 3)
 	_traps.clear()
@@ -542,6 +517,14 @@ func _process(delta: float) -> void:
 	if not _running or _ending:
 		return
 	RunData.run_time += delta
+	RunData.tick_temp_buffs(delta)
+	var bdef_tick: Dictionary = DungeonBiomes.get_def(arena_preset)
+	var hiv: float = float(bdef_tick.get("hazard_interval", 0.0))
+	if hiv > 0.0:
+		_biome_hazard_t -= delta
+		if _biome_hazard_t <= 0.0:
+			_biome_hazard_t = hiv
+			DungeonBiomes.spawn_biome_hazard(arena_preset, world, hero, _inner, self)
 	if RunData.curse_time_left > 0.0:
 		RunData.curse_time_left = maxf(0.0, RunData.curse_time_left - delta)
 		if RunData.curse_time_left <= 0.0:
@@ -828,6 +811,28 @@ func _on_cursed_altar(_h: Node) -> void:
 	EventBus.emit_signal("hint_requested", "MALDIÇÃO DA DUNGEON (45s): 2× Ouro e XP · +35% dano sofrido!", 5.5)
 
 
+func _on_biome_shrine(_h: Node) -> void:
+	if _biome_shrine == null or not _biome_shrine.enabled:
+		return
+	_biome_shrine.enabled = false
+	_biome_shrine.sprite.modulate = Color(0.45, 0.45, 0.48)
+	var bdef: Dictionary = DungeonBiomes.get_def(arena_preset)
+	var sid: String = String(bdef.get("shrine_id", "flame"))
+	var scol: Color = bdef.get("shrine_color", Color(1.0, 0.72, 0.35))
+	RunData.activate_shrine_buff(sid, 30.0)
+	AudioManager.play("portal_open", 0.85, 0.05)
+	BurstFX.spawn(world, _biome_shrine.global_position + Vector2(0, -28), scol, 120.0, 20, true, 0.55)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(e) and e is Enemy and not e.dead:
+			if sid == "frost" and e.has_method("apply_chill"):
+				e.apply_chill(0.35, 3.5)
+			elif sid == "plague" and e.has_method("apply_poison"):
+				e.apply_poison(6.0, 4.0)
+			elif sid == "flame" and e.has_method("apply_burn"):
+				e.apply_burn(8.0, 4.0)
+	EventBus.emit_signal("hint_requested", "SANTUÁRIO DE BIOMA: %s" % String(bdef.get("shrine_prompt", "")), 5.0)
+
+
 func spawn_elite_invasion() -> Enemy:
 	var ep: Vector2 = _find_spawn_point()
 	if ep == Vector2.INF:
@@ -891,6 +896,12 @@ func start_challenge_event(target_kills: int = 5, duration: float = 30.0) -> voi
 # ─── Recompensas ─────────────────────────────────────────────────────────────
 func _on_enemy_killed(enemy: Node) -> void:
 	RunData.kills += 1
+	var ks_mile: int = RunData.register_killstreak_kill()
+	if ks_mile > 0:
+		var bonus_g: int = 10 if ks_mile == 10 else (25 if ks_mile == 25 else 45)
+		RunData.add_gold(bonus_g)
+		AudioManager.play("crit", 0.72, 0.08)
+		EventBus.emit_signal("hint_requested", "SEQUÊNCIA ×%d! Frenesi de Combate (+velocidade e +%d Ouro)!" % [ks_mile, bonus_g], 3.5)
 	if RunData.active_glyph == "reaper" and hero != null and is_instance_valid(hero) and not hero.is_dead():
 		hero.heal(1.5, false)
 		if not hero.is_ultimate_active():
@@ -1228,6 +1239,9 @@ func _finish(victory: bool, cause: String, is_extraction: bool = false) -> void:
 	AudioManager.set_music_muffled(false)
 	get_tree().paused = true
 	var r: Dictionary = GameManager.end_run(victory, is_extraction)
+	if RunData.best_killstreak > SaveManager.get_value("best_killstreak"):
+		SaveManager.data["best_killstreak"] = RunData.best_killstreak
+		SaveManager.save_game()
 	SaveManager.record_bestiary(RunData.enemy_kills_by_type)
 	SaveManager.record_run_history({
 		"victory": victory,

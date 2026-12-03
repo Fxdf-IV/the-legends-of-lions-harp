@@ -40,6 +40,10 @@ var _challenge_label: Label
 var _glyph_pill: PanelContainer
 var _glyph_label: Label
 var _conduit_pill: PanelContainer
+var _streak_pill: PanelContainer
+var _streak_label: Label
+var _shrine_pill: PanelContainer
+var _shrine_label: Label
 var _radar_title: Label
 var _plasma_label: Label
 var _beast_label: Label
@@ -118,6 +122,10 @@ class MiniRadar extends Control:
 			var lr_v: Variant = dungeon_ref.get("_lore_stone")
 			if is_instance_valid(lr_v) and lr_v is Node2D and bool(lr_v.get("enabled")):
 				draw_circle((lr_v as Node2D).position * sc, 3.0, Color(0.62, 0.92, 1.0, 0.92))
+
+			var sh_v: Variant = dungeon_ref.get("_biome_shrine")
+			if is_instance_valid(sh_v) and sh_v is Node2D and bool(sh_v.get("enabled")):
+				draw_circle((sh_v as Node2D).position * sc, 3.4, Color(0.55, 1.0, 0.85, 0.98))
 
 			var pt_v: Variant = dungeon_ref.get("_extraction_portal")
 			if is_instance_valid(pt_v) and pt_v is Node2D and bool(pt_v.get("enabled")):
@@ -384,6 +392,18 @@ func _build() -> void:
 	_conduit_pill.add_child(UIKit.label("☀ CONDUÍTE DIVINO", 12, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2))
 	_conduit_pill.visible = false
 	pills_row.add_child(_conduit_pill)
+	_streak_pill = PanelContainer.new()
+	_streak_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.22, 0.17, 0.05, 0.94), UIKit.C_GOLD))
+	_streak_label = UIKit.label("🔥 SEQUÊNCIA ×0", 12, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	_streak_pill.add_child(_streak_label)
+	_streak_pill.visible = false
+	pills_row.add_child(_streak_pill)
+	_shrine_pill = PanelContainer.new()
+	_shrine_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.05, 0.20, 0.17, 0.94), Color(0.55, 1.0, 0.85)))
+	_shrine_label = UIKit.label("✦ BÊNÇÃO · 0s", 12, Color(0.55, 1.0, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 2)
+	_shrine_pill.add_child(_shrine_label)
+	_shrine_pill.visible = false
+	pills_row.add_child(_shrine_pill)
 
 	# Medalhão do Relógio & Chefe (centro superior)
 	var t_panel := UIKit.panel(UIKit.bg(0.84), Color(0.35, 0.38, 0.32, 0.85))
@@ -623,6 +643,18 @@ func _process(delta: float) -> void:
 			_glyph_label.text = "❖ GLIFO: %s" % String(glyph_names.get(glyph_id, glyph_id.capitalize()))
 	if _conduit_pill != null:
 		_conduit_pill.visible = RunData.hero_type == "cleric" and hero != null and is_instance_valid(hero) and hero.has_method("is_conduit_charged") and bool(hero.call("is_conduit_charged"))
+	if _streak_pill != null:
+		var streak: int = int(RunData.get("killstreak"))
+		_streak_pill.visible = streak >= 5
+		if streak >= 5:
+			var streak_col: Color = Color(0.85, 0.45, 1.0) if streak >= 50 else (Color(1.0, 0.48, 0.25) if streak >= 25 else UIKit.C_GOLD)
+			_streak_label.text = "🔥 SEQUÊNCIA ×%d" % streak
+			_streak_label.add_theme_color_override("font_color", streak_col)
+	if _shrine_pill != null:
+		var shrine_t: float = float(RunData.get("shrine_buff_time"))
+		_shrine_pill.visible = shrine_t > 0.0
+		if shrine_t > 0.0:
+			_shrine_label.text = "✦ BÊNÇÃO · %ds" % int(ceil(shrine_t))
 	if _radar_title != null:
 		var biome: String = String(dungeon.get("biome_name")) if dungeon != null else ""
 		_radar_title.text = biome.to_upper() if biome != "" else "ARENA TÁTICA"

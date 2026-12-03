@@ -95,6 +95,9 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **Modo Infinito (`dungeon.gd`, `tavern.gd`, `save_manager.gd`, `result_screen.gd`):** modo selecionável na porta da Taverna alternando chefes a cada `180 s` com escala `+45% HP` por ciclo, recompensando ciclos sem encerrar a incursão.
   - **8 Conquistas Permanentes (`save_manager.gd`, `tavern.gd`):** marcos permanentes exibidos na 4ª aba da Crônica da Harpa (`first_win`, `slayer_100`, `boss_hunter_3`, `fusion_master`, `relic_collector`, `glyph_bearer`, `endless_5m`, `five_heroes`) + anúncio no pós-run.
   - **Sprites 4-Quadros & Paridade Multi-Herói (`tools/gen_wave13_enemies.py`, `enemy.gd`, `run_data.gd`, `hero_paladin.gd`, `hero_cleric.gd`, `options_builder.gd`):** sheets exclusivos para `Necromante` e `Esporo Explosivo`, `RunData.HERO_META` adaptando dicas/morte/diálogos aos 5 heróis, rótulos neutros em Controles/Contratos, `active_skill_hits` em Paladino/Clériga e **180/180 `SMOKE OK`**.
+- **Demo HD-2D 1.4 (03/12/2026 — Identidade Mecânica dos 3 Biomas, Santuários, Seletor de Bioma, Killstreak & `DungeonBiomes`):**
+  - **Refatoração & Biomas Vivos (`dungeon_biomes.gd`, `dungeon.gd`, `tavern.gd`, `save_manager.gd`):** dados, layouts e perigos ambientais (`Rajada Glacial` no Gelo, `Poças de Esporos` na Peste) extraídos para `DungeonBiomes`; cada bioma ganhou um **Santuário de Bioma** interativo (`Chama`, `Glacial`, `Peste`) marcado no minimapa; Porta da Taverna permite escolher o bioma preferido (`preferred_biome`).
+  - **Sequência de Abates / Killstreak (`run_data.gd`, `hud.gd`, `combat.gd`, `pause_menu.gd`, `result_screen.gd`):** abates consecutivos em até `4,2 s` acumulam Killstreak com marcos em `×10`, `×25` e `×50` (+velocidade/ouro e pill na HUD), persistindo `best_killstreak`; `VERSION = "Demo HD-2D 1.4"`, **187/187 `SMOKE OK`**.
 
 ## Controles padrão
 

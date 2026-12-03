@@ -187,6 +187,8 @@ func _run() -> void:
 	await _cleric_run()
 	print("== Demo 1.3 (Modo Infinito, Conquistas & Sprites 4-Quadros Necromante/Bomber)")
 	await _wave13_endless_and_achievements_run()
+	print("== Demo 1.4 (Santuários de Bioma, Seletor de Bioma, Killstreak & DungeonBiomes)")
+	await _wave14_biomes_and_killstreak_run()
 	_balance_telemetry_check()
 
 	Input.action_release("attack")
@@ -985,6 +987,43 @@ func _wave13_endless_and_achievements_run() -> void:
 	SaveManager.data["heroes_played"] = []
 	SaveManager.data["preferred_mode"] = "short"
 	SaveManager.data["selected_hero"] = "azlan"
+	SaveManager.save_game()
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
+
+
+func _wave14_biomes_and_killstreak_run() -> void:
+	var b0: Dictionary = DungeonBiomes.get_def(0)
+	var b1: Dictionary = DungeonBiomes.get_def(1)
+	var b2: Dictionary = DungeonBiomes.get_def(2)
+	check(String(b0["shrine_id"]) == "flame" and String(b1["shrine_id"]) == "frost" and String(b2["shrine_id"]) == "plague", "DungeonBiomes define 3 santuários e identidades distintas")
+
+	SaveManager.data["selected_hero"] = "azlan"
+	SaveManager.data["preferred_mode"] = "short"
+	SaveManager.data["preferred_biome"] = 1
+	SaveManager.save_game()
+	var d: Node = await _make_dungeon()
+	_pick_choice(d, 0)
+	check(d.arena_preset == 1 and d.biome_name == "Salão das Colunas Gélidas" and d._biome_shrine != null, "Seletor de Bioma fixa Salão das Colunas Gélidas e cria Santuário de Bioma")
+
+	d._on_biome_shrine(d.hero)
+	check(RunData.shrine_buff_id == "frost" and RunData.shrine_buff_time > 0.0 and RunData.get_attack_speed_mult() > 1.2, "Santuário Glacial concede +25% velocidade de ataque")
+
+	var hz1: bool = DungeonBiomes.spawn_biome_hazard(1, d.world, d.hero, d._inner, d)
+	var hz2: bool = DungeonBiomes.spawn_biome_hazard(2, d.world, d.hero, d._inner, d)
+	check(hz1 and hz2, "DungeonBiomes dispara perigos ambientais específicos de Gelo e Peste")
+
+	var hit_mile := 0
+	for _k in range(10):
+		hit_mile = RunData.register_killstreak_kill()
+	check(RunData.killstreak == 10 and RunData.best_killstreak == 10 and hit_mile == 10, "Sequência de Abates alcança marco ×10 e atualiza best_killstreak")
+	check(RunData.get_move_speed_mult() > 1.05, "Sequência de Abates concede bônus de velocidade sem quebrar recuo -35%")
+
+	RunData.activate_shrine_buff("flame", 30.0)
+	check(RunData.get_shrine_damage_mult() > 1.15, "Bênção da Chama amplia multiplicador de dano em Combat")
+
+	SaveManager.data["preferred_biome"] = -1
 	SaveManager.save_game()
 	get_tree().paused = false
 	d.queue_free()

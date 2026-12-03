@@ -142,6 +142,8 @@ func _build_summary_text(r: Dictionary) -> String:
 	var biome_name_s: String = String(RunData.get("biome_name"))
 	if biome_name_s != "":
 		base_line += "\nBioma: %s" % biome_name_s
+	if int(RunData.get("best_killstreak")) > 0:
+		base_line += "\nMelhor Sequência: ×%d" % int(RunData.get("best_killstreak"))
 	var new_achievements: Variant = r.get("new_achievements", [])
 	if typeof(new_achievements) == TYPE_ARRAY and not new_achievements.is_empty():
 		base_line += "\nConquistas desbloqueadas: %s" % ", ".join(new_achievements)

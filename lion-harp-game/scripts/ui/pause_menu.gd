@@ -114,6 +114,10 @@ func _build_sheet_text() -> String:
 	var biome_name_s: String = String(RunData.get("biome_name"))
 	if biome_name_s != "":
 		lines.append("Bioma: %s" % biome_name_s)
+	if int(RunData.get("best_killstreak")) > 0:
+		lines.append("Melhor Sequência: ×%d" % int(RunData.get("best_killstreak")))
+	if float(RunData.get("shrine_buff_time")) > 0.0:
+		lines.append("Bênção de Bioma: %ds restantes" % int(ceil(float(RunData.get("shrine_buff_time")))))
 	lines.append("")
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var w: WeaponData = RunData.get_weapon(i)

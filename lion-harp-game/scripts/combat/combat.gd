@@ -65,6 +65,8 @@ static func base_weapon_damage(weapon: WeaponData, multiplier: float) -> float:
 	base *= RunData.get_forge_damage_mult()
 	base *= RunData.get_attr_damage_mult()
 	base *= 1.0 + RunData.get_proficiency(weapon.proficiency_id) * 0.15
+	if RunData.has_method("get_shrine_damage_mult"):
+		base *= float(RunData.call("get_shrine_damage_mult"))
 	return base
 
 

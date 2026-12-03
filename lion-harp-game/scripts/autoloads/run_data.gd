@@ -120,6 +120,11 @@ var proficiencies: Dictionary = {}
 var run_mode: String = "short"   # "short" (5:30 · 1 chefe) | "demo" (15:00 · 3 chefes)
 var biome_name: String = "Cripta Sombria"
 var active_glyph: String = ""
+var killstreak: int = 0
+var best_killstreak: int = 0
+var killstreak_time: float = 0.0
+var shrine_buff_id: String = ""
+var shrine_buff_time: float = 0.0
 var active_meal: String = ""
 var meal_damage_mult: float = 1.0
 var meal_move_mult: float = 1.0
@@ -226,6 +231,11 @@ func reset() -> void:
 	active_meal = ""
 	active_glyph = ""
 	biome_name = "Cripta Sombria"
+	killstreak = 0
+	best_killstreak = 0
+	killstreak_time = 0.0
+	shrine_buff_id = ""
+	shrine_buff_time = 0.0
 	meal_damage_mult = 1.0
 	meal_move_mult = 1.0
 	meal_hp_bonus = 0
@@ -362,11 +372,14 @@ func recalc_max_hp() -> void:
 
 
 func get_move_speed_mult() -> float:
-	return (1.0 + get_attribute("DEX") * 0.01) * (1.0 + get_proficiency("swift") * 0.08) * meal_move_mult
+	var ks: float = 1.18 if killstreak >= 50 else (1.12 if killstreak >= 25 else (1.06 if killstreak >= 10 else 1.0))
+	return (1.0 + get_attribute("DEX") * 0.01) * (1.0 + get_proficiency("swift") * 0.08) * meal_move_mult * ks
 
 
 func get_attack_speed_mult() -> float:
-	return 1.0 + get_attribute("DEX") * 0.02
+	var ks: float = 1.18 if killstreak >= 50 else (1.12 if killstreak >= 25 else (1.06 if killstreak >= 10 else 1.0))
+	var fs: float = 1.25 if (shrine_buff_id == "frost" and shrine_buff_time > 0.0) else 1.0
+	return (1.0 + get_attribute("DEX") * 0.02) * ks * fs
 
 
 func get_crit_chance() -> float:
@@ -436,11 +449,42 @@ func get_ult_charge_mult() -> float:
 
 
 func get_gold_mult() -> float:
-	return (1.0 + float(get_attribute("CHA")) * 0.03) * (1.30 if has_attr_infusion("apex_cha") else 1.0) * (2.0 if is_cursed() else 1.0)
+	var pl: float = 1.30 if (shrine_buff_id == "plague" and shrine_buff_time > 0.0) else 1.0
+	return (1.0 + float(get_attribute("CHA")) * 0.03) * (1.30 if has_attr_infusion("apex_cha") else 1.0) * (2.0 if is_cursed() else 1.0) * pl
 
 
 func get_xp_mult() -> float:
-	return (2.0 if is_cursed() else 1.0) * (1.25 if has_attr_infusion("apex_wis") else 1.0)
+	var pl: float = 1.30 if (shrine_buff_id == "plague" and shrine_buff_time > 0.0) else 1.0
+	return (2.0 if is_cursed() else 1.0) * (1.25 if has_attr_infusion("apex_wis") else 1.0) * pl
+
+
+func register_killstreak_kill() -> int:
+	killstreak += 1
+	killstreak_time = 4.2
+	best_killstreak = maxi(best_killstreak, killstreak)
+	if killstreak == 10 or killstreak == 25 or killstreak == 50:
+		return killstreak
+	return 0
+
+
+func tick_temp_buffs(delta: float) -> void:
+	if killstreak_time > 0.0:
+		killstreak_time -= delta
+		if killstreak_time <= 0.0:
+			killstreak = 0
+	if shrine_buff_time > 0.0:
+		shrine_buff_time -= delta
+		if shrine_buff_time <= 0.0:
+			shrine_buff_id = ""
+
+
+func activate_shrine_buff(buff_id: String, duration: float = 30.0) -> void:
+	shrine_buff_id = buff_id
+	shrine_buff_time = maxf(shrine_buff_time, duration)
+
+
+func get_shrine_damage_mult() -> float:
+	return 1.20 if (shrine_buff_id == "flame" and shrine_buff_time > 0.0) else 1.0
 
 
 func is_cursed() -> bool:

@@ -1027,7 +1027,19 @@ func _build_caravan_panel() -> void:
 
 func _build_door_panel() -> void:
 	_panel_box.add_child(UIKit.label("Partir para a Dungeon", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
-	_panel_box.add_child(UIKit.label("Escolha o formato da incursão:", 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	_panel_box.add_child(UIKit.label("Escolha o formato e o bioma da incursão:", 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var pref_b: int = clampi(int(SaveManager.data.get("preferred_biome", -1)), -1, 2)
+	var b_names := {-1: "Aleatório", 0: "Cripta Sombria", 1: "Colunas Gélidas", 2: "Catacumbas da Peste"}
+	var b_bio := UIKit.button("Bioma: %s (Alternar)" % String(b_names.get(pref_b, "Aleatório")), 16, 430)
+	b_bio.pressed.connect(func():
+		var cur_b: int = clampi(int(SaveManager.data.get("preferred_biome", -1)), -1, 2)
+		var next_b: int = -1 if cur_b >= 2 else (cur_b + 1)
+		SaveManager.data["preferred_biome"] = next_b
+		SaveManager.save_game()
+		AudioManager.play("ui_click", 0.75, 0.0)
+		_rebuild_station_panel()
+	)
+	_panel_box.add_child(b_bio)
 	var b_demo := UIKit.button("Demo 15 min (3 Chefes · Kit Nv 3)", 18, 430)
 	b_demo.pressed.connect(func(): enter_dungeon_now("demo"))
 	_panel_box.add_child(b_demo)

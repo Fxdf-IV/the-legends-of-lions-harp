@@ -90,6 +90,17 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-03 20:26] Antigravity + Claude → Sync — Wave 14 / Demo HD-2D 1.4 integrada e validada (187/187 SMOKE OK)
+
+- **Track 14A (Claude Code `-Mode edit`):**
+  - `hud.gd`, `pause_menu.gd`, `result_screen.gd`, `choice_screen.gd`, `combat.gd`: pills `🔥 SEQUÊNCIA ×N` (cores por marco 5/25/50) e `✦ BÊNÇÃO · Ns` na HUD; marcador verde-água de `_biome_shrine` no minimapa; multiplicador `get_shrine_damage_mult()` aplicado em `Combat.base_weapon_damage()`; resumo de `best_killstreak` e bênção na Pausa/Pós-run; rótulo `[1/2/3] Escolher` na `ChoiceScreen`.
+- **Track 14B + Refatoração (Antigravity):**
+  - **Refatoração modular `DungeonBiomes` (`scripts/dungeon/dungeon_biomes.gd`, `dungeon.gd`):** definições de atmosfera, layouts por preset (`fountain_pos`, `chest_pos`, `curse_pos`, `challenge_pos`, `shrine_pos`, blocos/pilares) e perigos ambientais extraídos de `dungeon.gd` (`-37+` linhas de boilerplate removidas).
+  - **Identidade Mecânica dos 3 Biomas + Seletor na Taverna (`dungeon_biomes.gd`, `dungeon.gd`, `tavern.gd`, `save_manager.gd`, `main_menu.gd`):** `Salão das Colunas Gélidas` dispara rajadas glaciais (`22 s`) e abriga `Obelisco Glacial` (`+25% vel. ataque`); `Catacumbas da Peste` dispara poças tóxicas (`20 s`) e abriga `Relíquia da Peste` (`+30% Ouro/XP`); `Cripta Sombria` abriga `Braseiro Ancestral` (`+20% dano`); botão na Porta alterna bioma preferido (`preferred_biome`); `VERSION = "Demo HD-2D 1.4"`.
+  - **Sequência de Abates / Killstreak (`run_data.gd`, `dungeon.gd`):** abates dentro de `4,2 s` escalam velocidade/ataque nos marcos `×10`, `×25` e `×50` (+ouro bônus) com persistência de `best_killstreak`.
+- **Validação headless (`Godot 4.6.1 --import` + `smoke_2d.tscn -- --qa-save`):**
+  - **187 verificações, 0 falhas (`SMOKE OK`)**, stress test **`3.34 ms/frame`**, telemetria nas **15 armas** (`25.8`–`58.7` DPS) e 0 erros/warnings em gameplay (aviso residual de teardown Dummy Audio no shutdown: `ObjectDB instances leaked at exit` / `11 resources still in use at exit`).
+
 ### [2026-12-03 20:16] Antigravity + Claude → Sync — Wave 13 / Demo HD-2D 1.3 integrada e validada (180/180 SMOKE OK)
 
 - **Track 13B + Assets + Integração (Antigravity):**

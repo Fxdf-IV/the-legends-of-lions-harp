@@ -45,6 +45,7 @@ func _ready() -> void:
 	_reroll_button.pressed.connect(_on_reroll_pressed)
 	_reroll_button.visible = false
 	vb.add_child(_reroll_button)
+	vb.add_child(UIKit.label("[1/2/3] Escolher", 13, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2))
 	visible = false
 
 
@@ -223,7 +224,7 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		return tr
-	if kind == "weapon_reforge" or kind == "swap_infusion":
+	if kind == "weapon_reforge" or kind == "swap_infusion" or kind == "biome_shrine":
 		var reforge_path: String = HeroAzlan.SPRITE_DIR + ("anvil.png" if kind == "weapon_reforge" else "altar_3.png")
 		if kind == "weapon_reforge" and not ResourceLoader.exists(reforge_path):
 			reforge_path = HeroAzlan.SPRITE_DIR + "forge_3.png"

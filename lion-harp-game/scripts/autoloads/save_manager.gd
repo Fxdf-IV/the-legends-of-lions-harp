@@ -208,12 +208,14 @@ func _default_data() -> Dictionary:
 		"active_meal": "",
 		"caravan_buff": "",
 		"preferred_mode": "demo",
+		"preferred_biome": -1,
 		"selected_hero": "azlan",
 		"unlocked_glyphs": [],
 		"active_glyph": "",
 		"achievements": [],
 		"heroes_played": [],
 		"best_endless_time": 0.0,
+		"best_killstreak": 0,
 		"total_kills": 0,
 		"total_bosses": 0,
 		"contracts": [],
@@ -320,6 +322,8 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	clean["preferred_mode"] = String(raw.get("preferred_mode", "demo"))
 	if not clean["preferred_mode"] in ["demo", "short", "endless"]:
 		clean["preferred_mode"] = "demo"
+	clean["preferred_biome"] = clampi(int(raw.get("preferred_biome", -1)), -1, 2)
+	clean["best_killstreak"] = maxi(0, int(raw.get("best_killstreak", 0)))
 	clean["selected_hero"] = String(raw.get("selected_hero", "azlan"))
 	if not clean["selected_hero"] in ["azlan", "mage", "rogue", "paladin", "cleric"]:
 		clean["selected_hero"] = "azlan"
