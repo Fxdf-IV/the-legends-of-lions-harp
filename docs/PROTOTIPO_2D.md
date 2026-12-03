@@ -28,6 +28,14 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
 | Economia | Vitória entrega tudo; derrota mantém 40% da sucata e 50% do XP, sem ouro (GDD 13.0). Resultado aplicado uma única vez por run |
 | Áudio | 26 efeitos e 2 trilhas em loop, sintetizados proceduralmente (sem licenças de terceiros) |
 
+## Passada visual de 03/12/2026 (0.2 → polimento)
+
+- **Animação do Azlan por pose-chave** (`hero_azlan.gd`, `IMPACT_FRAME`): o quadro de cada golpe é calculado pelo progresso do ComboMove — antecipação segurada, quadro de contato no instante exato do dano, pose sustentada e recuperação. Passada sincronizada com a folha, inclinação por `skew`, pops de arranque/parada/virada, sombra no chão, dash com rastro, recuo ao levar dano e morte encenada.
+- **Game feel**: tremor suave + empurrão direcional + zoom de impacto na câmera; faíscas, tremor e pop de morte nos inimigos; brasas em alvos queimando; marca de Plasma animada; números de dano com rebote. Opção nova "Flashes de luz intensos".
+- **Ambientação** (`scripts/vfx/ambience.gd`, `ground_fog.gdshader`, `light_shaft.gdshader`): névoa rasteira, feixes de luz, decalques gerados (`assets/sprites/game2d/decals/`), tapetes tecidos (`rug_main`, `rug_runner`) e luz da dungeon acompanhando o ritmo até o chefe.
+- **UI**: `UIKit` nos tokens do DESIGN.md, títulos serifados por `SystemFont`, cortina entre cenas e entrada animada de pausa, resultado, cartas e menu.
+- Escrito sem o editor aberto: validar no Godot 4.6.1 e rodar `smoke_2d.tscn` antes de seguir.
+
 ## Controles padrão
 
 WASD/setas mover · Mouse mirar · Clique esquerdo/Z atacar · Espaço dash · Q/botão direito Ponteiro de Ferro · R Ultimate · 1/2/3 ou roda trocar arma · E interagir · Esc pausar · F11 tela cheia.
