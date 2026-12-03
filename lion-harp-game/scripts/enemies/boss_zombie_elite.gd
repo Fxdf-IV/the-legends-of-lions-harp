@@ -24,6 +24,7 @@ var _pattern_order: Array = [0, 1, 2]
 var _charge_dir: Vector2 = Vector2.RIGHT
 var _charge_hit: bool = false
 var _slam_points: Array = []
+var _slam_followup_done: bool = false
 var _ring_waves_left: int = 0
 var _charges_left: int = 0
 var _hazard_drop_t: float = 0.0
@@ -70,6 +71,13 @@ func _think(delta: float) -> void:
 			if _tele_shudder_t <= 0.0 and _rig != null:
 				_tele_shudder_t = 0.14
 				_rig.trigger_shudder(1.6, 0.08, Vector2.RIGHT)
+			if _pattern == 2 and boss_id != "armored_knight" and not _slam_followup_done and _phase_t <= 0.45 and _target != null and is_instance_valid(_target) and not _slam_points.is_empty():
+				if _target.global_position.distance_to(_slam_points[0]) > 95.0:
+					_slam_followup_done = true
+					var tp: Vector2 = _target.global_position
+					_slam_points.append(tp)
+					var tele_col2: Color = Color(0.52, 0.95, 0.32) if boss_id == "plague_lord" else Color(1.0, 0.2, 0.15)
+					Telegraph.spawn_circle(get_parent(), tp, SLAM_RADIUS, maxf(0.28, _phase_t), tele_col2)
 			if _phase_t <= 0.0:
 				_execute_pattern()
 		Phase.ACTION:
@@ -126,13 +134,24 @@ func _next_pattern() -> int:
 	if _pattern_order.is_empty():
 		_pattern_order = [0, 1, 2]
 		_pattern_order.shuffle()
-	return _pattern_order.pop_back()
+	if _target != null and is_instance_valid(_target):
+		var d: float = global_position.distance_to(_target.global_position)
+		if d < 165.0 and _pattern_order.size() > 1 and int(_pattern_order.back()) == 0:
+			var alt_idx: int = _pattern_order.size() - 2
+			var tmp: int = int(_pattern_order[alt_idx])
+			_pattern_order[alt_idx] = 0
+			_pattern_order[_pattern_order.size() - 1] = tmp
+		elif d > 440.0 and 0 in _pattern_order and int(_pattern_order.back()) != 0:
+			_pattern_order.erase(0)
+			return 0
+	return int(_pattern_order.pop_back())
 
 
 func _start_pattern() -> void:
 	_pattern = _next_pattern()
 	_phase = Phase.TELEGRAPH
 	_tele_shudder_t = 0.0
+	_slam_followup_done = false
 	var world: Node = get_parent()
 	var tele_time: float = 0.75 if enraged else 1.0
 	AudioManager.play("telegraph", 0.7, 0.0)
@@ -236,7 +255,7 @@ func _fire_ring(offset: bool) -> void:
 			Projectile.spawn(get_parent(), origin, dir * orb_spd, 11 if is_plague else 10, "boss_orb", 11.0, orb_tint)
 	if _rig != null:
 		_rig.impulse_squash(Vector2(1.16, 0.86))
-	AudioManager.play("enemy_shot", 0.9, 0.0)
+	AudioManager.play_at("enemy_shot", global_position, 0.9, 0.0)
 
 
 func _slam(p: Vector2) -> void:
@@ -250,7 +269,7 @@ func _slam(p: Vector2) -> void:
 	})
 	if boss_id == "plague_lord":
 		HazardZone.spawn(get_parent(), p, 68.0, 4.2, 8.0, 0.65, Color(0.48, 0.95, 0.30), true)
-	AudioManager.play("explosion", 0.7)
+	AudioManager.play_at("explosion", p, 0.75)
 	GameManager.hitstop(0.038)
 	if _target != null and is_instance_valid(_target) and _target.global_position.distance_to(p) <= SLAM_RADIUS:
 		if _target.has_method("take_damage"):

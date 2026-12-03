@@ -60,6 +60,13 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **Eventos GDD §3.2 / §9 (`dungeon.gd`, `run_data.gd`, `pickup.gd`):** **Altar de Maldição** (45 s com `2×` Ouro/XP vs. `+35%` dano sofrido), **3 Armadilhas Rúnicas** detectáveis por `WIS ≥ 3` ou proximidade, multiplicadores reais aplicados em `Pickup`, ambiente escalando pela duração correta do modo e avisos antes de cada chefe.
   - **UI & Acessibilidade (`choice_screen.gd`, `hud.gd`, `main_menu.gd`):** `ChoiceScreen` com ícones/sprites nas cartas, foco inicial automático para Gamepad e `remove_child` limpo; `HUD` com `AimReticle` de alto contraste (reage a Crítico Garantido e Recuo `-35%`), badges de Maldição/Cristal, barra de chefe colorida por arquétipo e `VERSION = "Demo HD-2D 0.5"`.
   - **QA:** `smoke_2d.tscn` ampliado para **98 verificações e 0 falhas (`SMOKE OK`)**, stress benchmark em **2.56 ms/frame**.
+- **Demo HD-2D 0.6 (03/12/2026 — AStarGrid2D, IA Tática de Chefe, Áudio 2D, Tilt-Shift HD-2D, LoS & Resolver):**
+  - **Pathfinding em Grade A* (`arena_grid_nav.gd`, `dungeon.gd`, `enemy.gd`):** `ArenaGridNav` sobre `AStarGrid2D` (células 64 px) contornando blocos em L e pilares nos 3 presets da arena, combinado ao steering local de curta distância.
+  - **IA Tática dos Chefes (`boss_zombie_elite.gd`):** `_next_pattern()` evita Investida à queima-roupa (`< 165 px`) e a prioriza de longe (`> 440 px`); Padrão 2 ganha tracking tardio de slam caso o herói saia da zona inicial.
+  - **Áudio Espacial 2D (`audio_manager.gd`):** pool dedicado de 8 `AudioStreamPlayer2D` (`max_distance = 980`, atenuação `1.6`) via `AudioManager.play_at()` para disparos, bloqueios, mortes e impactos de chefe.
+  - **Estética HD-2D Tilt-Shift (`hd2d_tilt_shift.gdshader`, `env_util.gd`, `options_builder.gd`, `save_manager.gd`):** filtro suave de profundidade de campo nas bordas superior/inferior (`SCREEN_UV.y < 0.18` e `> 0.82`) ativo na Dungeon e Taverna e alternável em Opções (`hd2d_dof`).
+  - **Linha de Visão & Desacoplamento (`combat.gd`, `weapon_hit_resolver.gd`, `hero_azlan.gd`):** `Combat.has_line_of_sight()` bloqueia `_chain_lightning` e explosões Elite atrás de paredes; `WeaponHitResolver` extrai despacho de hitboxes/dano de `HeroAzlan._on_move_hit()`. `VERSION = "Demo HD-2D 0.6"`.
+  - **QA:** `smoke_2d.tscn` validado em Godot 4.6.1 com **106 verificações e 0 falhas (`SMOKE OK`)** e stress test em **2.61 ms/frame**.
 
 ## Controles padrão
 

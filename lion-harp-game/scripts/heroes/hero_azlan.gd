@@ -761,56 +761,15 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 			"z_index": 5,
 		})
 
-	match shape:
-		"claw_left", "claw_right", "claw_cross":
-			var arc: float = _move_arc(move, weapon)
-			var reach_c: float = weapon.reach * (1.12 if shape == "claw_cross" else 1.0)
-			targets = Combat.enemies_in_arc(get_tree(), origin, _atk_facing, arc, reach_c)
-			SlashFX.spawn(fx_parent, fx_pos, shape, _atk_facing, arc, reach_c, fx_col, "", _atk_index)
-		"claw_pounce":
-			var pounce_r: float = weapon.reach * 1.25
-			targets = Combat.enemies_in_arc(get_tree(), origin, _atk_facing, TAU, pounce_r)
-			SlashFX.spawn(fx_parent, fx_pos, "claw_pounce", _atk_facing, TAU, pounce_r, fx_col, "", _atk_index)
-			BurstFX.spawn(fx_parent, fx_pos, Color(1.0, 0.35, 0.16), 95.0, 14, true, 0.32, "fire-ring")
-		"rapid_thrust":
-			var dir_r: Vector2 = Vector2.from_angle(_atk_facing)
-			var len_r: float = weapon.reach * 1.05
-			targets = Combat.enemies_in_line(get_tree(), origin, dir_r, len_r, 30.0)
-			SlashFX.spawn(fx_parent, fx_pos, "rapid_thrust", _atk_facing, 0.0, len_r, fx_col, style_tag, _atk_index)
-		"thrust", "thrust_long":
-			var dir: Vector2 = Vector2.from_angle(_atk_facing)
-			var length: float = weapon.reach * (1.24 if shape == "thrust_long" else 1.15)
-			var width_t: float = 28.0 if shape == "thrust_long" else 24.0
-			targets = Combat.enemies_in_line(get_tree(), origin, dir, length, width_t)
-			SlashFX.spawn(fx_parent, fx_pos, shape, _atk_facing, 0.0, length, fx_col, style_tag, _atk_index)
-		"spin":
-			targets = Combat.enemies_in_arc(get_tree(), origin, _atk_facing, TAU, weapon.reach * 1.05)
-			SlashFX.spawn(fx_parent, fx_pos, "spin", _atk_facing, TAU, weapon.reach * 1.05, fx_col, style_tag, _atk_index, fx_elem, _atk_crit_flag)
-		_:
-			var arc: float = _move_arc(move, weapon)
-			targets = Combat.enemies_in_arc(get_tree(), origin, _atk_facing, arc, weapon.reach)
-			SlashFX.spawn(fx_parent, fx_pos, shape, _atk_facing, arc, weapon.reach, fx_col, style_tag, _atk_index, fx_elem, _atk_crit_flag)
+	var arc_rad: float = _move_arc(move, weapon)
+	targets = WeaponHitResolver.resolve_targets_and_fx(get_tree(), fx_parent, origin, fx_pos, _atk_facing, shape, weapon, move, style_tag, _atk_index, fx_col, fx_elem, _atk_crit_flag, arc_rad)
 
 	if targets.is_empty():
 		return
 
-	var base: float = Combat.base_weapon_damage(weapon, move.damage_multiplier)
-	var passive_lvl: int = int(RunData.kit_levels["passive"])
-	var crit_mult: float = [2.0, 2.5, 3.0][clampi(passive_lvl - 1, 0, 2)]
-	var healed: float = 0.0
-	var any_crit: bool = false
-	for e in targets:
-		var crit: bool = _atk_crit_flag or randf() < RunData.get_crit_chance()
-		any_crit = any_crit or crit
-		var dmg: float = base * (crit_mult if crit else 1.0) * randf_range(0.92, 1.08)
-		var kb_dir: Vector2 = (e.global_position - origin).normalized()
-		var kb: Vector2 = kb_dir * weapon.knockback * _atk_kb_mult
-		if is_claws:
-			e.take_hit(dmg, {"crit": crit, "knockback": kb, "color": Color(1.0, 0.35, 0.2)})
-		else:
-			Combat.hit_with_weapon(self, e, dmg, _atk_slot, crit, kb)
-		if _ult_active and healed < ULT_HEAL_CAP_PER_SWING:
-			healed += ULT_HEAL_PER_HIT
+	var hit_result: Dictionary = WeaponHitResolver.apply_hits(self, targets, origin, weapon, move, _atk_slot, is_claws, _atk_crit_flag, _atk_kb_mult, _ult_active, ULT_HEAL_PER_HIT, ULT_HEAL_CAP_PER_SWING)
+	var any_crit: bool = bool(hit_result["any_crit"])
+	var healed: float = float(hit_result["healed"])
 	_dealt_since_switch = true
 	AudioManager.play("crit" if any_crit else "hit", 0.75)
 

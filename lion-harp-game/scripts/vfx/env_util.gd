@@ -12,6 +12,7 @@ static var _pixel_tex: ImageTexture = null
 static var _entity_shader: Shader = null
 static var _weapon_shader: Shader = null
 static var _vignette_shader: Shader = null
+static var _dof_shader: Shader = null
 
 
 static func clear_cache() -> void:
@@ -23,6 +24,7 @@ static func clear_cache() -> void:
 	_entity_shader = null
 	_weapon_shader = null
 	_vignette_shader = null
+	_dof_shader = null
 
 
 static func add_world_environment(parent: Node, bloom: float = 0.12, intensity: float = 0.62, threshold: float = 1.18) -> WorldEnvironment:
@@ -220,6 +222,26 @@ static func make_dust_burst(parent: Node, pos: Vector2, dir: Vector2, color: Col
 	var tw: Tween = p.create_tween()
 	tw.tween_interval(0.5)
 	tw.tween_callback(p.queue_free)
+
+
+static func add_hd2d_tilt_shift(parent: Node, strength: float = 0.75) -> CanvasLayer:
+	if _dof_shader == null:
+		_dof_shader = load("res://assets/shaders/hd2d_tilt_shift.gdshader")
+	var layer := CanvasLayer.new()
+	layer.layer = 4
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _dof_shader != null:
+		var mat := ShaderMaterial.new()
+		mat.shader = _dof_shader
+		mat.set_shader_parameter("blur_strength", strength)
+		rect.material = mat
+	layer.add_child(rect)
+	parent.add_child(layer)
+	var dof_setting: Variant = SaveManager.get_setting("hd2d_dof")
+	layer.visible = bool(dof_setting) if dof_setting != null else true
+	return layer
 
 
 static func make_entity_material() -> ShaderMaterial:

@@ -33,6 +33,7 @@ var _extraction_portal: Interactable = null
 var _cursed_altar: Interactable = null
 var _traps: Array = []
 var _current_lore_def: Dictionary = {}
+var nav_grid: ArenaGridNav = null
 
 
 class RunicTrap extends Node2D:
@@ -166,6 +167,7 @@ func _ready() -> void:
 # ─── Construção do cenário ───────────────────────────────────────────────────
 func _build_world() -> void:
 	EnvUtil.add_world_environment(self, 0.12, 0.62, 1.18)
+	EnvUtil.add_hd2d_tilt_shift(self, 0.75)
 	EnvUtil.add_atmospheric_vignette(self, 0.36)
 
 	_cm = CanvasModulate.new()
@@ -275,6 +277,8 @@ func _build_world() -> void:
 		MapBuilder.wall_block(world, r, stone, brick, dark, Color(0.7, 0.7, 0.8))
 	for p in _pillars:
 		MapBuilder.prop(world, p, MapBuilder.sprite_tex("pillar"), 1.0, 22.0, true)
+	nav_grid = ArenaGridNav.new()
+	nav_grid.build(ARENA, _inner, _block_rects, _pillars)
 
 	# Tochas na parede superior (chama pixelfx + brasas + sombras dinâmicas)
 	for x in [256, 768, 1280, 1792, 2304]:
@@ -452,6 +456,12 @@ func is_point_blocked(p: Vector2) -> bool:
 		if p.distance_to(c) < 24.0:
 			return true
 	return false
+
+
+func get_nav_direction(from_pos: Vector2, to_pos: Vector2) -> Vector2:
+	if nav_grid == null:
+		return Vector2.ZERO
+	return nav_grid.get_next_direction(from_pos, to_pos)
 
 
 # ─── Loop ────────────────────────────────────────────────────────────────────

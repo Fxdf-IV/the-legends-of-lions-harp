@@ -32,6 +32,12 @@ static func add_options(parent: Control) -> void:
 	auto_pause.add_theme_font_size_override("font_size", 17)
 	auto_pause.toggled.connect(func(on: bool): SaveManager.set_setting("auto_pause_unfocus", on))
 	parent.add_child(auto_pause)
+	var dof := CheckBox.new()
+	dof.text = "Profundidade de campo (HD-2D)"
+	dof.button_pressed = bool(SaveManager.get_setting("hd2d_dof"))
+	dof.add_theme_font_size_override("font_size", 17)
+	dof.toggled.connect(func(on: bool): SaveManager.set_setting("hd2d_dof", on))
+	parent.add_child(dof)
 	var fs := CheckBox.new()
 	fs.text = "Tela cheia (F11)"
 	fs.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

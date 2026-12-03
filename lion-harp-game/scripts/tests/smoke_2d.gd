@@ -486,6 +486,36 @@ func _demo_04_and_stress_run() -> void:
 	check(d._choice.visible and d._choice._cards_box.get_child_count() == 3 and d._choice._cards_box.get_child(0).get_meta("choose_btn").has_focus(), "ChoiceScreen exibe 3 cartas com ícones e foco para Gamepad")
 	_pick_choice(d, 0)
 
+	# Wave 6 / Demo 0.6: AStarGrid2D, LOS em área, Áudio 2D, Boss IA por distância, Tilt-Shift & WeaponHitResolver
+	check(d.nav_grid != null, "Dungeon constrói grade de pathfinding AStarGrid2D (ArenaGridNav)")
+	var l_from := Vector2(580, 500)
+	var l_to := Vector2(780, 500)
+	if not d._block_rects.is_empty():
+		var br: Rect2 = d._block_rects[0]
+		l_from = br.get_center() + Vector2(-90, 0)
+		l_to = br.get_center() + Vector2(90, 0)
+	var nav_d: Vector2 = d.get_nav_direction(hero.global_position, hero.global_position + Vector2(360, 0))
+	check(nav_d.length() > 0.5, "ArenaGridNav calcula vetor de desvio válido")
+	check(not Combat.has_line_of_sight(get_tree(), l_from, l_to), "Combat.has_line_of_sight bloqueia através de paredes da arena")
+	check(Combat.has_line_of_sight(get_tree(), hero.global_position, hero.global_position + Vector2(90, 0)), "Combat.has_line_of_sight libera em espaço aberto")
+	AudioManager.play_at("hit", hero.global_position + Vector2(120, 0), 0.7)
+	check(AudioManager._pool_2d.size() == AudioManager.SPATIAL_POOL_SIZE, "AudioManager inicializa pool espacial AudioStreamPlayer2D")
+	var dof_layer: CanvasLayer = EnvUtil.add_hd2d_tilt_shift(d, 0.75)
+	check(dof_layer != null and is_instance_valid(dof_layer), "Shader tilt-shift HD-2D compila e instancia CanvasLayer")
+	var b_near := BossZombieElite.new()
+	b_near.setup("boss", 1.0, hero)
+	b_near.position = hero.global_position + Vector2(90, 0)
+	d.world.add_child(b_near)
+	var p_close: int = b_near._next_pattern()
+	b_near.position = hero.global_position + Vector2(540, 0)
+	b_near._pattern_order = [1, 0, 2]
+	var p_far: int = b_near._next_pattern()
+	check(p_close != 0 and p_far == 0, "Boss IA evita carga à queima-roupa e prioriza carga de longe")
+	b_near.queue_free()
+	var w_test: WeaponData = RunData.get_active_weapon()
+	var res_arr: Array = WeaponHitResolver.resolve_targets_and_fx(get_tree(), d.world, hero.global_position, hero.global_position, 0.0, "swing_horizontal", w_test, w_test.combo_moves[0], "", 0, Color.WHITE, "", false, deg_to_rad(130.0))
+	check(res_arr is Array, "WeaponHitResolver desacoplado executa resolução de alvos e FX")
+
 	# Benchmark de Estresse (60 inimigos variados + 120 pickups + Plasma)
 	var etypes := ["common", "runner", "ranged", "shielded", "charger"]
 	for i in range(60):

@@ -70,6 +70,7 @@ func _ready() -> void:
 
 func _build_room() -> void:
 	EnvUtil.add_world_environment(self, 0.12, 0.62, 1.18)
+	EnvUtil.add_hd2d_tilt_shift(self, 0.55)
 	EnvUtil.add_atmospheric_vignette(self, 0.30, Color(0.04, 0.02, 0.01))
 
 	var cm := CanvasModulate.new()

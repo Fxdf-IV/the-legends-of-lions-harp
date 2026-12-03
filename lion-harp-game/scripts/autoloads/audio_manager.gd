@@ -5,6 +5,7 @@ extends Node
 
 const SFX_DIR: String = "res://assets/audio/game2d/"
 const POOL_SIZE: int = 14
+const SPATIAL_POOL_SIZE: int = 8
 const MIN_REPEAT_GAP: float = 0.045  # segundos mínimos entre dois disparos do mesmo som
 const MUSIC_CROSSFADE_DEFAULT: float = 0.6
 const MUSIC_MUFFLE_MULT: float = 0.42
@@ -18,6 +19,8 @@ const UI_SFX: Array[String] = ["ui_click", "ui_confirm", "purchase", "level_up"]
 
 var _pool: Array[AudioStreamPlayer] = []
 var _next: int = 0
+var _pool_2d: Array[AudioStreamPlayer2D] = []
+var _next_2d: int = 0
 var _priority_pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _last_played: Dictionary = {}
@@ -42,6 +45,14 @@ func _ready() -> void:
 			p.bus = &"SFX"
 		add_child(p)
 		_pool.append(p)
+	for i in range(SPATIAL_POOL_SIZE):
+		var p2 := AudioStreamPlayer2D.new()
+		p2.max_distance = 980.0
+		p2.attenuation = 1.6
+		if has_sfx_bus:
+			p2.bus = &"SFX"
+		add_child(p2)
+		_pool_2d.append(p2)
 	for i in range(PRIORITY_SFX.size()):
 		var pp := AudioStreamPlayer.new()
 		if PRIORITY_SFX[i] in UI_SFX and has_ui_bus:
@@ -100,6 +111,23 @@ func play(sfx_name: String, volume: float = 1.0, pitch_variation: float = 0.06) 
 		var target_bus: String = "UI" if sfx_name in UI_SFX else "SFX"
 		if AudioServer.get_bus_index(target_bus) >= 0:
 			p.bus = StringName(target_bus)
+	p.stream = stream
+	p.volume_db = _linear_to_db_safe(volume * float(SaveManager.get_setting("sfx")))
+	p.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
+	p.play()
+
+
+func play_at(sfx_name: String, world_pos: Vector2, volume: float = 1.0, pitch_variation: float = 0.06) -> void:
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now - float(_last_played.get(sfx_name, -1.0)) < MIN_REPEAT_GAP:
+		return
+	_last_played[sfx_name] = now
+	var stream: AudioStream = _get_stream(sfx_name)
+	if stream == null or _pool_2d.is_empty():
+		return
+	var p: AudioStreamPlayer2D = _pool_2d[_next_2d]
+	_next_2d = (_next_2d + 1) % _pool_2d.size()
+	p.global_position = world_pos
 	p.stream = stream
 	p.volume_db = _linear_to_db_safe(volume * float(SaveManager.get_setting("sfx")))
 	p.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
@@ -207,6 +235,10 @@ func stop_all() -> void:
 		if pp != null:
 			pp.stop()
 			pp.stream = null
+	for p2 in _pool_2d:
+		if p2 != null:
+			p2.stop()
+			p2.stream = null
 	_cache.clear()
 	_last_played.clear()
 
@@ -219,11 +251,15 @@ func _exit_tree() -> void:
 	for pp in _priority_pool:
 		if is_instance_valid(pp):
 			pp.queue_free()
+	for p2 in _pool_2d:
+		if is_instance_valid(p2):
+			p2.queue_free()
 	if is_instance_valid(_music_a):
 		_music_a.queue_free()
 	if is_instance_valid(_music_b):
 		_music_b.queue_free()
 	_pool.clear()
+	_pool_2d.clear()
 	_priority_pool.clear()
 	_music_a = null
 	_music_b = null

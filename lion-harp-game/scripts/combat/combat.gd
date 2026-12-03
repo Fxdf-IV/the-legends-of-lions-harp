@@ -44,6 +44,20 @@ static func enemies_in_line(tree: SceneTree, origin: Vector2, dir: Vector2, leng
 	return result
 
 
+# Linha de visão simples por 4 sub-passos ao longo do segmento (evita acerto em área/corrente através de paredes).
+static func has_line_of_sight(tree: SceneTree, from_pos: Vector2, to_pos: Vector2) -> bool:
+	if tree == null:
+		return true
+	var dungeon: Node = tree.get_first_node_in_group("dungeon")
+	if dungeon == null or not dungeon.has_method("is_point_blocked"):
+		return true
+	for i in range(1, 5):
+		var t: float = float(i) / 5.0
+		if dungeon.is_point_blocked(from_pos.lerp(to_pos, t)):
+			return false
+	return true
+
+
 static func base_weapon_damage(weapon: WeaponData, multiplier: float) -> float:
 	var base: float = weapon.base_damage * multiplier
 	base += RunData.get_attribute(weapon.primary_attr) * 1.5
@@ -121,6 +135,8 @@ static func _chain_lightning(hero: Node2D, world: Node, source: Node, from: Vect
 		for e in hero.get_tree().get_nodes_in_group("enemy"):
 			if e.dead or e in hit:
 				continue
+			if not has_line_of_sight(hero.get_tree(), last_pos, e.global_position):
+				continue
 			var d: float = e.global_position.distance_to(last_pos)
 			if d < best_d:
 				best_d = d
@@ -145,6 +161,8 @@ static func plasma_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_dam
 	for e in hero.get_tree().get_nodes_in_group("enemy"):
 		if e.dead:
 			continue
+		if not has_line_of_sight(hero.get_tree(), pos, e.global_position):
+			continue
 		var d: Vector2 = e.global_position - pos
 		if d.length() <= PLASMA_RADIUS + e.radius:
 			var kb: Vector2 = d.normalized() * 220.0 if d.length() > 0.1 else Vector2.ZERO
@@ -162,6 +180,8 @@ static func frost_thunder_detonation(hero: Node2D, world: Node, target: Node, po
 	for e in hero.get_tree().get_nodes_in_group("enemy"):
 		if e.dead:
 			continue
+		if not has_line_of_sight(hero.get_tree(), pos, e.global_position):
+			continue
 		if e.global_position.distance_to(pos) <= 105.0 + e.radius:
 			if e.has_method("apply_chill"):
 				e.apply_chill(0.35, 2.5)
@@ -176,6 +196,8 @@ static func acid_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_damag
 	EventBus.emit_signal("screen_shake_requested", 6.5)
 	for e in hero.get_tree().get_nodes_in_group("enemy"):
 		if e.dead:
+			continue
+		if not has_line_of_sight(hero.get_tree(), pos, e.global_position):
 			continue
 		if e.global_position.distance_to(pos) <= 120.0 + e.radius:
 			if e.has_method("apply_poison"):

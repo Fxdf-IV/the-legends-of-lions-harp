@@ -346,7 +346,16 @@ func _resolve_melee_attack() -> void:
 
 
 func _steer_around_obstacles(goal_dir: Vector2) -> Vector2:
-	if _steer_dir == Vector2.ZERO or (Engine.get_physics_frames() + _frame_offset) % 4 == 0:
+	var frame_n: int = Engine.get_physics_frames() + _frame_offset
+	if _target != null and is_instance_valid(_target) and global_position.distance_to(_target.global_position) > 96.0:
+		if _steer_dir == Vector2.ZERO or frame_n % 8 == 0:
+			var dungeon_nav: Node = get_tree().get_first_node_in_group("dungeon")
+			if dungeon_nav != null and dungeon_nav.has_method("get_nav_direction"):
+				var nd: Vector2 = dungeon_nav.get_nav_direction(global_position, _target.global_position)
+				if nd != Vector2.ZERO:
+					_steer_dir = nd
+					return _steer_dir
+	if _steer_dir == Vector2.ZERO or frame_n % 4 == 0:
 		var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
 		if dungeon == null or not dungeon.has_method("is_point_blocked"):
 			_steer_dir = goal_dir
@@ -390,7 +399,7 @@ func _fire_projectile(dir: Vector2) -> void:
 	if aim == Vector2.ZERO:
 		aim = dir
 	Projectile.spawn(get_parent(), origin, aim * SHOT_SPEED, contact_damage, "projectile", 9.0)
-	AudioManager.play("enemy_shot", 0.6)
+	AudioManager.play_at("enemy_shot", global_position, 0.6)
 	if _rig != null:
 		_rig.impulse_squash(Vector2(1.20, 0.82))
 		_rig.impulse_recoil(-aim * 5.0)
@@ -512,7 +521,7 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 		if (-kb.normalized()).dot(_facing_vec) > 0.25:
 			dmg *= shield_m
 			blocked = true
-			AudioManager.play("shield_block", 0.72, 0.08)
+			AudioManager.play_at("shield_block", global_position, 0.72, 0.08)
 	hp -= dmg
 	_knock += kb * (knockback_resist * (0.35 if blocked else 1.0))
 	var crit: bool = bool(info.get("crit", false)) and not blocked
@@ -671,7 +680,7 @@ func die() -> void:
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)
 	EventBus.emit_signal("enemy_killed", self)
-	AudioManager.play("enemy_die", 0.55)
+	AudioManager.play_at("enemy_die", global_position, 0.55)
 	BurstFX.spawn(get_parent(), global_position + Vector2(0, -radius * 1.5), Color(0.55, 0.9, 0.85), radius * 2.2, 10, false, 0.45)
 	if not (self is BossZombieElite):
 		PixelFX.spawn(get_parent(), "soul-rise", global_position, {

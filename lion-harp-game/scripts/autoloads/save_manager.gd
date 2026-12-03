@@ -110,6 +110,7 @@ func _default_data() -> Dictionary:
 			"fullscreen": false,
 			"screen_shake": true,
 			"flashes": true,
+			"hd2d_dof": true,
 			"shake_intensity": 1.0,
 			"auto_pause_unfocus": true,
 			"keybindings": {},
@@ -180,6 +181,7 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 		clean["settings"]["fullscreen"] = bool(s.get("fullscreen", false))
 		clean["settings"]["screen_shake"] = bool(s.get("screen_shake", true))
 		clean["settings"]["flashes"] = bool(s.get("flashes", true))
+		clean["settings"]["hd2d_dof"] = bool(s.get("hd2d_dof", true))
 		clean["settings"]["shake_intensity"] = clampf(float(s.get("shake_intensity", 1.0 if bool(s.get("screen_shake", true)) else 0.0)), 0.0, 1.0)
 		clean["settings"]["auto_pause_unfocus"] = bool(s.get("auto_pause_unfocus", true))
 		var kb: Variant = s.get("keybindings", {})
@@ -315,7 +317,7 @@ func get_value(key: String) -> int:
 
 func get_setting(key: String) -> Variant:
 	var v: Variant = data["settings"].get(key)
-	if v == null and key == "flashes":
+	if v == null and (key == "flashes" or key == "hd2d_dof"):
 		return true
 	return v
 
