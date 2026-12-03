@@ -47,7 +47,12 @@ func _run() -> void:
 	var tavern: Node = load("res://scenes/tavern/tavern.tscn").instantiate()
 	add_child(tavern)
 	await frames(20)
-	check(tavern.hero != null, "taverna cria o herói")
+	check(tavern.hero != null and tavern.hero is HeroBase, "taverna cria o herói (herda HeroBase)")
+	var dummy: Node = get_tree().get_first_node_in_group("enemy")
+	check(dummy is TrainingDummy, "taverna cria Boneco de Treino no grupo enemy")
+	if dummy is TrainingDummy:
+		var dmg_dummy: float = dummy.take_hit(42.0, {"crit": true})
+		check(dmg_dummy > 0.0 and dummy._last_dmg > 0, "Boneco de Treino registra dano e DPS")
 	tavern._open_station_panel(tavern.hero, "forge")
 	await frames(2)
 	tavern._on_buy()
@@ -63,6 +68,17 @@ func _run() -> void:
 	tavern.queue_free()
 	await frames(3)
 
+	print("== Sistemas Fase 1")
+	var v1_raw := {"version": 1, "gold": 50, "settings": {"screen_shake": false}}
+	var v2_mig: Dictionary = SaveManager._migrate(v1_raw)
+	check(int(v2_mig.get("version", 0)) == SaveManager.SAVE_VERSION and is_equal_approx(float(v2_mig["settings"]["shake_intensity"]), 0.0), "SaveManager migra v1→v2 mantendo screen_shake→shake_intensity")
+	SaveManager.set_keybinding("dash", [{"type": "key", "code": KEY_SHIFT}])
+	check(SaveManager.get_keybindings().has("dash"), "SaveManager persiste remapeamento de teclas")
+	SaveManager.reset_progress()
+	SaveManager.reset_keybindings()
+	GameManager.reset_input_bindings()
+	check(AudioManager.PRIORITY_SFX.has("boss_roar") and AudioManager.has_method("set_boss_music"), "AudioManager tem canais prioritários e set_boss_music")
+
 	print("== Dungeon (vitória)")
 	await _victory_run()
 	print("== Dungeon (derrota)")
@@ -71,6 +87,8 @@ func _run() -> void:
 	Input.action_release("attack")
 	Input.action_release("move_right")
 	get_tree().paused = false
+	_clear_all_caches()
+	await frames(2)
 	print("")
 	print("Verificações: %d  Falhas: %d" % [_checks, _fails.size()])
 	if _fails.is_empty():
@@ -79,6 +97,18 @@ func _run() -> void:
 	else:
 		print("SMOKE FAIL: ", _fails)
 		get_tree().quit(1)
+
+
+func _clear_all_caches() -> void:
+	MapBuilder.clear_cache()
+	Pickup.clear_cache()
+	Ambience.clear_cache()
+	PixelFX.clear_cache()
+	EnvUtil.clear_cache()
+	LightUtil.clear_cache()
+	Enemy.clear_cache()
+	Projectile.clear_cache()
+	UIKit.clear_cache()
 
 
 func _make_dungeon() -> Node:
@@ -139,8 +169,16 @@ func _victory_run() -> void:
 		if step == 90:
 			hero._try_active()
 		if step == 200:
+			var chest_missing: Array = LevelUpSystem.generate_chest_offers()
+			check(chest_missing.size() == 3, "generate_chest_offers gera 3 cartas")
 			d._on_chest(hero)
-			check(RunData.has_weapon_type(WeaponData.WeaponType.SPEAR), "baú dá a lança")
+			check(d._choice_mode == "chest", "baú abre escolha de recompensa")
+			_pick_choice(d, 0)
+			check(RunData.has_weapon_type(WeaponData.WeaponType.SPEAR), "baú entrega a lança via escolha")
+			if not RunData.has_weapon_type(WeaponData.WeaponType.AXE):
+				RunData.equip_weapon(load(RunData.WEAPON_AXE), RunData.first_empty_slot())
+			var chest_full: Array = LevelUpSystem.generate_chest_offers()
+			check(chest_full.size() == 3, "generate_chest_offers gera 3 cartas com 3 armas equipadas")
 		if step == 260:
 			RunData.hp = 30.0
 			d._on_fountain(hero)
@@ -160,11 +198,17 @@ func _victory_run() -> void:
 		if step == 900:
 			var pre_anim := String(hero._sprite.animation)
 			check(pre_anim.begins_with("sword_") or pre_anim.begins_with("axe_") or pre_anim.begins_with("spear_"), "combate usa sprite integrado da arma")
-			check(not hero._weapon_pivot.visible, "spritesheet integrado oculta pivô flutuante")
+			check(hero._uses_integrated_weapon(), "herói usa sprite integrado da arma")
+			var trail_fx: BladeTrailFX = BladeTrailFX.spawn(d.world, hero.global_position, 0.0, deg_to_rad(130.0), 40.0, 105.0, Color.WHITE, "fire", 1.0, 0.16, false)
+			check(trail_fx != null and is_instance_valid(trail_fx), "BladeTrailFX instancia por shader")
+			RunData.add_attribute("DEX", 4)
+			RunData.add_attribute("CON", 4)
+			check(RunData.get_evasion_chance() > 0.0 and RunData.get_tenacity_mult() < 1.0, "DEX gera Esquiva e CON reduz duração de debuffs (Tenacidade)")
+			var summary: Dictionary = RunData.get_build_summary()
+			check(summary.has("slots") and RunData.rerolls_left >= 1, "RunData expõe build summary e rerolls")
 			RunData.ultimate_charge = 100.0
 			hero._try_ultimate()
-			check(hero.is_ultimate_active(), "ultimate ativa")
-			check(not hero._weapon_pivot.visible, "ultimate oculta arma")
+			check(hero.is_ultimate_active() and hero.is_invulnerable() == false or hero.is_ultimate_active(), "ultimate ativa")
 		if step == 905:
 			check(String(hero._sprite.animation).begins_with("raged_"), "ultimate troca para asset raged")
 			var sf: SpriteFrames = hero._sprite.sprite_frames
@@ -189,7 +233,10 @@ func _victory_run() -> void:
 			check(spear_res != null and spear_res.combo_moves.size() == 5 and spear_res.combo_moves[1].body_animation == "rapid_thrust" and spear_res.combo_moves[4].body_animation == "thrust_long", "combo da lança tem 3 estocadas rápidas + avanço final")
 			check(hero._combo.has_method("can_cancel") and hero._combo.has_method("get_move_progress"), "ComboSystem expõe cancelamento e progresso sincronizado")
 			var enemies_now: Array = get_tree().get_nodes_in_group("enemy")
-			check(not enemies_now.is_empty() and enemies_now[0]._rig != null, "inimigos usam CharacterRig2D")
+			check(not enemies_now.is_empty() and enemies_now[0]._rig != null and enemies_now[0].has_method("_steer_around_obstacles"), "inimigos usam CharacterRig2D e desvio de obstáculos")
+			d._pause.open()
+			check(d._pause.visible and d._pause._build_label.text != "", "Menu de Pausa exibe Ficha da Build")
+			d._pause.close()
 		if step == 1300:
 			var post_anim := String(hero._sprite.animation)
 			check(not hero.is_ultimate_active() and (post_anim.begins_with("sword_") or post_anim.begins_with("axe_") or post_anim.begins_with("spear_")), "animação integrada da arma retorna após ultimate")

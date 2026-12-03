@@ -42,20 +42,32 @@ var _vignette_mat: ShaderMaterial
 var _boss: Node = null
 var _weapon_tex_cache: Dictionary = {}
 var _radar: MiniRadar = null
+var _offscreen: OffscreenIndicators = null
 var _pulse_t: float = 0.0
+var _last_ult_on: int = -1
+var _hp_bar_mode: int = -1
+var _radar_accum: float = 0.0
+var _radar_frame: int = 0
+var _frame_style_normal: StyleBoxFlat
+var _frame_style_raged: StyleBoxFlat
 
 
 class MiniRadar extends Control:
 	var dungeon_ref: Node = null
 	var hero_ref: HeroAzlan = null
-	const ARENA_SIZE: Vector2 = Vector2(2560.0, 1664.0)
+	const ARENA_SIZE_FALLBACK: Vector2 = Vector2(2560.0, 1664.0)
 
 	func _draw() -> void:
 		var sz: Vector2 = size
 		if sz.x <= 4.0 or sz.y <= 4.0:
 			return
 		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.04, 0.06, 0.72))
-		var sc: Vector2 = Vector2(sz.x / ARENA_SIZE.x, sz.y / ARENA_SIZE.y)
+		var arena_size: Vector2 = ARENA_SIZE_FALLBACK
+		if dungeon_ref != null and is_instance_valid(dungeon_ref):
+			var arena_rect: Variant = dungeon_ref.get("ARENA")
+			if arena_rect is Rect2:
+				arena_size = (arena_rect as Rect2).size
+		var sc: Vector2 = Vector2(sz.x / arena_size.x, sz.y / arena_size.y)
 
 		if dungeon_ref != null and is_instance_valid(dungeon_ref):
 			var blocks: Variant = dungeon_ref.get("_block_rects")
@@ -98,6 +110,53 @@ class MiniRadar extends Control:
 			draw_colored_polygon(pts, hcol)
 
 		draw_rect(Rect2(Vector2(1, 1), sz - Vector2(2, 2)), Color(0.55, 0.42, 0.24, 0.55), false, 1.0)
+
+
+# Setas discretas na margem da tela apontando para chefe, baú e fonte quando fora do enquadramento.
+class OffscreenIndicators extends Control:
+	const MARGIN: float = 28.0
+	var dungeon_ref: Node = null
+
+	func _draw() -> void:
+		if not is_inside_tree():
+			return
+		var vp: Viewport = get_viewport()
+		if vp == null:
+			return
+		var rect: Rect2 = Rect2(Vector2.ZERO, size)
+		if rect.size.x <= 4.0 or rect.size.y <= 4.0:
+			return
+		if dungeon_ref == null or not is_instance_valid(dungeon_ref):
+			return
+		var xform: Transform2D = vp.get_canvas_transform()
+		var center: Vector2 = rect.size * 0.5
+
+		var bs_v: Variant = dungeon_ref.get("_boss")
+		if is_instance_valid(bs_v) and bs_v is Node2D and not bool(bs_v.get("dead")):
+			_draw_arrow_to(xform, rect, center, (bs_v as Node2D).global_position, Color(0.88, 0.35, 1.0))
+
+		var ch_v: Variant = dungeon_ref.get("_chest")
+		if is_instance_valid(ch_v) and ch_v is Node2D and bool(ch_v.get("enabled")):
+			_draw_arrow_to(xform, rect, center, (ch_v as Node2D).global_position, UIKit.C_GOLD)
+
+		var fnt_v: Variant = dungeon_ref.get("_fountain")
+		if is_instance_valid(fnt_v) and fnt_v is Node2D and bool(fnt_v.get("enabled")) and RunData.hp < RunData.max_hp * 0.5:
+			_draw_arrow_to(xform, rect, center, (fnt_v as Node2D).global_position, Color(0.35, 0.9, 1.0))
+
+	func _draw_arrow_to(xform: Transform2D, rect: Rect2, center: Vector2, world_pos: Vector2, color: Color) -> void:
+		var screen_pos: Vector2 = xform * world_pos
+		if rect.has_point(screen_pos):
+			return
+		var dir: Vector2 = (screen_pos - center).normalized()
+		if dir == Vector2.ZERO:
+			return
+		var half: Vector2 = (rect.size * 0.5 - Vector2(MARGIN, MARGIN)).max(Vector2(4.0, 4.0))
+		var tx: float = half.x / maxf(0.0001, absf(dir.x))
+		var ty: float = half.y / maxf(0.0001, absf(dir.y))
+		var pos: Vector2 = center + dir * minf(tx, ty)
+		var side: Vector2 = dir.orthogonal()
+		var pts := PackedVector2Array([pos + dir * 10.0, pos - dir * 7.0 + side * 7.0, pos - dir * 7.0 - side * 7.0])
+		draw_colored_polygon(pts, color)
 
 
 func _ready() -> void:
@@ -144,9 +203,11 @@ func _build() -> void:
 	hp_outer.add_theme_constant_override("separation", 10)
 	hp_panel.add_child(hp_outer)
 
+	_frame_style_normal = UIKit.style_box(UIKit.panel_col(0.95), UIKit.C_GOLD, 2, 6, 3)
+	_frame_style_raged = UIKit.style_box(Color(0.24, 0.08, 0.06, 0.96), Color(1.0, 0.35, 0.18), 2, 6, 3)
 	_portrait_frame = PanelContainer.new()
 	_portrait_frame.custom_minimum_size = Vector2(54, 54)
-	_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(UIKit.panel_col(0.95), UIKit.C_GOLD, 2, 6, 3))
+	_portrait_frame.add_theme_stylebox_override("panel", _frame_style_normal)
 	hp_outer.add_child(_portrait_frame)
 	_portrait = TextureRect.new()
 	_portrait.texture = _tex_portrait_normal
@@ -311,6 +372,12 @@ func _build() -> void:
 	_prompt_label = UIKit.label("", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	_prompt_panel.add_child(_prompt_label)
 
+	_offscreen = OffscreenIndicators.new()
+	_offscreen.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_offscreen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_offscreen.dungeon_ref = dungeon
+	root.add_child(_offscreen)
+
 
 func _place(c: Control, preset: Control.LayoutPreset, offset: Vector2) -> void:
 	c.set_anchors_preset(preset)
@@ -336,15 +403,22 @@ func _process(delta: float) -> void:
 	# Retrato, HP, XP, nível e status
 	var hp_frac: float = clampf(RunData.hp / maxf(1.0, RunData.max_hp), 0.0, 1.0)
 	_hp_bar.value = hp_frac
+	if int(ult_on) != _last_ult_on:
+		_last_ult_on = int(ult_on)
+		_portrait.texture = _tex_portrait_raged if ult_on else _tex_portrait_normal
+		_portrait_frame.add_theme_stylebox_override("panel", _frame_style_raged if ult_on else _frame_style_normal)
 	if ult_on:
-		UIKit.set_bar_color(_hp_bar, Color(1.0, 0.45, 0.2))
-		_portrait.texture = _tex_portrait_raged
-		_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(Color(0.24, 0.08, 0.06, 0.96), Color(1.0, 0.35, 0.18), 2, 6, 3))
+		if _hp_bar_mode != 0:
+			_hp_bar_mode = 0
+			UIKit.set_bar_color(_hp_bar, Color(1.0, 0.45, 0.2))
 	else:
 		var low_hp: bool = hp_frac < 0.32
-		UIKit.set_bar_color(_hp_bar, Color(1.0, 0.25 + 0.2 * sin(_pulse_t * 8.0), 0.2) if low_hp else Color(0.84, 0.20, 0.20))
-		_portrait.texture = _tex_portrait_normal
-		_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(UIKit.panel_col(0.95), UIKit.C_GOLD, 2, 6, 3))
+		if low_hp:
+			_hp_bar_mode = 1
+			UIKit.set_bar_color(_hp_bar, Color(1.0, 0.25 + 0.2 * sin(_pulse_t * 8.0), 0.2))
+		elif _hp_bar_mode != 2:
+			_hp_bar_mode = 2
+			UIKit.set_bar_color(_hp_bar, Color(0.84, 0.20, 0.20))
 
 	_hp_label.text = "HP %d/%d" % [int(ceil(maxf(RunData.hp, 0.0))), RunData.max_hp]
 	_stats_label.text = "FOR %d  ·  DEX %d  ·  CON %d" % [RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON")]
@@ -435,10 +509,17 @@ func _process(delta: float) -> void:
 	else:
 		_hint_panel.visible = false
 
-	if _radar != null:
-		_radar.dungeon_ref = dungeon
-		_radar.hero_ref = hero
-		_radar.queue_redraw()
+	_radar_accum += delta
+	if _radar_accum >= 0.055:
+		_radar_accum = 0.0
+		_radar_frame += 1
+		if _radar != null:
+			_radar.dungeon_ref = dungeon
+			_radar.hero_ref = hero
+			_radar.queue_redraw()
+		if _offscreen != null:
+			_offscreen.dungeon_ref = dungeon
+			_offscreen.queue_redraw()
 
 
 func _on_boss_spawned(b: Node) -> void:

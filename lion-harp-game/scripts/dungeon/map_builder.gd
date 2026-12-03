@@ -9,6 +9,10 @@ const SPRITE_DIR: String = "res://assets/sprites/game2d/"
 static var _tex_cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_tex_cache.clear()
+
+
 static func tex(name: String) -> Texture2D:
 	var key: String = "t:" + name
 	if not _tex_cache.has(key):

@@ -8,6 +8,10 @@ const FX_DIR: String = "res://assets/vfx/pixelfx/"
 static var _cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_cache.clear()
+
+
 static func _load_entry(fx_name: String) -> Dictionary:
 	if _cache.has(fx_name):
 		return _cache[fx_name]

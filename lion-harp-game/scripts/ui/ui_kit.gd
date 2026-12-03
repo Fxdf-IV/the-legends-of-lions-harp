@@ -21,6 +21,10 @@ const C_BTN_PRESSED: Color = Color(0.212, 0.298, 0.302, 1.0)
 static var _title_font: Font = null
 
 
+static func clear_cache() -> void:
+	_title_font = null
+
+
 static func bg(alpha: float = 0.9) -> Color:
 	return Color(C_BG.r, C_BG.g, C_BG.b, alpha)
 

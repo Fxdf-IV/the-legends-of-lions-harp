@@ -53,6 +53,9 @@ var _contact_cd: float = 0.0
 var _shot_cd: float = 0.0
 var _windup_t: float = 0.0
 var _windup_dir: Vector2 = Vector2.RIGHT
+var _melee_windup_t: float = 0.0
+var _melee_dir: Vector2 = Vector2.RIGHT
+var _steer_dir: Vector2 = Vector2.ZERO
 var _frame_offset: int = 0
 var _bob_t: float = 0.0
 var _height: float = 80.0
@@ -207,9 +210,9 @@ func _think(delta: float) -> void:
 				_fire_projectile(_windup_dir)
 			return
 		if dist < RANGED_MIN:
-			_desired = -dir * move_speed
+			_desired = _steer_around_obstacles(-dir) * move_speed
 		elif dist > RANGED_MAX:
-			_desired = dir * move_speed
+			_desired = _steer_around_obstacles(dir) * move_speed
 		else:
 			_desired = dir.orthogonal() * move_speed * 0.35
 		_shot_cd -= delta
@@ -217,7 +220,73 @@ func _think(delta: float) -> void:
 			_shot_cd = SHOT_INTERVAL * randf_range(0.85, 1.15)
 			_start_shot_windup(dir)
 	else:
-		_desired = dir * move_speed
+		if _melee_windup_t > 0.0:
+			_desired = _melee_dir * move_speed * 0.15
+			_melee_windup_t -= delta
+			if _melee_windup_t <= 0.0:
+				_resolve_melee_attack()
+			return
+		if dist < radius + 34.0 and _contact_cd <= 0.0:
+			_start_melee_windup(dir)
+			return
+		_desired = _steer_around_obstacles(dir) * move_speed
+
+
+func _start_melee_windup(dir: Vector2) -> void:
+	var dur: float = 0.48 if is_elite else (0.28 if type_id == "runner" else 0.38)
+	_melee_windup_t = dur
+	_melee_dir = dir
+	_desired = Vector2.ZERO
+	if _rig != null:
+		_rig.impulse_squash(Vector2(0.84, 1.18))
+		_rig.impulse_lean(-dir.x * 0.08)
+		_rig.trigger_hit_flash(Color(1.0, 0.52, 0.24, 0.9), dur * 0.7)
+	var hit_center: Vector2 = global_position + dir * (radius + 14.0)
+	Telegraph.spawn_circle(get_parent(), hit_center, radius + 16.0, dur, Color(1.0, 0.35, 0.18))
+
+
+func _resolve_melee_attack() -> void:
+	_contact_cd = CONTACT_COOLDOWN
+	if _rig != null:
+		_rig.impulse_squash(Vector2(1.22, 0.80))
+		_rig.impulse_recoil(_melee_dir * 6.5)
+	if _target == null or not is_instance_valid(_target):
+		return
+	var hit_center: Vector2 = global_position + _melee_dir * (radius + 14.0)
+	var d_center: float = _target.global_position.distance_to(hit_center)
+	var d_self: float = _target.global_position.distance_to(global_position)
+	if d_center <= radius + 24.0 or d_self <= radius + 22.0:
+		if _target.has_method("take_damage"):
+			_target.take_damage(contact_damage, self)
+
+
+func _steer_around_obstacles(goal_dir: Vector2) -> Vector2:
+	if _steer_dir == Vector2.ZERO or (Engine.get_physics_frames() + _frame_offset) % 4 == 0:
+		var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
+		if dungeon == null or not dungeon.has_method("is_point_blocked"):
+			_steer_dir = goal_dir
+			return _steer_dir
+		if not dungeon.is_point_blocked(global_position + goal_dir * 34.0) and not dungeon.is_point_blocked(global_position + goal_dir * 64.0):
+			_steer_dir = goal_dir
+			return _steer_dir
+		var best_dir: Vector2 = goal_dir
+		var best_score: float = -INF
+		for deg in [25.0, -25.0, 55.0, -55.0, 90.0, -90.0, 125.0, -125.0]:
+			var cand: Vector2 = goal_dir.rotated(deg_to_rad(deg))
+			if dungeon.is_point_blocked(global_position + cand * 34.0):
+				continue
+			var clear_far: float = 0.0 if dungeon.is_point_blocked(global_position + cand * 64.0) else 0.35
+			var inertia: float = cand.dot(_steer_dir) * 0.22
+			var score: float = cand.dot(goal_dir) + clear_far + inertia
+			if score > best_score:
+				best_score = score
+				best_dir = cand
+		_steer_dir = best_dir
+	return _steer_dir
+
+
+static func clear_cache() -> void:
+	_tex_cache.clear()
 
 
 func _start_shot_windup(dir: Vector2) -> void:
@@ -265,7 +334,9 @@ func _contact_damage_check(delta: float) -> void:
 	_contact_cd -= delta
 	if _contact_cd > 0.0 or _target == null or not is_instance_valid(_target):
 		return
-	if global_position.distance_to(_target.global_position) < radius + 20.0:
+	# Melees usam windup + telegraph; dano por contato só ocorre se sobrepor completamente
+	var overlap_r: float = (radius * 0.72) if not is_ranged else (radius + 14.0)
+	if global_position.distance_to(_target.global_position) < overlap_r:
 		_contact_cd = CONTACT_COOLDOWN
 		if _target.has_method("take_damage"):
 			_target.take_damage(contact_damage, self)
@@ -285,7 +356,7 @@ func _get_visual_state() -> Dictionary:
 		"outline_w": outline_w,
 		"outline_col": outline_col,
 		"rim_col": rim_col,
-		"action_active": _windup_t > 0.0,
+		"action_active": _windup_t > 0.0 or _melee_windup_t > 0.0,
 	}
 
 

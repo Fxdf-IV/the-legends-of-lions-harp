@@ -64,9 +64,10 @@ static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int,
 	if not inf.is_empty():
 		var lvl: int = int(inf["level"])
 		var element: String = inf["element"]
+		var elem_mult: float = RunData.get_elemental_damage_mult()
 		if element == "fire":
 			if is_instance_valid(enemy) and not enemy.dead:
-				enemy.apply_burn(2.0 + lvl * 2.0, 2.0)
+				enemy.apply_burn((2.0 + lvl * 2.0) * elem_mult, 2.0)
 				if RunData.plasma_active:
 					enemy.mark_plasma(6.0)
 			AudioManager.play("fire", 0.35)
@@ -76,7 +77,7 @@ static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int,
 				enemy.clear_plasma()
 				plasma_explosion(hero, world, pos, damage)
 				detonated = true
-			_chain_lightning(hero, world, enemy, pos, damage * 0.45, lvl)
+			_chain_lightning(hero, world, enemy, pos, damage * 0.45 * elem_mult, lvl)
 			if not detonated:
 				AudioManager.play("zap", 0.45)
 	return dealt
@@ -105,7 +106,7 @@ static func _chain_lightning(hero: Node2D, world: Node, source: Node, from: Vect
 
 
 static func plasma_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_damage: float) -> void:
-	var dmg: float = 25.0 + weapon_damage * 0.9
+	var dmg: float = (25.0 + weapon_damage * 0.9) * RunData.get_elemental_damage_mult()
 	BurstFX.spawn(world, pos + Vector2(0, -20), RunData.ELEMENT_COLORS["plasma"], PLASMA_RADIUS, 22, true, 0.5, "plasma-explosion")
 	AudioManager.play("explosion", 0.8)
 	GameManager.hitstop(0.05)

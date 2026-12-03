@@ -63,6 +63,9 @@ func _ready() -> void:
 	EventBus.plasma_activated.connect(_on_plasma)
 	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.ultimate_charge_changed.connect(_on_ult_charge)
+	EventBus.auto_pause_requested.connect(_on_auto_pause)
+	AudioManager.set_boss_music(false)
+	AudioManager.set_music_muffled(false)
 	AudioManager.play_music("music_dungeon")
 	_open_kit_choice()
 
@@ -276,6 +279,7 @@ func _build_ui() -> void:
 	_choice = ChoiceScreen.new()
 	add_child(_choice)
 	_choice.chosen.connect(_on_choice)
+	_choice.reroll_requested.connect(_on_reroll_requested)
 	_pause = PauseMenu.new()
 	add_child(_pause)
 	_pause.resumed.connect(_on_pause_closed)
@@ -321,10 +325,20 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause") and _running and not _ending and _modal == 0 and not _menu_open:
 		get_viewport().set_input_as_handled()
-		_menu_open = true
-		GameManager.state = GameManager.GameState.PAUSED
-		get_tree().paused = true
-		_pause.open()
+		_open_pause_menu()
+
+
+func _on_auto_pause() -> void:
+	if _running and not _ending and _modal == 0 and not _menu_open:
+		_open_pause_menu()
+
+
+func _open_pause_menu() -> void:
+	_menu_open = true
+	GameManager.state = GameManager.GameState.PAUSED
+	get_tree().paused = true
+	AudioManager.set_music_muffled(true)
+	_pause.open()
 
 
 func _on_pause_closed() -> void:
@@ -332,17 +346,20 @@ func _on_pause_closed() -> void:
 	GameManager.state = GameManager.GameState.PLAYING
 	if _modal == 0:
 		get_tree().paused = false
+		AudioManager.set_music_muffled(false)
 
 
 func _push_modal() -> void:
 	_modal += 1
 	get_tree().paused = true
+	AudioManager.set_music_muffled(true)
 
 
 func _pop_modal() -> void:
 	_modal = maxi(0, _modal - 1)
 	if _modal == 0 and not _menu_open:
 		get_tree().paused = false
+		AudioManager.set_music_muffled(false)
 
 
 # ─── Diretor de encontros ────────────────────────────────────────────────────
@@ -457,6 +474,7 @@ func _spawn_boss() -> void:
 	BurstFX.spawn(world, pos + Vector2(0, -60), Color(0.7, 0.3, 1.0), 180.0, 30, true, 0.8, "dark-explosion")
 	PixelFX.spawn(world, "magic-circle-cast", pos, {"scale": Vector2(1.25, 0.8), "modulate": Color(0.95, 0.55, 1.35), "speed_scale": 1.6, "z_index": -1})
 	AudioManager.play("boss_roar", 1.0, 0.0)
+	AudioManager.set_boss_music(true)
 	EventBus.emit_signal("screen_shake_requested", 12.0)
 	EventBus.emit_signal("boss_spawned", _boss)
 	EventBus.emit_signal("hint_requested", "O ZUMBI ELITE despertou! Observe as marcas no chão e puna na recuperação.", 5.0)
@@ -512,7 +530,28 @@ func _open_level_up() -> void:
 	_choice_mode = "level"
 	_push_modal()
 	_current_offers = LevelUpSystem.generate_offers()
-	_choice.open("Nível %d!" % (RunData.current_level - _pending_levels + 1), "Escolha uma melhoria (1, 2 ou 3).", _current_offers)
+	_choice.open("Nível %d!" % (RunData.current_level - _pending_levels + 1), "Escolha uma melhoria (1, 2 ou 3).", _current_offers, RunData.rerolls_left)
+
+
+func _open_chest_choice() -> void:
+	_choice_mode = "chest"
+	_push_modal()
+	_current_offers = LevelUpSystem.generate_chest_offers()
+	_choice.open("Baú de Relíquias", "Escolha a recompensa do baú (1, 2 ou 3).", _current_offers, RunData.rerolls_left)
+
+
+func _on_reroll_requested() -> void:
+	if RunData.rerolls_left <= 0:
+		return
+	if _choice_mode != "level" and _choice_mode != "chest":
+		return
+	RunData.rerolls_left -= 1
+	if _choice_mode == "level":
+		_current_offers = LevelUpSystem.generate_offers()
+		_choice.open("Nível %d!" % (RunData.current_level - _pending_levels + 1), "Escolha uma melhoria (1, 2 ou 3).", _current_offers, RunData.rerolls_left)
+	else:
+		_current_offers = LevelUpSystem.generate_chest_offers()
+		_choice.open("Baú de Relíquias", "Escolha a recompensa do baú (1, 2 ou 3).", _current_offers, RunData.rerolls_left)
 
 
 func _on_choice(index: int) -> void:
@@ -528,6 +567,12 @@ func _on_choice(index: int) -> void:
 	if mode == "level":
 		LevelUpSystem.apply_offer(_current_offers[index])
 		_pending_levels = maxi(0, _pending_levels - 1)
+		_pop_modal()
+		if _pending_levels > 0:
+			_open_level_up()
+		return
+	if mode == "chest":
+		LevelUpSystem.apply_offer(_current_offers[index])
 		_pop_modal()
 		if _pending_levels > 0:
 			_open_level_up()
@@ -552,13 +597,7 @@ func _on_chest(_h: Node) -> void:
 	_chest.set_texture(MapBuilder.sprite_tex("chest_open"))
 	AudioManager.play("chest", 0.9, 0.0)
 	BurstFX.spawn(world, _chest.global_position + Vector2(0, -30), Color(1.0, 0.85, 0.4), 80.0, 18, true, 0.6)
-	var slot: int = RunData.first_empty_slot()
-	if slot >= 0 and not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
-		RunData.equip_weapon(load(RunData.WEAPON_SPEAR), slot)
-	else:
-		for i in range(6):
-			Pickup.spawn(world, _chest.global_position + Vector2(randf_range(-40, 40), 30), "gold", 2)
-		EventBus.emit_signal("hint_requested", "O baú estava cheio de ouro!", 3.0)
+	_open_chest_choice()
 
 
 func _on_weapon_equipped(slot: int, weapon: WeaponData) -> void:
@@ -627,6 +666,7 @@ func _on_boss_defeated(_boss_id: String) -> void:
 		return
 	_ending = true
 	_clear_modals_on_end()
+	AudioManager.set_boss_music(false)
 	EventBus.emit_signal("hint_requested", "O Zumbi Elite foi derrotado!", 3.0)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		e.die()
@@ -646,6 +686,8 @@ func _on_abandon() -> void:
 
 func _finish(victory: bool, cause: String) -> void:
 	_running = false
+	AudioManager.set_boss_music(false)
+	AudioManager.set_music_muffled(false)
 	get_tree().paused = true
 	var r: Dictionary = GameManager.end_run(victory)
 	_result.show_result(r, cause)

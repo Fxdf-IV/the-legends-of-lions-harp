@@ -9,8 +9,8 @@ extends RefCounted
 
 const ATTR_INFO: Dictionary = {
 	"FOR": {"name": "Força", "desc": "+2 FOR · mais dano físico e empurrão; fortalece a Maestria de Troca."},
-	"DEX": {"name": "Destreza", "desc": "+2 DEX · ataques e movimento mais rápidos, crítico e recarga do Dash."},
-	"CON": {"name": "Constituição", "desc": "+2 CON · +10 HP máximo e regeneração."},
+	"DEX": {"name": "Destreza", "desc": "+2 DEX · ataques, movimento, crítico, Esquiva (+3%) e recarga do Dash."},
+	"CON": {"name": "Constituição", "desc": "+2 CON · +10 HP máximo, regeneração e Tenacidade (+4%)."},
 }
 
 
@@ -142,6 +142,64 @@ static func apply_offer(offer: Dictionary) -> void:
 			EventBus.emit_signal("hero_hp_changed", int(ceil(RunData.hp)), RunData.max_hp)
 		"gold":
 			RunData.add_gold(15)
+		"chest_bonus":
+			RunData.add_gold(int(offer.get("gold_amount", 25)))
+			RunData.rerolls_left += int(offer.get("reroll_amount", 1))
+
+
+static func generate_chest_offers() -> Array:
+	# Ofertas de baú: garante arma faltante (Lança ou Machado) como 1ª opção + 2 melhorias fortes;
+	# se todas as 3 armas estiverem equipadas, oferece 3 upgrades de alto valor sem desperdiçar o baú.
+	var offers: Array = []
+	var used_profs: Array = []
+	if RunData.first_empty_slot() >= 0:
+		if not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
+			offers.append({
+				"kind": "weapon", "path": RunData.WEAPON_SPEAR,
+				"title": "Lança",
+				"desc": "Nova arma do baú: longo alcance e combo de 5 estocadas com avanço final.",
+				"tag": "BAÚ · ARMA", "color": Color(0.55, 0.9, 1.0),
+			})
+		elif not RunData.has_weapon_type(WeaponData.WeaponType.AXE):
+			offers.append({
+				"kind": "weapon", "path": RunData.WEAPON_AXE,
+				"title": "Machado Pesado",
+				"desc": "Nova arma do baú: golpes pesados e giro 360° no 3º golpe.",
+				"tag": "BAÚ · ARMA", "color": Color(1.0, 0.7, 0.4),
+			})
+
+	var inf_offer: Dictionary = _infusion_offer()
+	if not inf_offer.is_empty():
+		offers.append(inf_offer)
+
+	var attrs: Array = []
+	for a in ["FOR", "DEX", "CON"]:
+		if RunData.get_attribute(a) < RunData.MAX_ATTRIBUTE:
+			attrs.append(a)
+	if not attrs.is_empty():
+		var attr: String = attrs.pick_random()
+		offers.append({
+			"kind": "attribute", "attr": attr,
+			"title": "%s (%d → %d)" % [ATTR_INFO[attr]["name"], RunData.get_attribute(attr), mini(RunData.get_attribute(attr) + 2, RunData.MAX_ATTRIBUTE)],
+			"desc": ATTR_INFO[attr]["desc"], "tag": "BAÚ · ATRIBUTO", "color": Color(0.95, 0.8, 0.45),
+		})
+
+	while offers.size() < 3:
+		if not _append_prof(offers, used_profs):
+			break
+
+	if offers.size() < 3:
+		offers.append({
+			"kind": "chest_bonus", "gold_amount": 25, "reroll_amount": 1,
+			"title": "Espólio Real (+25 Ouro · +1 Reroll)",
+			"desc": "+25 de ouro para a run e +1 Reroll para usar em escolhas de nível.",
+			"tag": "BAÚ · TESOURO", "color": Color(1.0, 0.85, 0.35),
+		})
+	if offers.size() < 3:
+		offers.append({"kind": "heal", "title": "Elixir Antigo", "desc": "Recupera 35% do HP máximo.", "tag": "BAÚ · CURA", "color": Color(0.5, 1.0, 0.6)})
+	if offers.size() < 3:
+		offers.append({"kind": "chest_bonus", "gold_amount": 35, "reroll_amount": 0, "title": "Cofre de Moedas (+35 Ouro)", "desc": "+35 de ouro extra para levar à taverna.", "tag": "BAÚ · OURO", "color": Color(1.0, 0.85, 0.3)})
+	return offers
 
 
 static func _roman(n: int) -> String:

@@ -150,30 +150,29 @@ Este documento consolida todas as lacunas técnicas, visuais e de game design id
 
 ---
 
-## 8. Decisão Estratégica em Aberto (2D vs. 3D)
+## 8. Decisão Estratégica Definida (03/12/2026)
 
-Há uma divergência documental entre `AGENTS.md` (atualização de **02/12/2026** fixando o protótipo jogável em **2D top-down**) e as seções **13 e 14** de `lions_harp_gdd_v3.0.md` (que ainda descrevem a Demo de 15 min em **3D isométrico via Blender/GLB**).
-
-- **Ponto a alinhar com o autor:** confirmar se a **Demo de 15 minutos** seguirá oficialmente em **HD-2D** (aproveitando o motor `CharacterRig2D`, normal maps, shaders e PixelFX já prontos) ou se o 2D é apenas protótipo temporário antes de retomar o 3D. Essa definição evita retrabalho em spritesheets de inimigos, novos heróis e cenários.
+- **Demo de 15 minutos oficialmente em HD-2D:** definido pelo autor em 03/12/2026 e registrado em `lions_harp_gdd_v3.0.md` §13 (`CharacterRig2D`, normal maps, shaders e PixelFX). A seção 14 (3D isométrico) fica como direção opcional pós-demo.
+- **Arsenal mantido em 3 armas por enquanto:** Espada Longa, Machado Pesado e Lança permanecem como arsenal completo neste ciclo; expansão para 4–6 armas e política de troca nos 3 slots ficam postergadas para depois da validação da Demo HD-2D.
 
 ---
 
 ## Roadmap Priorizado
 
-### Fase 1 — Polimento de Combate, UX e Saúde Técnica (*Quick Wins* + Base Sólida)
-1. Corrigir bugs concretos e alocações (`hud.gd` StyleBoxFlat 60Hz, `projectile.gd` i-frames/segment sweep, `MiniRadar` dinâmico, leaks no shutdown e remoção de legados).
-2. Inimigos com **windup/telegraph melee** e **pathfinding (`NavigationAgent2D`)**.
-3. **Trail procedural por shader** na lâmina da espada + loops reais de `idle`/`dash` e spritesheets básicos de inimigos.
-4. UI/Controles/Áudio: resumo de build na Pausa e no Level-Up, setas *off-screen*, fontes empacotadas, prioridades + crossfade no `AudioManager`, **remapeamento de teclas + Gamepad** e **Boneco de Treino na Taverna**.
-5. Refatorar `hero_azlan.gd` extraindo `HeroBase` para preparar novos heróis.
+### Fase 1 — Polimento de Combate, UX e Saúde Técnica (*Concluída em 03/12/2026 · 54/54 SMOKE OK*)
+1. [x] Correção de alocações no `hud.gd` (StyleBoxFlat cacheado + MiniRadar dinâmico ~18Hz), `projectile.gd` (sweep em segmento + i-frames), remoção de legados (`enemy_zombie`, `character_body_2d`, `_weapon_pivot`) e `clear_cache()`.
+2. [x] Inimigos com **windup/telegraph melee** e **desvio de obstáculos** (`enemy.gd`).
+3. [x] **Trail procedural por shader (`BladeTrailFX`)** na lâmina de espada/machado diferenciado por elemento. *(Loops extras de `idle`/`dash` e spritesheets multi-frame para inimigos seguem abertos para o próximo passe de arte.)*
+4. [x] UI/Controles/Áudio: resumo de build na Pausa/Level-Up/Resultado, `OffscreenIndicators`, canais prioritários + crossfade + boss tension no `AudioManager`, **remapeamento de teclas + Gamepad + auto-pause**, slider de tremor e **Boneco de Treino com DPS na Taverna**.
+5. [x] Refatoração de `hero_azlan.gd` extraindo `HeroBase` (`scripts/heroes/hero_base.gd`).
 
-### Fase 2 — Conteúdo e Loop da Demo de 15 Minutos (GDD §13.1)
-1. Completar **Esquiva (`DEX`)**, **Tenacidade (`CON`)**, utilidade de `INT`/`WIS`/`CHA`, **baú com escolha** e **política de troca nos 3 slots**.
-2. Expandir para **4–6 armas**, **4–6 infusões** e **2ª Fusão Elite**.
-3. Dungeon de **15 min / 3 chefes** (habilitando **Kit Nv 3** com evolução visual) + **Eventos Aleatórios** (Cristal de Fuga, NPC Errante, Emboscada) + 3 layouts de arena.
-4. Taverna: **Cozinha**, **Mural de Contratos** e NPCs vivos.
-5. **Object Pooling** + benchmark automatizado de performance.
+### Fase 2 — Conteúdo e Loop da Demo de 15 Minutos (GDD §13.1 · Em andamento)
+1. Completar **Esquiva (`DEX`)** *(feita)*, **Tenacidade (`CON`)** *(feita)*, utilidade de `INT`/`WIS`/`CHA` *(feita)* e **baú com escolha** *(feita)* — mantendo 3 armas neste ciclo.
+2. Expandir para **4 infusões** (Fogo, Raio, **Gelo**, **Veneno**) e **3 Fusões Elite** (`Plasma`, **Gelo-Trovão**, **Veneno Ácido**).
+3. Dungeon com modo **Demo 15 min / 3 chefes** (habilitando **Kit Nv 3** com evolução visual + mecânica), **2 novos arquétipos** (Guarda Couraçado + Bruto Investidor), **Eventos Aleatórios** (NPC Mercador Errante + Invasão Elite) e **3 layouts de arena**.
+4. Taverna: **Cozinha** (refeições temporárias), **Mural de Contratos** e **NPCs vivos**.
+5. **Object Pooling** em `Pickup` e `Projectile` + suíte ampliada no `smoke_2d.gd`.
 
 ### Fase 3 — Escala para Jogo Completo
-1. 2º e 3º heróis jogáveis sobre `HeroBase` + `CharacterRig2D`.
+1. 2º e 3º heróis jogáveis sobre `HeroBase` + `CharacterRig2D`, e expansão para 4–6+ armas com regra de substituição nos 3 slots.
 2. Infusões de Atributo (nível 20), múltiplos biomas/atos, histórico de runs/bestiário e múltiplos slots de save.

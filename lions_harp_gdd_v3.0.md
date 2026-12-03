@@ -491,18 +491,20 @@ Monetização: cosmética apenas? DLC de heróis? Sem P2W
 
 Acessibilidade: modos de dificuldade, remapeamento de controles, suporte a daltonismo
 
-## 13. Escopo do protótipo e da demo 3D
+## 13. Escopo do protótipo e da demo (HD-2D)
 
-Primeiro entregar um protótipo 3D isométrico de 5–8 minutos; depois a demo de 15 minutos descrita nesta seção. A visão de 30 minutos e cinco bosses pertence ao jogo completo. O roadmap anterior de 12 meses é referência de fases, não prazo revalidado após a migração. Reestimar ao concluir a arena e o pipeline de assets 3D.
+> **Decisão oficial do autor (03/12/2026):** a **Demo de 15 minutos** seguirá oficialmente em **HD-2D top-down** (reaproveitando `CharacterRig2D`, iluminação normal-mapped, shaders e PixelFX descritos em `docs/PROTOTIPO_2D.md`), mantendo o **arsenal inicial de 3 armas físicas** (Espada Longa, Machado Pesado, Lança) por enquanto. A direção 3D isométrica (seção 14) fica preservada como referência para uma eventual migração pós-demo.
 
-| META | Validar a fatia curta 3D, reestimar a produção e preparar a demo de 15 minutos. Publicação e wishlist dependem dos marcos de qualidade e de autorização do autor. |
+Primeiro entregar o protótipo HD-2D de 5–8 minutos polido (Fase 1); depois expandir para a demo de 15 minutos descrita nesta seção (Fase 2). A visão de 30 minutos e cinco bosses pertence ao jogo completo.
+
+| META | Validar a fatia curta HD-2D, polir combate/UX e preparar a demo de 15 minutos. Publicação e wishlist dependem dos marcos de qualidade e de autorização do autor. |
 | --- | --- |
 
-### 13.0 Protótipo 3D de 5–8 minutos
+### 13.0 Protótipo de 5–8 minutos
 
-Azlan; três armas físicas; uma arena 3D; perseguidor, ranged e elite; Zumbi Elite aos 5:30; Fogo/Raio até III e Plasma; taverna 3D pequena com Forja e Altar; kit inicial, pausa, controles remapeáveis, resultado e save. Vitória entrega os recursos; derrota preserva 40% da sucata e 50% do XP persistente, sem ouro da run. Fonte e baú exigem interação. Sem salto, câmera livre, pisos sobrepostos ou outros heróis. Curva de XP, alcance e ritmo são hipóteses de balanceamento, a testar na versão 3D.
+Azlan; três armas físicas; arena HD-2D; perseguidor, corredor, ranged e elite; Zumbi Elite aos 5:30; Fogo/Raio até III e Plasma; taverna com Forja, Altar e Boneco de Treino; kit inicial, pausa com ficha de build, controles remapeáveis + gamepad, resultado e save. Vitória entrega os recursos; derrota preserva 40% da sucata e 50% do XP persistente, sem ouro da run. Fonte e baú exigem interação. Sem salto, pisos sobrepostos ou outros heróis.
 
-> **Estado validado em 2D (03/12/2026):** antes da retomada de assets 3D, este recorte de 5–8 minutos encontra-se validado no protótipo **2D top-down** (`docs/PROTOTIPO_2D.md`), incluindo mira travada no cursor com recuo `-35%`, combos completos para Espada (3 hits), Machado (3 hits), Lança (5 hits) e Forma Bestial (4 hits), VFX PixelFX, HUD tático com retrato dinâmico e minimapa `ARENA TÁTICA`, Taverna decorada (Forja em pedra, Altar azul, tapete e balcão) e landmarks na arena (Praça Central com 4 braseiros, Santuário da Fonte e Alcova do Baú).
+> **Estado validado em 2D (03/12/2026):** este recorte de 5–8 minutos encontra-se validado no protótipo **2D top-down** (`docs/PROTOTIPO_2D.md`), incluindo mira travada no cursor com recuo `-35%`, combos completos para Espada (3 hits), Machado (3 hits), Lança (5 hits) e Forma Bestial (4 hits), `CharacterRig2D`, VFX PixelFX com sweet spot, HUD tático com retrato dinâmico e minimapa `ARENA TÁTICA`, Taverna decorada (Forja em pedra, Altar azul, tapete e balcão) e landmarks na arena (Praça Central com 4 braseiros, Santuário da Fonte e Alcova do Baú).
 
 ### 13.1 O Que Entra na Demo
 
@@ -511,15 +513,15 @@ Azlan; três armas físicas; uma arena 3D; perseguidor, ranged e elite; Zumbi El
 | Heróis | Apenas Azlan | Herói de entrada ideal — ensina o core loop naturalmente |
 | Dungeon | 1 dungeon com ~15 minutos de gameplay | Pacing ajustado: 3 bosses em vez de 5 |
 | Bosses | 3 bosses com padrões distintos | Boss 1 (min 5), Boss 2 (min 10), Boss Final (min 15) |
-| Arsenal | Armas físicas do Azlan + 4 a 6 armas no pool | Sem magias na demo — são exclusivas de outros heróis |
+| Arsenal | 3 armas físicas do Azlan (Espada Longa, Machado Pesado, Lança) neste ciclo; expansão para 4–6 após validação | Sem magias na demo — são exclusivas de outros heróis |
 | Infusões | 4 a 6 infusões no pool, 2 Fusões Elite funcionando | Suficiente para mostrar a profundidade do sistema |
 | Level Up | Sistema completo de atributo/arma/proficiência | Core do gameplay — precisa estar 100% funcional |
 | Evolução de Kit | Sistema de upgrade de habilidade via boss funcionando | Upgrade inicial + 2 upgrades de boss (limite nível 3) |
-| Taverna | Forja básica + Altar de Progressão | Mostra o meta-loop sem precisar construir tudo |
-| Extração | Vitória total + Derrota (sem Cristal de Fuga na demo) | Simplifica o loop para o jogador aprender o básico |
-| Eventos | 1 a 2 eventos aleatórios (NPC Mercador + Invasão Elite) | Suficiente para criar histórias memoráveis |
-| Visual | Arte 3D estilizada com identidade consistente: modelos, rigs, materiais e iluminação. | O que aparece nos screenshots da página da Steam |
-| Som | Efeitos sonoros essenciais + trilha base | Sem som o jogo não parece completo nem em demo |
+| Taverna | Forja + Altar de Progressão + Boneco de Treino + expansões (Cozinha/Contratos) | Mostra o meta-loop completo da demo |
+| Extração | Vitória total + Derrota + eventos de risco (Cristal de Fuga se validado) | Loop completo de decisão risco vs. recompensa |
+| Eventos | 1 a 2 eventos aleatórios (NPC Errante + Emboscada/Invasão Elite) | Suficiente para criar histórias memoráveis |
+| Visual | Arte HD-2D estilizada com `CharacterRig2D`, spritesheets 2.5D, normal maps, shaders e PixelFX. | O que aparece nos screenshots da página da Steam |
+| Som | Efeitos sonoros essenciais + trilha base + tema de boss | Sem som o jogo não parece completo nem em demo |
 
 ### 13.2 O Que Fica Fora da Demo
 

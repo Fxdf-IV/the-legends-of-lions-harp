@@ -34,7 +34,12 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
 - **Shader `entity_fx.gdshader`:** contorno 8-direções sem serrilhado, clamp de UV por quadro (`frame_uv_bounds`) para evitar vazamento entre quadros, *motion smear* direcional em golpes/dash e micro-*sway* orgânico acima da cintura.
 - **Combate híbrido (`ComboSystem` + `.tres`):** execução determinística por frame com janela de cancelamento antecipado (`can_cancel_after_frame`). Espada Longa, Lança e Garras Bestiais com encadeamento ágil estilo *Hades*; Machado Pesado cadenciado com maior antecipação, *hitstop*, tremor e poeira de impacto.
 - **Inimigos e Chefe no mesmo rig:** `Enemy` e `BossZombieElite` usam `CharacterRig2D` com perfis por arquétipo (incluindo antecipação visual de disparo no Arauto Sombrio, *smear* na investida e fôlego na recuperação do chefe).
-- **Game feel & Ambientação:** tremor suave + empurrão direcional + zoom de impacto na câmera; faíscas (`hit-spark`, `crit-hit`), brilho de troca (`parry`), onda de chão (`ground-slam`), poeira de dash (`dash-dust`), *shudder* e pop de morte nos inimigos; brasas em alvos queimando; marca de Plasma animada; 14 PixelFX de combate integrados (24 no pacote `assets/vfx/pixelfx/`); névoa rasteira, feixes de luz, decalques (`assets/sprites/game2d/decals/`) e `UIKit` nos tokens de `DESIGN.md`.
+- **Game feel & Ambientação:** tremor suave + empurrão direcional + zoom de impacto na câmera (com intensidade configurável `0–100%`); **trail procedural por shader (`BladeTrailFX` + `blade_trail.gdshader`)** nos arcos de espada e machado com diferenciação visual por elemento; faíscas (`hit-spark`, `crit-hit`), brilho de troca (`parry`), onda de chão (`ground-slam`), poeira de dash (`dash-dust`), *shudder* e pop de morte nos inimigos; brasas em alvos queimando; marca de Plasma animada; 14 PixelFX de combate integrados (24 no pacote `assets/vfx/pixelfx/`); névoa rasteira, feixes de luz, decalques (`assets/sprites/game2d/decals/`) e `UIKit` nos tokens de `DESIGN.md`.
+- **Fase 1 (03/12/2026 — Polimento e Base Sólida):**
+  - **Arquitetura de Herói (`HeroBase` + `HeroAzlan`):** infraestrutura comum extraída para `scripts/heroes/hero_base.gd` (câmera, mira por mouse e analógico direito, movimento/recuo `-35%`, i-frames, Esquiva por `DEX` e morte), limpando código legado de `_weapon_pivot`.
+  - **IA e Combate Justo:** inimigos melee com *windup* e `Telegraph` circular antes do ataque e *steering* para contornar obstáculos (`enemy.gd`); `Projectile` com varredura em segmento e travessia limpa em *i-frames*; `DEX` concede Esquiva e `CON` concede Tenacidade (`run_data.gd`).
+  - **Controles, Áudio, UI e Taverna:** `SaveManager` v2 com migração, remapeamento de teclas persistente, suporte a Gamepad (`GameManager` + `OptionsBuilder`), pausa automática ao perder foco, `AudioManager` com canais prioritários e crossfade + tensão de chefe, `HUD` otimizado com `OffscreenIndicators` + `MiniRadar` dinâmico, Ficha da Build na Pausa/Level-Up/Resultado, `Reroll` e **Baú com escolha de 3 cartas** (`LevelUpSystem.generate_chest_offers`), além do **Boneco de Treino (`TrainingDummy`)** com medidor de DPS na Taverna.
+  - **QA:** `smoke_2d.tscn` ampliado para **54 verificações e 0 falhas (`SMOKE OK`)**, remoção de scripts legados (`enemy_zombie`, `character_body_2d`).
 
 ## Controles padrão
 
@@ -62,7 +67,7 @@ As ações são garantidas em código (`GameManager._ensure_input_actions`), ent
 
 - Balanceamento de longo prazo (curva de HP/dano, curva de XP `4 + 3·nível`, percentual de recuo `-35%` e ritmo de spawn) ainda depende de playtests completos além da suíte automatizada.
 - Inimigos usam animações procedurais simples sobre sprites frontais espelhados (diferente de Azlan, que já possui spritesheets 2.5D dedicados por direção e golpe).
-- Sem remapeamento de teclas em jogo e sem suporte a controle (gamepad).
+- **Áudio & Remapeamento:** remapeamento completo de teclas, suporte a Gamepad e canais prioritários/crossfade no `AudioManager` já ativos no protótipo; trilha dedicada de chefe (`music_boss.wav`) opcional entra por camada/pitch até compor faixa própria.
 - A base 0.1 da branch `codex/prototype` (save/level up anteriores) não estava acessível na criação deste pacote; este protótipo parte da base da raiz.
 
 ## Ferramentas utilizadas / configuradas

@@ -5,6 +5,10 @@ extends Node2D
 
 static var _tex_cache: Dictionary = {}
 
+
+static func clear_cache() -> void:
+	_tex_cache.clear()
+
 var kind: String = "xp"   # "xp" | "gold"
 var value: int = 1
 var _vel: Vector2 = Vector2.ZERO

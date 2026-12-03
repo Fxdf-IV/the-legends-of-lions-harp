@@ -41,6 +41,9 @@ func show_result(r: Dictionary, cause: String) -> void:
 	if bool(r.get("plasma", false)):
 		_vb.add_child(UIKit.label("◆ Fusão Elite alcançada: PLASMA", 17, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER))
 	_vb.add_child(HSeparator.new())
+	_vb.add_child(UIKit.label("Build da Run", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4))
+	_vb.add_child(UIKit.label(_build_summary_text(), 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	_vb.add_child(HSeparator.new())
 	_vb.add_child(UIKit.label("Levado para a taverna", 22, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
 	_vb.add_child(_reward_row("Ouro", int(r.get("gold_found", 0)), int(r.get("gold", 0))))
 	_vb.add_child(_reward_row("Sucata", int(r.get("scrap_found", 0)), int(r.get("scrap", 0))))
@@ -63,6 +66,26 @@ func show_result(r: Dictionary, cause: String) -> void:
 	UIKit.stagger_in(_vb, 0.07, 0.18)
 	b_tavern.grab_focus()
 	AudioManager.play("victory" if victory else "defeat", 0.9, 0.0)
+
+
+func _build_summary_text() -> String:
+	var weapons: Array = []
+	for i in range(RunData.MAX_WEAPON_SLOTS):
+		var w: WeaponData = RunData.get_weapon(i)
+		if w == null:
+			continue
+		var inf: Dictionary = RunData.get_infusion(i)
+		var inf_text: String = ""
+		if not inf.is_empty():
+			var lv: int = int(inf["level"])
+			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
+		weapons.append("%s%s" % [w.weapon_name, inf_text])
+	var weapons_text: String = " · ".join(weapons) if not weapons.is_empty() else "—"
+	return "%s\nFOR %d · DEX %d · CON %d  ·  Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [
+		weapons_text,
+		RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON"),
+		int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
+	]
 
 
 func _reward_row(res_name: String, found: int, kept: int) -> Label:

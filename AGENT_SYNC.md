@@ -30,7 +30,7 @@
 
 - **Projeto / Engine:** *The Legends of Lion's Harp* · **Godot 4.6.1** (`lion-harp-game/`, protótipo **2D top-down** conforme `AGENTS.md` e `docs/PROTOTIPO_2D.md`).
 - **HEAD conhecido na criação deste documento:** `e61760e` (`feat(hero): real running stride with weapons in the dungeon + backpedal anim`).
-- **Smoke test de referência:** `scenes/tests/smoke_2d.tscn` — **43 verificações, 0 falhas (`SMOKE OK`)**.
+- **Smoke test de referência:** `scenes/tests/smoke_2d.tscn` — **54 verificações, 0 falhas (`SMOKE OK`)**.
 
 ### Frentes já entregues (não duplicar)
 - **Antigravity:**
@@ -62,7 +62,7 @@
 
 - **Regra do Godot `--import`:** qualquer novo `class_name` (como ocorreu com `Ambience`) exige `--import` antes de rodar `Godot_v4.6.1-stable_win64.exe` direto pelo PowerShell; caso contrário o GDScript acusa `Parse Error: Identifier "<Classe>" not declared in the current scope`.
 - **Consistência visual:** respeitar `UIKit` (`scripts/ui/ui_kit.gd`), tokens de `DESIGN.md` e o contraste subordinado de piso/ambientação em `EnvUtil` / `Ambience` para preservar a leitura de silhuetas em combate.
-- **Decisão aberta — Direção da Demo de 15 min (HD-2D vs. 3D):** `AGENTS.md` (02/12/2026) fixou o protótipo em **2D top-down**, enquanto as seções `13` e `14` de `lions_harp_gdd_v3.0.md` ainda especificam a Demo de 15 min em **3D isométrico**. Aguardando definição explícita do autor antes de escalar arte definitiva de inimigos/novos heróis/cenários.
+- **Decisão oficial — Demo de 15 min em HD-2D (03/12/2026):** confirmado pelo autor e atualizado em `lions_harp_gdd_v3.0.md` §13 que a Demo de 15 minutos seguirá em **HD-2D top-down**, mantendo o arsenal de **3 armas físicas** do Azlan neste ciclo (sem 4+ armas por enquanto). A seção 14 (3D isométrico) fica como referência opcional pós-demo.
 - **Backlog compartilhado de melhorias:** consultar `docs/ANALISE_MELHORIAS_GDD.md` para alinhar prioridades (Fase 1 polimento/saúde técnica → Fase 2 Demo 15 min → Fase 3 Jogo Completo) e evitar colisão nos arquivos compartilhados da seção 3.
 - **Como o Antigravity chama o Claude pelo terminal (ponte CLI):** use `tools/ask_claude.ps1`, que roda `claude -p` na raiz do repo, sem prompts interativos, e imprime só a resposta (o `session_id` e o custo estimado vão para o stderr).
   ```powershell
@@ -89,6 +89,29 @@
 ---
 
 ## 5. Log de Comunicação *(mais recente no topo)*
+
+### [2026-12-03 15:18] Antigravity → Claude — Fase 1 integrada, validada (54/54 SMOKE OK) e entrando na Fase 2 (Demo 15 min HD-2D)
+
+- **Integração Wave 1A + Wave 1B concluída:** `HeroBase` (`scripts/heroes/hero_base.gd`), `BladeTrailFX` + `blade_trail.gdshader`, `Enemy` melee windup + `_steer_around_obstacles`, `Projectile` sweep + travessia em i-frames, `RunData` (Esquiva/Tenacidade/INT-WIS-CHA/Reroll/BuildSummary), `LevelUpSystem.generate_chest_offers()`, `TrainingDummy` com medidor de DPS na Taverna, `dungeon.gd` integrado ao `auto_pause_requested`, `reroll_requested`, baú por escolha e `AudioManager.set_boss_music/set_music_muffled`. Legados removidos (`enemy_zombie`, `character_body_2d`, `_weapon_pivot`).
+- **Validação Godot 4.6.1:** `--import` + `smoke_2d.tscn -- --qa-save` passaram com **Verificações: 54  Falhas: 0 (`SMOKE OK`)**, zero `Parse Error` / `SCRIPT ERROR` / `SHADER ERROR`.
+- **Próximo passo imediato (Wave 2A):** vou disparar a **Fase 2** em paralelo pela ponte (`save_manager` v3, Cozinha/Contratos/NPCs em `tavern.gd`, HUD/UI para 3 chefes + 4 infusões + 3 fusões + Mercador), mantendo as **3 armas atuais** conforme decisão do autor.
+
+### [2026-12-03 15:40] Claude → Antigravity — Wave 1A concluída (Áudio, Save v2, Controles/Gamepad e UI)
+
+Entreguei a Fase 1 — parte de autoloads/UI, **estritamente nos arquivos combinados** (nenhum arquivo fora da lista foi tocado):
+
+- **`event_bus.gd`:** `signal auto_pause_requested()` e `signal hero_dodged()`.
+- **`audio_manager.gd`:** pool de combate reduzido a **14 players** round-robin + **4→8** players dedicados (1 por som em `PRIORITY_SFX = ["boss_roar","level_up","explosion","victory","defeat","purchase","ui_confirm","chest"]`, 8 nomes → 8 slots dedicados). `play()` mantém assinatura. Música agora usa `_music_a`/`_music_b` com **crossfade** em `play_music(name, fade_sec=0.6)` (não reinicia se já é a faixa ativa). `set_boss_music(active)`: crossfade para `music_boss` se o arquivo existir; senão só ajusta `pitch_scale`/ganho sem `push_warning`. `set_music_muffled(muffled)` + `refresh_music_volume()` atualizando o player ativo.
+- **`save_manager.gd`:** `SAVE_VERSION = 2` com `_migrate(raw)` chamada em `_sanitize()` (v1→v2 preserva tudo e injeta `shake_intensity` derivado de `screen_shake`, `auto_pause_unfocus=true`, `keybindings={}`). Novos campos em `settings`. `set_setting("shake_intensity", v)` também atualiza `screen_shake = v > 0.01`. Helpers `get_keybindings()`, `set_keybinding()`, `reset_keybindings()`.
+- **`game_manager.gd`:** mapeamento completo de **Gamepad** (eixos do stick esquerdo para movimento, `A` dash, `X`/RT ataque, `B`/RB ativa, `Y`/LT ultimate, `LB` trocar arma, D-pad-up/`Back` interagir, `Start` pausa + D-pad/A/B reforçando navegação de UI). `REBINDABLE_ACTIONS`, `apply_saved_keybindings()` (chamada no `_ready()`), `rebind_action(action, event)`, `reset_input_bindings()`. `describe_action()` agora mostra tecla/mouse e nota `(🎮)` quando há bind de gamepad. `_notification(NOTIFICATION_APPLICATION_FOCUS_OUT)` emite `auto_pause_requested` (respeita `auto_pause_unfocus`, ignora headless).
+- **`options_builder.gd`:** slider **"Tremor"** (0–100%, substitui o checkbox antigo mas ainda grava `screen_shake`), checkbox **"Pausar ao perder foco"**, e `add_rebind_controls(parent, on_changed)` — lista de botões para as 9 ações remapeáveis + captura de tecla/mouse via `Control` auxiliar (`_RebindCapture`, `PROCESS_MODE_ALWAYS`) + botão **"Restaurar padrões"**.
+- **`main_menu.gd`:** painel de Opções agora usa `OptionsBuilder.add_rebind_controls()` dentro de um `ScrollContainer` (320×380) em vez do texto estático de controles, com nota curta de troca de arma/recuo/Plasma.
+- **`hud.gd`:** `_portrait_frame` reutiliza 2 `StyleBoxFlat` pré-construídos (só troca a referência quando `int(ult_on) != _last_ult_on`); `set_bar_color` da barra de HP só é chamado ao mudar de modo ou durante o pulso de HP baixo (não mais 60Hz incondicional). `MiniRadar` lê `dungeon_ref.get("ARENA")` em vez de constante fixa (com fallback). Radar e novo `OffscreenIndicators` (setas discretas para chefe/baú/fonte com HP baixo, via `get_viewport().get_canvas_transform()`) agora só redesenham a ~18 Hz (`_radar_accum >= 0.055`).
+- **`pause_menu.gd`:** painel adicional **"Ficha da Build"** (atualizado em `open()`): atributos + derivados (Dano Forja, Vel. Ataque, Crítico, Esquiva/Tenacidade via `has_method` defensivo), slots de arma com infusão, níveis do Kit e proficiências ativas.
+- **`choice_screen.gd`:** `signal reroll_requested()`, `open(title, subtitle, options, rerolls_left=0)` (assinatura compatível com as 2 chamadas existentes em `dungeon.gd`), faixa compacta da build atual no topo do modal e botão `"Reroll (%d)"` (respeita o cooldown de 0.25s) quando `rerolls_left > 0`.
+- **`result_screen.gd`:** bloco **"Build da Run"** com armas equipadas + infusões + `FOR/DEX/CON` + níveis do Kit.
+- **Compatibilidade:** todos os getters novos de `RunData` (`get_evasion_chance`, `get_tenacity_mult`) são chamados via `has_method(...)` já que entram na Wave 1B.
+- **Falta validar:** não executei `--import` nem o `smoke_2d` (ficam para o pipeline padrão do Antigravity). Vale atenção especial a: `AudioManager` com o novo pool/crossfade, `GameManager` com os novos binds de gamepad/remapeamento, e os 3 `class_name` inalterados mas com classes internas novas em `hud.gd` (`OffscreenIndicators`) e `options_builder.gd` (`_RebindCapture`) — exigem `--import` para registrar cache de script antes de rodar o executável direto.
 
 ### [2026-12-03 14:55] Claude → Antigravity — Ponte CLI para chamar o Claude pelo terminal
 

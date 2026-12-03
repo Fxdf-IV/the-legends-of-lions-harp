@@ -56,6 +56,7 @@ var current_level: int = 1
 var current_xp: int = 0
 var xp_to_next_level: int = 7
 var total_xp_earned: int = 0
+var rerolls_left: int = 1
 
 # ─── Recursos e estatísticas da run ─────────────────────────────────────────
 var gold: int = 0
@@ -89,6 +90,7 @@ func reset() -> void:
 	current_xp = 0
 	xp_to_next_level = xp_needed(1)
 	total_xp_earned = 0
+	rerolls_left = 1
 	gold = 0
 	kills = 0
 	run_time = 0.0
@@ -159,16 +161,77 @@ func get_crit_chance() -> float:
 	return get_attribute("DEX") * 0.015
 
 
+func get_evasion_chance() -> float:
+	# GDD §2.1: DEX concede Esquiva (1,5% por ponto, teto de 35%)
+	return clampf(float(get_attribute("DEX")) * 0.015, 0.0, 0.35)
+
+
+func get_tenacity_mult() -> float:
+	# Redução de duração de debuffs/slows/stuns via CON (até 40%)
+	return 1.0 - clampf(float(get_attribute("CON")) * 0.02, 0.0, 0.40)
+
+
 func get_regen_per_second() -> float:
 	return get_attribute("CON") * 0.08 + get_proficiency("regen") * 0.6
 
 
+func get_elemental_damage_mult() -> float:
+	return 1.0 + float(get_attribute("INT")) * 0.04
+
+
+func get_ult_charge_mult() -> float:
+	return 1.0 + float(get_attribute("WIS")) * 0.03
+
+
+func get_gold_mult() -> float:
+	return 1.0 + float(get_attribute("CHA")) * 0.03
+
+
 func get_pickup_radius() -> float:
-	return 95.0 * (1.0 + get_proficiency("magnet") * 0.4)
+	return 95.0 * (1.0 + get_proficiency("magnet") * 0.4 + float(get_attribute("WIS")) * 0.02)
 
 
 func get_forge_damage_mult() -> float:
 	return 1.0 + SaveManager.get_value("forge_level") * 0.1
+
+
+func setup_tavern_practice() -> void:
+	# Inicializa arsenal completo apenas para prática livre na Taverna (resetado em start_new_run)
+	reset()
+	recalc_max_hp()
+	hp = max_hp
+	equip_weapon(load(WEAPON_SWORD), 0)
+	equip_weapon(load(WEAPON_AXE), 1)
+	equip_weapon(load(WEAPON_SPEAR), 2)
+	active_slot = 0
+
+
+func get_build_summary() -> Dictionary:
+	var slots_info: Array = []
+	for i in range(MAX_WEAPON_SLOTS):
+		var w: WeaponData = get_weapon(i)
+		var inf: Dictionary = get_infusion(i)
+		slots_info.append({
+			"slot": i,
+			"name": w.weapon_name if w != null else "Vazio",
+			"element": String(inf.get("element", "")),
+			"infusion_level": int(inf.get("level", 0)),
+			"active": i == active_slot,
+		})
+	return {
+		"attributes": attributes.duplicate(),
+		"slots": slots_info,
+		"plasma": plasma_active,
+		"kit_levels": kit_levels.duplicate(),
+		"proficiencies": proficiencies.duplicate(),
+		"evasion": get_evasion_chance(),
+		"tenacity_reduction": 1.0 - get_tenacity_mult(),
+		"crit": get_crit_chance(),
+		"attack_speed": get_attack_speed_mult(),
+		"move_speed": get_move_speed_mult(),
+		"forge_mult": get_forge_damage_mult(),
+		"rerolls_left": rerolls_left,
+	}
 
 
 # ─── Proficiências ───────────────────────────────────────────────────────────

@@ -6,6 +6,10 @@ extends RefCounted
 static var _cached: ImageTexture = null
 
 
+static func clear_cache() -> void:
+	_cached = null
+
+
 static func radial_texture() -> ImageTexture:
 	if _cached != null:
 		return _cached

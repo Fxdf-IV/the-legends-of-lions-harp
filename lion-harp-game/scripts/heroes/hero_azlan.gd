@@ -5,12 +5,10 @@
 #   Passiva  Maestria de Troca   — trocar de arma: próximo ataque crítico + empurrão (FOR)
 #   Ativa    Ponteiro de Ferro   — Q / botão direito; estocada perfurante que aplica Vulnerabilidade
 #   Ultimate Desafiando a Morte  — R / Shift; imortal por 6 s e golpes curam; carga por abates e trocas
-# A cena é montada em código (_build_nodes) usando CharacterRig2D como base oficial de animação.
+# A cena é montada em código (_build_nodes) usando HeroBase + CharacterRig2D como base oficial de animação.
 class_name HeroAzlan
-extends CharacterBody2D
+extends HeroBase
 
-@export var move_speed: float = 235.0
-@export var combat_enabled: bool = true
 @export var sprite_default: Texture2D
 @export var sprite_ultimate: Texture2D
 
@@ -18,13 +16,10 @@ const SPRITE_DIR: String = "res://assets/sprites/game2d/"
 const AZLAN_SHEET_DIR: String = "res://assets/sprites/game2d/azlan/"
 const WEAPON_TEX: Dictionary = {0: "weapon_sword", 1: "weapon_axe", 2: "weapon_spear"}
 const SPRITE_SCALE: float = 0.5
-const HAND_HEIGHT: float = 44.0
-const ATTACK_ORIGIN: Vector2 = Vector2(0, -34)
 
 const DASH_SPEED: float = 820.0
 const DASH_TIME: float = 0.18
 const DASH_COOLDOWN_BASE: float = 0.9
-const HIT_IFRAMES: float = 0.5
 const SWITCH_COOLDOWN: float = 0.2
 const ACTIVE_COOLDOWNS: Array = [6.0, 4.5, 3.5]
 const ACTIVE_LENGTH: float = 235.0
@@ -33,7 +28,6 @@ const ULT_CHARGE_PER_KILL: float = 2.5
 const ULT_CHARGE_PER_SWITCH: float = 8.0
 const ULT_HEAL_PER_HIT: float = 3.0
 const ULT_HEAL_CAP_PER_SWING: float = 12.0
-const BACKPEDAL_SPEED_MULT: float = 0.65
 const ACTIVE_TIME: float = 0.24
 const GHOST_INTERVAL: float = 0.024
 
@@ -45,40 +39,20 @@ const IMPACT_FRAME: Dictionary = {
 	"raged_atk_claw": 2, "raged_atk_cross": 2, "raged_atk_pounce": 2,
 }
 
-enum HeroState {IDLE, MOVING, DASHING, ATTACKING, SKILL, DEAD}
-
-var state: HeroState = HeroState.IDLE
-var facing_angle: float = 0.0
 var dash_cd: float = 0.0
 var active_cd: float = 0.0
-var current_interactable: Node = null
-var input_locked: bool = false
-var aim_locked: bool = false
-var is_backpedaling: bool = false
 
 var _switch_cd: float = 0.0
-var _iframes: float = 0.0
 var _dash_time: float = 0.0
 var _dash_total_time: float = DASH_TIME
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _ult_active: bool = false
 var _ult_time: float = 0.0
 var _dealt_since_switch: bool = false
-var _move_vel: Vector2 = Vector2.ZERO
-var _impulse: Vector2 = Vector2.ZERO
 var _skill_time: float = 0.0
 var _skill_dir: Vector2 = Vector2.RIGHT
-var _shake: float = 0.0
 var _switch_flash: float = 0.0
 var _ghost_t: float = 0.0
-var _facing_dir: String = "down"
-var _facing_left: bool = false
-
-# Câmera: tremor suave (ruído senoidal), empurrão direcional e "punch" de zoom
-var _shake_t: float = 0.0
-var _cam_kick: Vector2 = Vector2.ZERO
-var _zoom_punch: float = 0.0
-var _base_zoom: Vector2 = Vector2.ONE
 
 # Golpe em andamento (capturado no início do golpe)
 var _atk_move: ComboMove = null
@@ -90,41 +64,16 @@ var _atk_crit_flag: bool = false
 var _atk_kb_mult: float = 1.0
 var _atk_anim_key: String = ""
 
-# Rig de animação + aliases de compatibilidade (smoke_2d / legado)
-var _rig: CharacterRig2D
-var _anim_profile: CharacterAnimProfile
-var _body_pivot: Node2D
-var _sprite: AnimatedSprite2D
-var _mat: ShaderMaterial = null
-var _shadow: Sprite2D
-
-# Pivô de arma legado (oculto quando há spritesheet integrado)
-var _weapon_pivot: Node2D
-var _weapon_sprite: Sprite2D
-var _weapon_mat: ShaderMaterial = null
-var _hand_grip: Sprite2D
-var _offhand_grip: Sprite2D
 var _beast_claws: WeaponData
-var _weapon_base_offset: Vector2 = Vector2.ZERO
-var _weapon_two_handed: bool = false
-var _camera: Camera2D
-var _light: PointLight2D
-var _combo: ComboSystem
 var _tex_default: Texture2D
 var _tex_ult: Texture2D
 
 
 func _ready() -> void:
-	add_to_group("hero")
-	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	collision_layer = 2
-	collision_mask = 1
+	_init_common_nodes(14.0)
 	_build_nodes()
 	EventBus.weapon_switched.connect(_on_weapon_switched)
-	EventBus.weapon_equipped.connect(_on_weapon_equipped)
 	EventBus.enemy_killed.connect(_on_enemy_killed)
-	EventBus.screen_shake_requested.connect(add_shake)
-	_update_weapon_visual()
 
 
 func _build_anim_profile() -> CharacterAnimProfile:
@@ -240,12 +189,6 @@ func _build_anim_profile() -> CharacterAnimProfile:
 
 
 func _build_nodes() -> void:
-	var col := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 14.0
-	col.shape = circle
-	add_child(col)
-
 	_tex_default = sprite_default if sprite_default != null else load(SPRITE_DIR + "azlan.png")
 	_tex_ult = sprite_ultimate if sprite_ultimate != null else load(SPRITE_DIR + "azlan_raged.png")
 	_beast_claws = _build_beast_claws()
@@ -257,56 +200,10 @@ func _build_nodes() -> void:
 	_populate_rig_animations()
 	_rig.step_triggered.connect(_on_step_triggered)
 
-	_shadow = _rig.shadow
-	_body_pivot = _rig.body_pivot
-	_sprite = _rig.sprite
-	_mat = _rig.entity_material
+	_bind_rig_aliases()
 	_sprite.play("idle_down")
 	_rig.sync_frame_anchor()
 
-	_weapon_pivot = Node2D.new()
-	_weapon_pivot.position = Vector2(0, -HAND_HEIGHT)
-	_body_pivot.add_child(_weapon_pivot)
-	_weapon_sprite = Sprite2D.new()
-	_weapon_sprite.scale = Vector2(0.76, 0.76)
-	_weapon_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_weapon_sprite.z_index = 0
-	_weapon_mat = EnvUtil.make_weapon_material()
-	_weapon_sprite.material = _weapon_mat
-	_weapon_pivot.add_child(_weapon_sprite)
-
-	var grip_tex: Texture2D = load(SPRITE_DIR + "weapon_hand_grip.png")
-	_hand_grip = Sprite2D.new()
-	_hand_grip.texture = grip_tex
-	_hand_grip.scale = Vector2(0.82, 0.82)
-	_hand_grip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_hand_grip.position = Vector2.ZERO
-	_hand_grip.z_index = 1
-	_weapon_pivot.add_child(_hand_grip)
-
-	_offhand_grip = Sprite2D.new()
-	_offhand_grip.texture = grip_tex
-	_offhand_grip.scale = Vector2(0.76, 0.76)
-	_offhand_grip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_offhand_grip.z_index = 1
-	_offhand_grip.visible = false
-	_weapon_pivot.add_child(_offhand_grip)
-
-	_camera = Camera2D.new()
-	_camera.position = Vector2(0, -40)
-	_camera.position_smoothing_enabled = true
-	_camera.position_smoothing_speed = 7.5
-	add_child(_camera)
-	_camera.make_current()
-	_base_zoom = _camera.zoom
-
-	_light = LightUtil.make_light(Color(1.0, 0.85, 0.65), 1.0, 2.9, true)
-	_light.position = Vector2(0, -40)
-	_light.visible = false
-	add_child(_light)
-
-	_combo = ComboSystem.new()
-	add_child(_combo)
 	_combo.move_started.connect(_on_move_started)
 	_combo.move_hit.connect(_on_move_hit)
 	_combo.move_finished.connect(_on_move_finished)
@@ -397,33 +294,7 @@ func _build_beast_claws() -> WeaponData:
 	return w
 
 
-func _update_direction_25d(vec: Vector2, allow_mirror_vertical: bool = false, force_instant: bool = false) -> void:
-	if _rig != null:
-		_rig.update_direction(vec, allow_mirror_vertical, force_instant)
-		_facing_dir = _rig.facing_dir
-		_facing_left = _rig.facing_left
-
-
-# ─── Configuração externa ────────────────────────────────────────────────────
-func set_camera_limits(rect: Rect2) -> void:
-	_camera.limit_left = int(rect.position.x)
-	_camera.limit_top = int(rect.position.y)
-	_camera.limit_right = int(rect.end.x)
-	_camera.limit_bottom = int(rect.end.y)
-
-
-func set_light_enabled(enabled: bool) -> void:
-	_light.visible = enabled
-
-
-func snap_camera() -> void:
-	_camera.reset_smoothing()
-
-
-func is_dead() -> bool:
-	return state == HeroState.DEAD
-
-
+# ─── Configuração e estado específico de Azlan ────────────────────────────────
 func is_ultimate_active() -> bool:
 	return _ult_active
 
@@ -549,31 +420,6 @@ func _process(delta: float) -> void:
 	_update_camera(delta)
 
 
-func _update_camera(delta: float) -> void:
-	var shake_on: bool = bool(SaveManager.get_setting("screen_shake"))
-	_shake_t += delta
-	var off: Vector2 = Vector2.ZERO
-	if _shake > 0.0:
-		_shake = maxf(0.0, _shake - delta * 30.0)
-		if shake_on:
-			var n := Vector2(sin(_shake_t * 61.0) + 0.5 * sin(_shake_t * 23.0 + 1.3), cos(_shake_t * 57.0) + 0.5 * cos(_shake_t * 17.0 + 0.7)) / 1.5
-			off += n * _shake
-	_cam_kick = _cam_kick.lerp(Vector2.ZERO, 1.0 - exp(-14.0 * delta))
-	_zoom_punch = lerpf(_zoom_punch, 0.0, 1.0 - exp(-9.0 * delta))
-	if shake_on:
-		off += _cam_kick
-	_camera.offset = off
-	_camera.zoom = _base_zoom * (1.0 + (_zoom_punch if shake_on else 0.0))
-
-
-func kick_camera(v: Vector2) -> void:
-	_cam_kick += v
-
-
-func punch_zoom(amount: float) -> void:
-	_zoom_punch = maxf(_zoom_punch, amount)
-
-
 func _tick_timers(delta: float) -> void:
 	dash_cd = maxf(0.0, dash_cd - delta)
 	active_cd = maxf(0.0, active_cd - delta)
@@ -586,55 +432,7 @@ func _tick_timers(delta: float) -> void:
 			_end_ultimate()
 
 
-func _update_aim() -> void:
-	if input_locked or aim_locked:
-		return
-	var to_mouse: Vector2 = get_global_mouse_position() - (global_position + ATTACK_ORIGIN)
-	if to_mouse.length() > 4.0:
-		facing_angle = to_mouse.angle()
-
-
-func _update_interactable() -> void:
-	var best: Node = null
-	var best_d: float = INF
-	for n in get_tree().get_nodes_in_group("interactable"):
-		if not n.has_method("can_interact") or not n.can_interact():
-			continue
-		var d: float = n.global_position.distance_to(global_position)
-		if d < float(n.interact_radius) and d < best_d:
-			best_d = d
-			best = n
-	current_interactable = best
-
-
 # ─── Animação 2.5D + Rig Unificado ────────────────────────────────────────────
-func _hand_socket() -> Vector2:
-	var f: int = clampi(_sprite.frame if _sprite != null else 0, 0, 3)
-	var s: Vector2
-	if _atk_move != null:
-		match _facing_dir:
-			"up":
-				const UP_ATK: Array[Vector2] = [Vector2(20, -76), Vector2(16, -86), Vector2(22, -70), Vector2(17, -47)]
-				s = UP_ATK[f]
-			_:
-				const FRONT_ATK: Array[Vector2] = [Vector2(-15, -76), Vector2(12, -62), Vector2(18, -55), Vector2(-13, -46)]
-				s = FRONT_ATK[f]
-	else:
-		match _facing_dir:
-			"up":
-				const UP_WALK: Array[Vector2] = [Vector2(17, -47), Vector2(17, -46), Vector2(17, -47), Vector2(17, -46)]
-				s = UP_WALK[f]
-			"side":
-				const SIDE_WALK: Array[Vector2] = [Vector2(-11, -47), Vector2(-8, -47), Vector2(-10, -47), Vector2(-9, -47)]
-				s = SIDE_WALK[f]
-				if combat_enabled:
-					s.x += 12.0 if _weapon_two_handed else 14.0
-			_:
-				const DOWN_WALK: Array[Vector2] = [Vector2(-16, -46), Vector2(-16, -44), Vector2(-15, -46), Vector2(-16, -46)]
-				s = DOWN_WALK[f]
-	if _facing_left:
-		s.x = -s.x
-	return s
 
 
 func _attack_anim_for_move(prefix: String, move: ComboMove, dir: String) -> String:
@@ -800,81 +598,8 @@ func _animate(delta: float) -> void:
 
 	var flashes_on: bool = bool(SaveManager.get_setting("flashes"))
 	_rig.tick(delta, moving, action_active, extra_scale, tint, outline_w, outline_col, rim_col, flashes_on, 1.5 if _ult_active else 1.0)
-
-	# Pivô de arma legado (fallback quando não há spritesheet integrado)
-	if _ult_active or not combat_enabled or RunData.get_active_weapon() == null or _uses_integrated_weapon():
-		_weapon_pivot.visible = false
-	else:
-		_weapon_pivot.visible = true
-		var aim_left: bool = cos(facing_angle) < 0.0
-		var w_flip: bool = aim_left if not is_atk else (cos(_atk_facing) < 0.0)
-		_weapon_sprite.flip_v = w_flip
-		_hand_grip.flip_v = w_flip
-		_offhand_grip.flip_v = w_flip
-		_weapon_sprite.offset = Vector2(_weapon_base_offset.x, -_weapon_base_offset.y if w_flip else _weapon_base_offset.y)
-		_weapon_pivot.z_index = -3 if _facing_dir == "up" or sin(facing_angle) < -0.35 else 1
-		var glow: bool = bool(RunData.peek_attack_flag("guaranteed_crit", false))
-		if _weapon_mat != null:
-			var inf: Dictionary = RunData.get_infusion(RunData.active_slot)
-			var gcol := Color(1, 1, 1, 0.0)
-			if RunData.plasma_active and not inf.is_empty():
-				var pc: Color = RunData.ELEMENT_COLORS["plasma"]
-				gcol = Color(pc.r, pc.g, pc.b, 0.95)
-			elif not inf.is_empty():
-				var ec: Color = RunData.ELEMENT_COLORS.get(inf["element"], Color.WHITE)
-				gcol = Color(ec.r, ec.g, ec.b, 0.45 + int(inf["level"]) * 0.15)
-			_weapon_mat.set_shader_parameter("glow_color", gcol)
-			_weapon_mat.set_shader_parameter("crit_pulse", 1.0 if glow else 0.0)
-		var hand_pos: Vector2 = _hand_socket()
-		if is_atk:
-			_pose_attack(hand_pos)
-		else:
-			var cur_w: WeaponData = RunData.get_active_weapon()
-			var side: float = -1.0 if aim_left else 1.0
-			var stride_sway: float = sin(pulse_t * (10.0 if moving else 2.6)) * (0.09 if moving else 0.03)
-			var ready_offset: float = -0.34
-			if cur_w != null:
-				match cur_w.weapon_type:
-					WeaponData.WeaponType.AXE:
-						ready_offset = 0.30
-					WeaponData.WeaponType.SPEAR:
-						ready_offset = 0.08
-					_:
-						ready_offset = -0.34
-			var idle_ang: float = facing_angle + ready_offset * side + stride_sway
-			_weapon_pivot.rotation = lerp_angle(_weapon_pivot.rotation, idle_ang, 0.38)
-			_weapon_pivot.position = _weapon_pivot.position.lerp(hand_pos, 0.42)
 	if _ult_active or combat_enabled:
 		queue_redraw()
-
-
-func _pose_attack(hand_pos: Vector2) -> void:
-	var p: float = _combo.get_move_progress()
-	var hit_f: float = _combo.get_hit_frac()
-	var windup: float = clampf((0.18 - p) / 0.18, 0.0, 1.0)
-	var swing_p: float = clampf((p - 0.14) / maxf(hit_f - 0.14, 0.08), 0.0, 1.0)
-	var k: float = 1.0 - pow(1.0 - swing_p, 3.0)
-	var dir: Vector2 = Vector2.from_angle(_atk_facing)
-	var shape: String = _move_shape(_atk_move)
-	match shape:
-		"thrust":
-			_weapon_pivot.rotation = _atk_facing
-			var pull_back: float = -10.0 * windup
-			var push: float = pull_back + sin(k * PI * 0.5) * 32.0 * (1.0 - clampf((p - hit_f) * 1.9, 0.0, 1.0))
-			_weapon_pivot.position = hand_pos + dir * push
-		"spin":
-			_weapon_pivot.rotation = _atk_facing + TAU * k
-			_weapon_pivot.position = hand_pos + dir * 6.0
-		_:
-			var arc: float = _move_arc(_atk_move, _atk_weapon)
-			var a0: float = _atk_facing - arc * 0.52
-			var a1: float = _atk_facing + arc * 0.52
-			if _atk_move.body_animation == "swing_vertical":
-				var tmp: float = a0
-				a0 = a1
-				a1 = tmp
-			_weapon_pivot.rotation = lerpf(a0, a1, clampf(k - windup * 0.12, -0.1, 1.05))
-			_weapon_pivot.position = hand_pos + dir * (10.0 * k - 4.0 * windup)
 
 
 func _draw() -> void:
@@ -977,10 +702,12 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 	var fx_pos: Vector2 = global_position + ATTACK_ORIGIN
 	var is_claws: bool = weapon == _beast_claws
 	var fx_col: Color = weapon.accent_color
+	var fx_elem: String = ""
 	if not is_claws:
 		var inf: Dictionary = RunData.get_infusion(_atk_slot)
 		if not inf.is_empty():
-			fx_col = fx_col.lerp(RunData.ELEMENT_COLORS.get(inf["element"], fx_col), 0.72)
+			fx_elem = "plasma" if RunData.plasma_active else String(inf.get("element", ""))
+			fx_col = fx_col.lerp(RunData.ELEMENT_COLORS.get(fx_elem, fx_col), 0.72)
 	var style_tag: String = "axe" if (not is_claws and weapon.weapon_type == WeaponData.WeaponType.AXE) else ""
 
 	var m_cfg: Dictionary = _move_profile_for_anim(_atk_anim_key)
@@ -1046,11 +773,11 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 			SlashFX.spawn(fx_parent, fx_pos, shape, _atk_facing, 0.0, length, fx_col, style_tag, _atk_index)
 		"spin":
 			targets = Combat.enemies_in_arc(get_tree(), origin, _atk_facing, TAU, weapon.reach * 1.05)
-			SlashFX.spawn(fx_parent, fx_pos, "spin", _atk_facing, TAU, weapon.reach * 1.05, fx_col, style_tag, _atk_index)
+			SlashFX.spawn(fx_parent, fx_pos, "spin", _atk_facing, TAU, weapon.reach * 1.05, fx_col, style_tag, _atk_index, fx_elem, _atk_crit_flag)
 		_:
 			var arc: float = _move_arc(move, weapon)
 			targets = Combat.enemies_in_arc(get_tree(), origin, _atk_facing, arc, weapon.reach)
-			SlashFX.spawn(fx_parent, fx_pos, shape, _atk_facing, arc, weapon.reach, fx_col, style_tag, _atk_index)
+			SlashFX.spawn(fx_parent, fx_pos, shape, _atk_facing, arc, weapon.reach, fx_col, style_tag, _atk_index, fx_elem, _atk_crit_flag)
 
 	if targets.is_empty():
 		return
@@ -1232,7 +959,6 @@ func _on_weapon_switched(_from_slot: int, _to_slot: int) -> void:
 		_add_ult_charge(ULT_CHARGE_PER_SWITCH * bonus)
 	_dealt_since_switch = false
 	AudioManager.play("switch", 0.6)
-	_update_weapon_visual()
 	if _rig != null:
 		_rig.impulse_squash(Vector2(0.88, 1.12))
 	_switch_flash = 0.24
@@ -1247,60 +973,10 @@ func _on_weapon_switched(_from_slot: int, _to_slot: int) -> void:
 	})
 
 
-func _on_weapon_equipped(slot: int, _weapon: WeaponData) -> void:
-	if slot == RunData.active_slot:
-		_update_weapon_visual()
-
-
-func _update_weapon_visual() -> void:
-	if _weapon_pivot == null or _weapon_sprite == null:
-		return
-	var weapon: WeaponData = RunData.get_active_weapon()
-	if _ult_active or weapon == null or not combat_enabled or _uses_integrated_weapon():
-		_weapon_pivot.visible = false
-		_weapon_sprite.visible = false
-		return
-	var tex: Texture2D = weapon.sprite
-	if tex == null:
-		tex = load(SPRITE_DIR + String(WEAPON_TEX.get(int(weapon.weapon_type), "weapon_sword")) + ".png")
-	_weapon_sprite.texture = tex
-	var has_tex: bool = tex != null
-	_weapon_pivot.visible = has_tex
-	_weapon_sprite.visible = has_tex
-	if has_tex:
-		match weapon.weapon_type:
-			WeaponData.WeaponType.SWORD:
-				_weapon_sprite.scale = Vector2(0.76, 0.76)
-				_weapon_base_offset = Vector2(36.0, 1.0) + weapon.hand_offset
-				_weapon_two_handed = false
-				if _offhand_grip != null:
-					_offhand_grip.visible = false
-			WeaponData.WeaponType.AXE:
-				_weapon_sprite.scale = Vector2(0.78, 0.78)
-				_weapon_base_offset = Vector2(24.0, 1.0) + weapon.hand_offset
-				_weapon_two_handed = true
-				if _offhand_grip != null:
-					_offhand_grip.visible = true
-					_offhand_grip.position = Vector2(18.0, 0.0)
-			WeaponData.WeaponType.SPEAR:
-				_weapon_sprite.scale = Vector2(0.76, 0.76)
-				_weapon_base_offset = Vector2(24.0, 4.5) + weapon.hand_offset
-				_weapon_two_handed = true
-				if _offhand_grip != null:
-					_offhand_grip.visible = true
-					_offhand_grip.position = Vector2(22.0, 0.0)
-			_:
-				_weapon_sprite.scale = Vector2(0.74, 0.74)
-				_weapon_base_offset = Vector2(tex.get_width() * 0.32, 0.0) + weapon.hand_offset
-				_weapon_two_handed = false
-				if _offhand_grip != null:
-					_offhand_grip.visible = false
-		_weapon_sprite.offset = _weapon_base_offset
-
-
 # ─── Ultimate: Desafiando a Morte ────────────────────────────────────────────
 func _add_ult_charge(amount: float) -> void:
-	RunData.ultimate_charge = clampf(RunData.ultimate_charge + amount, 0.0, 100.0)
+	var gain: float = amount * RunData.get_ult_charge_mult()
+	RunData.ultimate_charge = clampf(RunData.ultimate_charge + gain, 0.0, 100.0)
 	EventBus.emit_signal("ultimate_charge_changed", RunData.ultimate_charge)
 
 
@@ -1319,8 +995,6 @@ func _try_ultimate() -> void:
 		state = HeroState.IDLE
 	_ult_active = true
 	_ult_time = ULT_DURATION
-	if _weapon_pivot != null:
-		_weapon_pivot.visible = false
 	RunData.ultimate_charge = 0.0
 	EventBus.emit_signal("ultimate_charge_changed", 0.0)
 	AudioManager.play("ultimate", 0.95, 0.0)
@@ -1345,7 +1019,6 @@ func _end_ultimate() -> void:
 		state = HeroState.IDLE
 	_ult_active = false
 	_ult_time = 0.0
-	_update_weapon_visual()
 	if _rig != null:
 		_rig.impulse_squash(Vector2(0.9, 1.08))
 		_rig.trigger_white_flash(0.06)
@@ -1357,67 +1030,7 @@ func _end_ultimate() -> void:
 	EventBus.emit_signal("ultimate_deactivated")
 
 
-# ─── Vida ────────────────────────────────────────────────────────────────────
-func take_damage(amount: int, source: Node = null) -> void:
-	if state == HeroState.DEAD or not combat_enabled:
-		return
-	if _iframes > 0.0 or state == HeroState.DASHING:
-		return
-	if _ult_active:
-		RunData.hp = maxf(1.0, RunData.hp - amount)
-	else:
-		RunData.hp -= amount
-	_iframes = HIT_IFRAMES
-	var away: Vector2 = Vector2.from_angle(randf() * TAU)
-	if is_instance_valid(source) and source is Node2D:
-		away = (global_position - (source as Node2D).global_position).normalized()
-	if _rig != null:
-		_rig.trigger_hit_flash(Color(1.0, 0.3, 0.28, 1.0), 0.16)
-		_rig.trigger_white_flash(0.045)
-		_rig.impulse_recoil(away * 8.5)
-		_rig.impulse_lean(away.x * 0.14)
-		_rig.impulse_squash(Vector2(0.86, 1.12))
-		_rig.trigger_shudder(3.2, 0.12, away)
-	kick_camera(away * 4.0)
-	GameManager.hitstop(0.04, 0.12)
-	add_shake(6.0)
-	AudioManager.play("hero_hurt", 0.8)
-	FloatText.spawn(get_parent(), global_position + Vector2(0, -100), "-%d" % amount, Color(1.0, 0.35, 0.35), 20)
-	EventBus.emit_signal("hero_damaged", amount, source)
-	EventBus.emit_signal("hero_hp_changed", int(ceil(maxf(RunData.hp, 0.0))), RunData.max_hp)
-	if RunData.hp <= 0.0:
-		_die()
-
-
-func heal(amount: float, show_text: bool = true) -> void:
-	if state == HeroState.DEAD:
-		return
-	var before: float = RunData.hp
-	RunData.hp = minf(RunData.hp + amount, RunData.max_hp)
-	var gained: int = int(round(RunData.hp - before))
-	if gained > 0:
-		if show_text:
-			FloatText.spawn(get_parent(), global_position + Vector2(0, -100), "+%d" % gained, Color(0.45, 1.0, 0.55), 20)
-		EventBus.emit_signal("hero_healed", gained)
-	EventBus.emit_signal("hero_hp_changed", int(ceil(RunData.hp)), RunData.max_hp)
-
-
-func _die() -> void:
-	RunData.hp = 0.0
-	state = HeroState.DEAD
+func _on_before_die() -> void:
 	_cancel_attack()
 	if _ult_active:
 		_end_ultimate()
-	if _weapon_pivot != null:
-		_weapon_pivot.visible = false
-	_weapon_sprite.visible = false
-	GameManager.hitstop(0.09, 0.05)
-	add_shake(10.0)
-	var side: float = -1.0 if (_sprite != null and _sprite.flip_h) else 1.0
-	if _rig != null:
-		_rig.play_death_fall(side, get_parent(), global_position, Color(0.75, 0.72, 0.68, 0.7), func(): add_shake(5.0))
-	EventBus.emit_signal("hero_died")
-
-
-func add_shake(strength: float) -> void:
-	_shake = maxf(_shake, strength)

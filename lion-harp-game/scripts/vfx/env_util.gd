@@ -14,6 +14,17 @@ static var _weapon_shader: Shader = null
 static var _vignette_shader: Shader = null
 
 
+static func clear_cache() -> void:
+	_normal_cache.clear()
+	_shadow_tex = null
+	_add_mat = null
+	_unshaded_mat = null
+	_pixel_tex = null
+	_entity_shader = null
+	_weapon_shader = null
+	_vignette_shader = null
+
+
 static func add_world_environment(parent: Node, bloom: float = 0.12, intensity: float = 0.62, threshold: float = 1.18) -> WorldEnvironment:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CANVAS

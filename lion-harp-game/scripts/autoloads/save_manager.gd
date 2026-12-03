@@ -8,7 +8,7 @@ var save_dir: String = "user://"
 const SAVE_FILE: String = "lions_harp_save.json"
 const TMP_FILE: String = "lions_harp_save.tmp"
 const BAK_FILE: String = "lions_harp_save.bak"
-const SAVE_VERSION: int = 1
+const SAVE_VERSION: int = 2
 
 # Custos das melhorias da taverna (índice = nível que será comprado - 1)
 const FORGE_COSTS: Array = [
@@ -49,7 +49,16 @@ func _default_data() -> Dictionary:
 		"runs": 0,
 		"wins": 0,
 		"best_time": 0.0,
-		"settings": {"music": 0.7, "sfx": 0.8, "fullscreen": false, "screen_shake": true, "flashes": true},
+		"settings": {
+			"music": 0.7,
+			"sfx": 0.8,
+			"fullscreen": false,
+			"screen_shake": true,
+			"flashes": true,
+			"shake_intensity": 1.0,
+			"auto_pause_unfocus": true,
+			"keybindings": {},
+		},
 	}
 
 
@@ -100,8 +109,9 @@ func _read_json(path: String) -> Variant:
 	return parsed
 
 
-func _sanitize(raw: Dictionary) -> Dictionary:
+func _sanitize(raw_in: Dictionary) -> Dictionary:
 	# Mescla com os padrões e corrige tipos/limites — save antigo ou editado não quebra o jogo
+	var raw: Dictionary = _migrate(raw_in)
 	var clean: Dictionary = _default_data()
 	for key in ["gold", "scrap", "xp", "runs", "wins"]:
 		clean[key] = maxi(0, int(raw.get(key, 0)))
@@ -115,7 +125,32 @@ func _sanitize(raw: Dictionary) -> Dictionary:
 		clean["settings"]["fullscreen"] = bool(s.get("fullscreen", false))
 		clean["settings"]["screen_shake"] = bool(s.get("screen_shake", true))
 		clean["settings"]["flashes"] = bool(s.get("flashes", true))
+		clean["settings"]["shake_intensity"] = clampf(float(s.get("shake_intensity", 1.0 if bool(s.get("screen_shake", true)) else 0.0)), 0.0, 1.0)
+		clean["settings"]["auto_pause_unfocus"] = bool(s.get("auto_pause_unfocus", true))
+		var kb: Variant = s.get("keybindings", {})
+		clean["settings"]["keybindings"] = kb if typeof(kb) == TYPE_DICTIONARY else {}
 	return clean
+
+
+# v1 → v2: adiciona shake_intensity (derivado de screen_shake), auto_pause_unfocus e keybindings
+# sem tocar em nenhum dado pré-existente (gold, scrap, upgrades, etc.).
+func _migrate(raw: Dictionary) -> Dictionary:
+	var version: int = int(raw.get("version", 1))
+	if version >= SAVE_VERSION:
+		return raw
+	var migrated: Dictionary = raw.duplicate(true)
+	var s: Variant = migrated.get("settings", {})
+	if typeof(s) != TYPE_DICTIONARY:
+		s = {}
+	if not s.has("shake_intensity"):
+		s["shake_intensity"] = 1.0 if bool(s.get("screen_shake", true)) else 0.0
+	if not s.has("auto_pause_unfocus"):
+		s["auto_pause_unfocus"] = true
+	if not s.has("keybindings"):
+		s["keybindings"] = {}
+	migrated["settings"] = s
+	migrated["version"] = SAVE_VERSION
+	return migrated
 
 
 # ─── Recursos ────────────────────────────────────────────────────────────────
@@ -132,6 +167,23 @@ func get_setting(key: String) -> Variant:
 
 func set_setting(key: String, value: Variant) -> void:
 	data["settings"][key] = value
+	if key == "shake_intensity":
+		data["settings"]["screen_shake"] = float(value) > 0.01
+	save_game()
+
+
+# ─── Keybindings ─────────────────────────────────────────────────────────────
+func get_keybindings() -> Dictionary:
+	return data["settings"].get("keybindings", {})
+
+
+func set_keybinding(action: String, events: Array) -> void:
+	data["settings"]["keybindings"][action] = events
+	save_game()
+
+
+func reset_keybindings() -> void:
+	data["settings"]["keybindings"] = {}
 	save_game()
 
 

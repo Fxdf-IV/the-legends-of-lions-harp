@@ -11,6 +11,10 @@ const SHAFT_SHADER: Shader = preload("res://assets/shaders/light_shaft.gdshader"
 static var _decal_cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_decal_cache.clear()
+
+
 static func _noise_tex(seed: int, freq: float) -> NoiseTexture2D:
 	var n := FastNoiseLite.new()
 	n.seed = seed

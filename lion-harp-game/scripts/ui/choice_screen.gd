@@ -5,11 +5,14 @@ class_name ChoiceScreen
 extends CanvasLayer
 
 signal chosen(index: int)
+signal reroll_requested()
 
 var _root: Control
 var _cards_box: HBoxContainer
 var _title: Label
 var _subtitle: Label
+var _build_strip: Label
+var _reroll_button: Button
 var _count: int = 0
 var _open: bool = false
 var _opened_at: float = 0.0
@@ -28,6 +31,8 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 18)
 	center.add_child(vb)
+	_build_strip = UIKit.label("", 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	vb.add_child(_build_strip)
 	_title = UIKit.label("", 40, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 8)
 	vb.add_child(_title)
 	_subtitle = UIKit.label("", 18, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
@@ -36,17 +41,24 @@ func _ready() -> void:
 	_cards_box.add_theme_constant_override("separation", 22)
 	_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(_cards_box)
+	_reroll_button = UIKit.button("Reroll", 15, 160)
+	_reroll_button.pressed.connect(_on_reroll_pressed)
+	_reroll_button.visible = false
+	vb.add_child(_reroll_button)
 	visible = false
 
 
-func open(title: String, subtitle: String, options: Array) -> void:
+func open(title: String, subtitle: String, options: Array, rerolls_left: int = 0) -> void:
 	for c in _cards_box.get_children():
 		c.queue_free()
 	_title.text = title
 	_subtitle.text = subtitle
+	_build_strip.text = _build_strip_text()
 	_count = options.size()
 	for i in range(options.size()):
 		_cards_box.add_child(_make_card(i, options[i]))
+	_reroll_button.visible = rerolls_left > 0
+	_reroll_button.text = "Reroll (%d)" % rerolls_left
 	visible = true
 	_open = true
 	_opened_at = Time.get_ticks_msec() / 1000.0
@@ -78,6 +90,32 @@ func _tween_scale(c: Control, target: float) -> void:
 
 func is_open() -> bool:
 	return _open
+
+
+func _build_strip_text() -> String:
+	var weapons: Array = []
+	for i in range(RunData.MAX_WEAPON_SLOTS):
+		var w: WeaponData = RunData.get_weapon(i)
+		if w == null:
+			weapons.append("[%d] —" % (i + 1))
+			continue
+		var inf: Dictionary = RunData.get_infusion(i)
+		var inf_text: String = ""
+		if not inf.is_empty():
+			var lv: int = int(inf["level"])
+			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
+		weapons.append("[%d] %s%s" % [i + 1, w.weapon_name, inf_text])
+	return "FOR %d · DEX %d · CON %d  |  %s" % [
+		RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON"),
+		" · ".join(weapons),
+	]
+
+
+func _on_reroll_pressed() -> void:
+	if not _open or Time.get_ticks_msec() / 1000.0 - _opened_at < 0.25:
+		return
+	AudioManager.play("ui_click", 0.7, 0.0)
+	reroll_requested.emit()
 
 
 func _make_card(index: int, opt: Dictionary) -> Control:

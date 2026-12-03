@@ -42,14 +42,15 @@ var _flicker: float = 0.0
 
 func _ready() -> void:
 	get_tree().paused = false
+	RunData.setup_tavern_practice()
 	_build_room()
 	_build_ui()
 	_refresh_visuals()
 	AudioManager.play_music("music_tavern")
 	if SaveManager.get_value("runs") == 0:
-		_show_hint("Bem-vindo à Lion's Harp, Azlan. A porta ao norte leva à dungeon.")
+		_show_hint("Bem-vindo à Lion's Harp, Azlan. Teste combos no Boneco de Treino ou use a porta ao norte.")
 	else:
-		_show_hint("De volta à taverna. Gaste sucata e ouro na Forja e XP no Altar.")
+		_show_hint("De volta à taverna. Gaste ouro/sucata/XP, ou treine combos e trocas [1/2/3] no Boneco.")
 
 
 func _build_room() -> void:
@@ -204,8 +205,14 @@ func _build_room() -> void:
 
 	_build_ambience()
 
+	# Boneco de Treino (canto sudeste) com base de pedra dedicada
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(1300, 670, 160, 140), Color(0.62, 0.56, 0.48), -18, 2.4)
+	var dummy := TrainingDummy.new()
+	dummy.position = Vector2(1380, 740)
+	world.add_child(dummy)
+
 	hero = HeroAzlan.new()
-	hero.combat_enabled = false
+	hero.combat_enabled = true
 	hero.position = Vector2(800, 600)
 	world.add_child(hero)
 	hero.set_camera_limits(ROOM)

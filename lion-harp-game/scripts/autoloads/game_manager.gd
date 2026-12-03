@@ -15,6 +15,12 @@ const SCENE_MENU: String = "res://scenes/main_menu.tscn"
 const SCENE_TAVERN: String = "res://scenes/tavern/tavern.tscn"
 const SCENE_DUNGEON: String = "res://scenes/dungeon/dungeon.tscn"
 
+# Ações cujo bind de teclado/mouse pode ser remapeado e persistido (eventos de gamepad não entram aqui).
+const REBINDABLE_ACTIONS: Array[String] = [
+	"dash", "attack", "active_skill", "ultimate", "interact",
+	"weapon_slot_1", "weapon_slot_2", "weapon_slot_3", "pause",
+]
+
 var state: GameState = GameState.MENU
 var last_result: Dictionary = {}
 var _run_id: int = 0
@@ -26,8 +32,15 @@ var _transitioning: bool = false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_input_actions()
+	apply_saved_keybindings()
 	_apply_display_settings()
 	_build_fade()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if DisplayServer.get_name() != "headless" and state == GameState.PLAYING and bool(SaveManager.get_setting("auto_pause_unfocus")):
+			EventBus.emit_signal("auto_pause_requested")
 
 
 # Cortina de transição entre cenas (cor de fundo do DESIGN.md); começa escura e abre na largada.
@@ -181,6 +194,30 @@ func _ensure_input_actions() -> void:
 	_add_mouse("weapon_next", MOUSE_BUTTON_WHEEL_DOWN)
 	_add_mouse("weapon_prev", MOUSE_BUTTON_WHEEL_UP)
 
+	# ─── Gamepad ──────────────────────────────────────────────────────────
+	_add_joy_axis("move_up", JOY_AXIS_LEFT_Y, -1.0)
+	_add_joy_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
+	_add_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
+	_add_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
+	_add_joy_button("dash", JOY_BUTTON_A)
+	_add_joy_button("attack", JOY_BUTTON_X)
+	_add_joy_axis("attack", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_add_joy_button("active_skill", JOY_BUTTON_B)
+	_add_joy_button("active_skill", JOY_BUTTON_RIGHT_SHOULDER)
+	_add_joy_button("ultimate", JOY_BUTTON_Y)
+	_add_joy_axis("ultimate", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_add_joy_button("weapon_next", JOY_BUTTON_LEFT_SHOULDER)
+	_add_joy_button("interact", JOY_BUTTON_DPAD_UP)
+	_add_joy_button("interact", JOY_BUTTON_BACK)
+	_add_joy_button("pause", JOY_BUTTON_START)
+	# D-pad também navega menus (ui_* já usam joy hat por padrão no Godot, isto só reforça).
+	_add_joy_button("ui_up", JOY_BUTTON_DPAD_UP)
+	_add_joy_button("ui_down", JOY_BUTTON_DPAD_DOWN)
+	_add_joy_button("ui_left", JOY_BUTTON_DPAD_LEFT)
+	_add_joy_button("ui_right", JOY_BUTTON_DPAD_RIGHT)
+	_add_joy_button("ui_accept", JOY_BUTTON_A)
+	_add_joy_button("ui_cancel", JOY_BUTTON_B)
+
 
 func _ensure_action(action: String) -> void:
 	if not InputMap.has_action(action):
@@ -207,11 +244,50 @@ func _add_mouse(action: String, button: MouseButton) -> void:
 	InputMap.action_add_event(action, e)
 
 
+func _add_joy_button(action: String, button: JoyButton) -> void:
+	_ensure_action(action)
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton and ev.button_index == button:
+			return
+	var e := InputEventJoypadButton.new()
+	e.button_index = button
+	InputMap.action_add_event(action, e)
+
+
+func _add_joy_axis(action: String, axis: JoyAxis, axis_value: float) -> void:
+	_ensure_action(action)
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadMotion and ev.axis == axis and signf(ev.axis_value) == signf(axis_value):
+			return
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = axis_value
+	InputMap.action_add_event(action, e)
+
+
+func _joy_button_name(button: JoyButton) -> String:
+	match button:
+		JOY_BUTTON_A: return "A"
+		JOY_BUTTON_B: return "B"
+		JOY_BUTTON_X: return "X"
+		JOY_BUTTON_Y: return "Y"
+		JOY_BUTTON_LEFT_SHOULDER: return "LB"
+		JOY_BUTTON_RIGHT_SHOULDER: return "RB"
+		JOY_BUTTON_BACK: return "Back"
+		JOY_BUTTON_START: return "Start"
+		JOY_BUTTON_DPAD_UP: return "D-pad ↑"
+		JOY_BUTTON_DPAD_DOWN: return "D-pad ↓"
+		JOY_BUTTON_DPAD_LEFT: return "D-pad ←"
+		JOY_BUTTON_DPAD_RIGHT: return "D-pad →"
+		_: return "Gamepad"
+
+
 func describe_action(action: String) -> String:
-	# Texto das teclas atuais de uma ação, para o HUD/controles refletirem o mapa real
-	var names := PackedStringArray()
+	# Texto das teclas/mouse atuais de uma ação, para o HUD/controles refletirem o mapa real
 	if not InputMap.has_action(action):
 		return "?"
+	var names := PackedStringArray()
+	var has_joy: bool = false
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventKey:
 			var code: Key = ev.physical_keycode if ev.physical_keycode != KEY_NONE else ev.keycode
@@ -223,4 +299,71 @@ func describe_action(action: String) -> String:
 				MOUSE_BUTTON_WHEEL_UP: names.append("Roda ↑")
 				MOUSE_BUTTON_WHEEL_DOWN: names.append("Roda ↓")
 				_: names.append("Mouse")
-	return " / ".join(names)
+		elif ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+			has_joy = true
+	if names.is_empty():
+		return "🎮" if has_joy else "?"
+	var text: String = " / ".join(names)
+	if has_joy:
+		text += "  (🎮)"
+	return text
+
+
+# ─── Remapeamento persistente ────────────────────────────────────────────────
+func apply_saved_keybindings() -> void:
+	var saved: Dictionary = SaveManager.get_keybindings()
+	for action in REBINDABLE_ACTIONS:
+		var events_data: Variant = saved.get(action)
+		if typeof(events_data) != TYPE_ARRAY or events_data.is_empty():
+			continue
+		_clear_key_mouse_events(action)
+		for ed in events_data:
+			if typeof(ed) != TYPE_DICTIONARY:
+				continue
+			var ev: InputEvent = _event_from_dict(ed)
+			if ev != null:
+				InputMap.action_add_event(action, ev)
+
+
+func _clear_key_mouse_events(action: String) -> void:
+	if not InputMap.has_action(action):
+		return
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventKey or ev is InputEventMouseButton:
+			InputMap.action_erase_event(action, ev)
+
+
+func _event_from_dict(ed: Dictionary) -> InputEvent:
+	var type: String = String(ed.get("type", ""))
+	if type == "key":
+		var e := InputEventKey.new()
+		e.physical_keycode = int(ed.get("code", 0))
+		return e
+	elif type == "mouse":
+		var e2 := InputEventMouseButton.new()
+		e2.button_index = int(ed.get("code", 0))
+		return e2
+	return null
+
+
+func rebind_action(action: String, event: InputEvent) -> void:
+	if not (event is InputEventKey or event is InputEventMouseButton):
+		return
+	if not REBINDABLE_ACTIONS.has(action):
+		return
+	_clear_key_mouse_events(action)
+	InputMap.action_add_event(action, event)
+	var serialized: Array = []
+	if event is InputEventKey:
+		var key_code: Key = event.physical_keycode if event.physical_keycode != KEY_NONE else event.keycode
+		serialized.append({"type": "key", "code": int(key_code)})
+	else:
+		serialized.append({"type": "mouse", "code": int(event.button_index)})
+	SaveManager.set_keybinding(action, serialized)
+
+
+func reset_input_bindings() -> void:
+	SaveManager.reset_keybindings()
+	for action in REBINDABLE_ACTIONS:
+		_clear_key_mouse_events(action)
+	_ensure_input_actions()

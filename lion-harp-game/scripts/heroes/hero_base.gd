@@ -1,0 +1,256 @@
+# scripts/heroes/hero_base.gd
+# Base reutilizável para heróis jogáveis 2D/2.5D:
+# câmera + shake/zoom, mira (mouse + analógico direito), movimento/recuo, rig, i-frames, esquiva, dano e cura.
+class_name HeroBase
+extends CharacterBody2D
+
+@export var move_speed: float = 235.0
+@export var combat_enabled: bool = true
+
+const HIT_IFRAMES: float = 0.5
+const BACKPEDAL_SPEED_MULT: float = 0.65
+const ATTACK_ORIGIN: Vector2 = Vector2(0, -34)
+
+enum HeroState {IDLE, MOVING, DASHING, ATTACKING, SKILL, DEAD}
+
+var state: HeroState = HeroState.IDLE
+var facing_angle: float = 0.0
+var current_interactable: Node = null
+var input_locked: bool = false
+var aim_locked: bool = false
+var is_backpedaling: bool = false
+
+var _iframes: float = 0.0
+var _move_vel: Vector2 = Vector2.ZERO
+var _impulse: Vector2 = Vector2.ZERO
+var _shake: float = 0.0
+var _shake_t: float = 0.0
+var _cam_kick: Vector2 = Vector2.ZERO
+var _zoom_punch: float = 0.0
+var _base_zoom: Vector2 = Vector2.ONE
+var _facing_dir: String = "down"
+var _facing_left: bool = false
+
+# Rig de animação e nós comuns
+var _rig: CharacterRig2D
+var _anim_profile: CharacterAnimProfile
+var _body_pivot: Node2D
+var _sprite: AnimatedSprite2D
+var _mat: ShaderMaterial = null
+var _shadow: Sprite2D
+var _camera: Camera2D
+var _light: PointLight2D
+var _combo: ComboSystem
+
+
+func _init_common_nodes(body_radius: float = 14.0) -> void:
+	add_to_group("hero")
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	collision_layer = 2
+	collision_mask = 1
+
+	var col := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = body_radius
+	col.shape = circle
+	add_child(col)
+
+	_camera = Camera2D.new()
+	_camera.position = Vector2(0, -40)
+	_camera.position_smoothing_enabled = true
+	_camera.position_smoothing_speed = 7.5
+	add_child(_camera)
+	_camera.make_current()
+	_base_zoom = _camera.zoom
+
+	_light = LightUtil.make_light(Color(1.0, 0.85, 0.65), 1.0, 2.9, true)
+	_light.position = Vector2(0, -40)
+	_light.visible = false
+	add_child(_light)
+
+	_combo = ComboSystem.new()
+	add_child(_combo)
+
+	EventBus.screen_shake_requested.connect(add_shake)
+
+
+func _bind_rig_aliases() -> void:
+	if _rig == null:
+		return
+	_shadow = _rig.shadow
+	_body_pivot = _rig.body_pivot
+	_sprite = _rig.sprite
+	_mat = _rig.entity_material
+
+
+func _update_direction_25d(vec: Vector2, allow_mirror_vertical: bool = false, force_instant: bool = false) -> void:
+	if _rig != null:
+		_rig.update_direction(vec, allow_mirror_vertical, force_instant)
+		_facing_dir = _rig.facing_dir
+		_facing_left = _rig.facing_left
+
+
+# ─── Configuração externa ────────────────────────────────────────────────────
+func set_camera_limits(rect: Rect2) -> void:
+	if _camera == null:
+		return
+	_camera.limit_left = int(rect.position.x)
+	_camera.limit_top = int(rect.position.y)
+	_camera.limit_right = int(rect.end.x)
+	_camera.limit_bottom = int(rect.end.y)
+
+
+func set_light_enabled(enabled: bool) -> void:
+	if _light != null:
+		_light.visible = enabled
+
+
+func snap_camera() -> void:
+	if _camera != null:
+		_camera.reset_smoothing()
+
+
+func is_dead() -> bool:
+	return state == HeroState.DEAD
+
+
+func is_invulnerable() -> bool:
+	return state == HeroState.DEAD or _iframes > 0.0 or state == HeroState.DASHING
+
+
+func is_ultimate_active() -> bool:
+	return false
+
+
+# ─── Mira, interação e câmera ────────────────────────────────────────────────
+func _update_aim() -> void:
+	if input_locked or aim_locked:
+		return
+	var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if stick.length() > 0.28:
+		facing_angle = stick.angle()
+		return
+	var to_mouse: Vector2 = get_global_mouse_position() - (global_position + ATTACK_ORIGIN)
+	if to_mouse.length() > 4.0:
+		facing_angle = to_mouse.angle()
+
+
+func _update_interactable() -> void:
+	var best: Node = null
+	var best_d: float = INF
+	for n in get_tree().get_nodes_in_group("interactable"):
+		if not n.has_method("can_interact") or not n.can_interact():
+			continue
+		var d: float = n.global_position.distance_to(global_position)
+		if d < float(n.interact_radius) and d < best_d:
+			best_d = d
+			best = n
+	current_interactable = best
+
+
+func _update_camera(delta: float) -> void:
+	if _camera == null:
+		return
+	var shake_mult: float = 1.0 if bool(SaveManager.get_setting("screen_shake")) else 0.0
+	var si: Variant = SaveManager.get_setting("shake_intensity")
+	if si != null:
+		shake_mult = clampf(float(si), 0.0, 1.0)
+	_shake_t += delta
+	var off: Vector2 = Vector2.ZERO
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta * 30.0)
+		if shake_mult > 0.01:
+			var n := Vector2(sin(_shake_t * 61.0) + 0.5 * sin(_shake_t * 23.0 + 1.3), cos(_shake_t * 57.0) + 0.5 * cos(_shake_t * 17.0 + 0.7)) / 1.5
+			off += n * _shake * shake_mult
+	_cam_kick = _cam_kick.lerp(Vector2.ZERO, 1.0 - exp(-14.0 * delta))
+	_zoom_punch = lerpf(_zoom_punch, 0.0, 1.0 - exp(-9.0 * delta))
+	if shake_mult > 0.01:
+		off += _cam_kick * shake_mult
+	_camera.offset = off
+	_camera.zoom = _base_zoom * (1.0 + _zoom_punch * shake_mult)
+
+
+func kick_camera(v: Vector2) -> void:
+	_cam_kick += v
+
+
+func punch_zoom(amount: float) -> void:
+	_zoom_punch = maxf(_zoom_punch, amount)
+
+
+func add_shake(strength: float) -> void:
+	_shake = maxf(_shake, strength)
+
+
+# ─── Vida, Esquiva e Morte ───────────────────────────────────────────────────
+func take_damage(amount: int, source: Node = null) -> void:
+	if state == HeroState.DEAD or not combat_enabled:
+		return
+	if is_invulnerable():
+		return
+	if not is_ultimate_active() and randf() < RunData.get_evasion_chance():
+		_iframes = maxf(_iframes, 0.25)
+		AudioManager.play("dash", 0.45, 0.12)
+		if _rig != null:
+			_rig.impulse_squash(Vector2(0.86, 1.14))
+		if get_parent() != null:
+			FloatText.spawn(get_parent(), global_position + Vector2(0, -102), "ESQUIVA!", Color(0.65, 0.92, 1.0), 18)
+		EventBus.emit_signal("hero_dodged")
+		return
+	_apply_damage_to_hp(amount)
+	_iframes = HIT_IFRAMES
+	var away: Vector2 = Vector2.from_angle(randf() * TAU)
+	if is_instance_valid(source) and source is Node2D:
+		away = (global_position - (source as Node2D).global_position).normalized()
+	if _rig != null:
+		_rig.trigger_hit_flash(Color(1.0, 0.3, 0.28, 1.0), 0.16)
+		_rig.trigger_white_flash(0.045)
+		_rig.impulse_recoil(away * 8.5)
+		_rig.impulse_lean(away.x * 0.14)
+		_rig.impulse_squash(Vector2(0.86, 1.12))
+		_rig.trigger_shudder(3.2, 0.12, away)
+	kick_camera(away * 4.0)
+	GameManager.hitstop(0.04, 0.12)
+	add_shake(6.0)
+	AudioManager.play("hero_hurt", 0.8)
+	FloatText.spawn(get_parent(), global_position + Vector2(0, -100), "-%d" % amount, Color(1.0, 0.35, 0.35), 20)
+	EventBus.emit_signal("hero_damaged", amount, source)
+	EventBus.emit_signal("hero_hp_changed", int(ceil(maxf(RunData.hp, 0.0))), RunData.max_hp)
+	if RunData.hp <= 0.0:
+		_die()
+
+
+func _apply_damage_to_hp(amount: int) -> void:
+	if is_ultimate_active():
+		RunData.hp = maxf(1.0, RunData.hp - amount)
+	else:
+		RunData.hp -= amount
+
+
+func heal(amount: float, show_text: bool = true) -> void:
+	if state == HeroState.DEAD:
+		return
+	var before: float = RunData.hp
+	RunData.hp = minf(RunData.hp + amount, RunData.max_hp)
+	var gained: int = int(round(RunData.hp - before))
+	if gained > 0:
+		if show_text:
+			FloatText.spawn(get_parent(), global_position + Vector2(0, -100), "+%d" % gained, Color(0.45, 1.0, 0.55), 20)
+		EventBus.emit_signal("hero_healed", gained)
+	EventBus.emit_signal("hero_hp_changed", int(ceil(RunData.hp)), RunData.max_hp)
+
+
+func _on_before_die() -> void:
+	pass
+
+
+func _die() -> void:
+	RunData.hp = 0.0
+	state = HeroState.DEAD
+	_on_before_die()
+	GameManager.hitstop(0.09, 0.05)
+	add_shake(10.0)
+	var side: float = -1.0 if (_sprite != null and _sprite.flip_h) else 1.0
+	if _rig != null:
+		_rig.play_death_fall(side, get_parent(), global_position, Color(0.75, 0.72, 0.68, 0.7), func(): add_shake(5.0))
+	EventBus.emit_signal("hero_died")

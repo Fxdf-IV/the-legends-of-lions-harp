@@ -1,5 +1,5 @@
 # scripts/ui/pause_menu.gd
-# Pausa com opções (volume, tremor, tela cheia), controles atuais e abandono da run.
+# Pausa com opções (volume, tremor, tela cheia), controles atuais, ficha da build e abandono da run.
 class_name PauseMenu
 extends CanvasLayer
 
@@ -8,6 +8,7 @@ signal abandon_requested()
 
 var _root: Control
 var _controls_label: Label
+var _build_label: Label
 
 
 func _ready() -> void:
@@ -38,20 +39,67 @@ func _ready() -> void:
 	b_abandon.pressed.connect(_on_abandon)
 	vb.add_child(b_abandon)
 
-	var right := UIKit.panel()
-	hb.add_child(right)
+	var mid := UIKit.panel()
+	hb.add_child(mid)
 	var vb2 := VBoxContainer.new()
-	right.add_child(vb2)
+	mid.add_child(vb2)
 	vb2.add_child(UIKit.label("Controles", 24, UIKit.C_GOLD))
 	_controls_label = UIKit.label("", 16, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
 	vb2.add_child(_controls_label)
+
+	var right := UIKit.panel()
+	right.custom_minimum_size = Vector2(260, 0)
+	hb.add_child(right)
+	var vb3 := VBoxContainer.new()
+	vb3.add_theme_constant_override("separation", 4)
+	right.add_child(vb3)
+	vb3.add_child(UIKit.label("Ficha da Build", 24, UIKit.C_GOLD))
+	_build_label = UIKit.label("", 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	vb3.add_child(_build_label)
 	visible = false
 
 
 func open() -> void:
 	_controls_label.text = OptionsBuilder.controls_text()
+	_build_label.text = _build_sheet_text()
 	visible = true
 	UIKit.pop_in(_root)
+
+
+func _build_sheet_text() -> String:
+	var lines: Array = []
+	var dex: int = RunData.get_attribute("DEX")
+	var con: int = RunData.get_attribute("CON")
+	lines.append("FOR %d · DEX %d · CON %d" % [RunData.get_attribute("FOR"), dex, con])
+	lines.append("Dano Forja: +%d%%" % int(round((RunData.get_forge_damage_mult() - 1.0) * 100.0)))
+	lines.append("Vel. Ataque: +%d%%" % int(round((RunData.get_attack_speed_mult() - 1.0) * 100.0)))
+	lines.append("Crítico: %d%%" % int(round(RunData.get_crit_chance() * 100.0)))
+	var evasion: float = RunData.get_evasion_chance() if RunData.has_method("get_evasion_chance") else 0.0
+	lines.append("Esquiva: %d%%" % int(round(evasion * 100.0)))
+	if RunData.has_method("get_tenacity_mult"):
+		lines.append("Tenacidade: %d%%" % int(round((1.0 - RunData.get_tenacity_mult()) * 100.0)))
+	lines.append("")
+	for i in range(RunData.MAX_WEAPON_SLOTS):
+		var w: WeaponData = RunData.get_weapon(i)
+		if w == null:
+			lines.append("[%d] —" % (i + 1))
+			continue
+		var inf: Dictionary = RunData.get_infusion(i)
+		var inf_text: String = ""
+		if not inf.is_empty():
+			var lv: int = int(inf["level"])
+			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
+		var plasma_badge: String = "  ★ PLASMA ATIVO" if RunData.plasma_active and inf.get("element", "") in ["fire", "lightning"] else ""
+		lines.append("[%d] %s%s%s" % [i + 1, w.weapon_name, inf_text, plasma_badge])
+	lines.append("")
+	lines.append("Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1))])
+	var profs: Array = []
+	for id in RunData.proficiencies.keys():
+		var lv: int = int(RunData.proficiencies[id])
+		if lv > 0 and RunData.PROFICIENCIES.has(id):
+			profs.append("%s %d" % [RunData.PROFICIENCIES[id]["name"], lv])
+	lines.append("Proficiências: %s" % (", ".join(profs) if not profs.is_empty() else "—"))
+	return "\n".join(lines)
 
 
 func close() -> void:
