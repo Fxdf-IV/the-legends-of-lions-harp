@@ -1360,7 +1360,7 @@ func take_damage(amount: int, source: Node = null) -> void:
 	_hurt_flash = 0.16
 	_white_flash = 0.045
 	var away: Vector2 = Vector2.from_angle(randf() * TAU)
-	if source is Node2D and is_instance_valid(source):
+	if is_instance_valid(source) and source is Node2D:
 		away = (global_position - (source as Node2D).global_position).normalized()
 	_recoil = away * 8.0
 	_lean_kick = away.x * 0.14
