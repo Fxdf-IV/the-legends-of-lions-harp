@@ -100,37 +100,23 @@ func _build_room() -> void:
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(1162, 367, 276, 206), Color(0.75, 0.85, 0.98), -18, 2.8)
 
 	# Passadeira até a porta da dungeon + tapete central ornamentado
-	var runner_b := ColorRect.new()
-	runner_b.position = Vector2(736, WALL_H)
-	runner_b.size = Vector2(128, 370)
-	runner_b.color = Color(0.42, 0.30, 0.14, 0.94)
-	runner_b.z_index = -19
-	add_child(runner_b)
-	var runner := ColorRect.new()
-	runner.position = Vector2(744, WALL_H)
-	runner.size = Vector2(112, 370)
-	runner.color = Color(0.24, 0.08, 0.08, 0.96)
-	runner.z_index = -18
-	add_child(runner)
-
-	var rug_border := ColorRect.new()
-	rug_border.position = Vector2(540, 520)
-	rug_border.size = Vector2(520, 340)
-	rug_border.color = Color(0.42, 0.30, 0.14, 0.95)
-	rug_border.z_index = -19
-	add_child(rug_border)
-	var rug := ColorRect.new()
-	rug.position = Vector2(548, 528)
-	rug.size = Vector2(504, 324)
-	rug.color = Color(0.22, 0.08, 0.08, 0.96)
-	rug.z_index = -18
-	add_child(rug)
-	var rug_inner := ColorRect.new()
-	rug_inner.position = Vector2(566, 546)
-	rug_inner.size = Vector2(468, 288)
-	rug_inner.color = Color(0.30, 0.11, 0.10, 0.65)
-	rug_inner.z_index = -18
-	add_child(rug_inner)
+	# Tapetes tecidos em pixel art (borda dourada, losangos e franjas) no lugar de retângulos lisos
+	for rug_def in [["rug_runner", Vector2(744, WALL_H), -19], ["rug_main", Vector2(548, 528), -18]]:
+		var rug := Sprite2D.new()
+		rug.texture = MapBuilder.sprite_tex(rug_def[0])
+		rug.centered = false
+		rug.position = rug_def[1]
+		rug.scale = Vector2(4.0, 4.0)
+		rug.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		rug.modulate = Color(0.95, 0.9, 0.88)
+		rug.z_index = rug_def[2]
+		add_child(rug)
+	var rug_shadow := ColorRect.new()
+	rug_shadow.position = Vector2(552, 852)
+	rug_shadow.size = Vector2(504, 6)
+	rug_shadow.color = Color(0, 0, 0, 0.22)
+	rug_shadow.z_index = -19
+	add_child(rug_shadow)
 
 	# Decoração da parede: brasão da harpa, janelas iluminadas e moldura da porta
 	var sign_s := Sprite2D.new()
@@ -216,6 +202,8 @@ func _build_room() -> void:
 		var l: PointLight2D = LightUtil.make_light(Color(1.0, 0.65, 0.3), 1.15, 3.0)
 		torch.add_child(l)
 
+	_build_ambience()
+
 	hero = HeroAzlan.new()
 	hero.combat_enabled = false
 	hero.position = Vector2(800, 600)
@@ -223,6 +211,27 @@ func _build_room() -> void:
 	hero.set_camera_limits(ROOM)
 	hero.set_light_enabled(true)
 	hero.snap_camera()
+
+
+func _build_ambience() -> void:
+	# Feixes quentes das janelas altas, névoa de fumaça leve e decalques de uso (manchas, palha)
+	var wi: int = 0
+	for x in [200, 1100, 1400]:
+		Ambience.add_light_shaft(self, Vector2(x, 112), 400.0, 120.0 if x < 800 else -110.0, 46.0, 170.0, Color(1.0, 0.8, 0.5), 0.13, wi * 2.3)
+		wi += 1
+	Ambience.add_ground_fog(self, Rect2(0, WALL_H, ROOM.size.x, ROOM.size.y - WALL_H), Color(1.0, 0.82, 0.6), 0.07)
+	var avoid := func(p: Vector2) -> bool:
+		for c in [Vector2(300, 470), Vector2(1300, 470), Vector2(800, WALL_H)]:
+			if p.distance_to(c) < 130.0:
+				return true
+		for t in [Vector2(640, 640), Vector2(960, 700), Vector2(800, 820)]:
+			if p.distance_to(t) < 60.0:
+				return true
+		return Rect2(88, 180, 280, 90).has_point(p)
+	Ambience.scatter_decals(self, Rect2(60, WALL_H + 30, ROOM.size.x - 120, ROOM.size.y - WALL_H - 90), {"stain": 3, "straw": 4}, {"stain": 2, "straw": 2}, 26, 77, avoid, Color(1.0, 0.95, 0.9, 0.9), -17)
+	var web_mod := Color(0.95, 0.88, 0.78, 0.4)
+	Ambience.add_cobweb(self, Vector2(0, WALL_H), false, false, web_mod)
+	Ambience.add_cobweb(self, Vector2(ROOM.size.x, WALL_H), true, false, web_mod)
 
 
 func _build_ui() -> void:

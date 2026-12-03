@@ -40,6 +40,14 @@ var _boss: BossZombieElite = null
 var _boss_spawned: bool = false
 var _hints_done: Dictionary = {}
 var _flicker_t: float = 0.0
+var _cm: CanvasModulate
+var _fog: ColorRect
+
+# Luz ambiente acompanha o ritmo da run: começa fria, escurece rumo ao chefe e pulsa durante a luta
+const CM_START: Color = Color(0.46, 0.45, 0.56)
+const CM_TENSE: Color = Color(0.39, 0.37, 0.49)
+const CM_BOSS: Color = Color(0.44, 0.34, 0.45)
+const CM_VICTORY: Color = Color(0.52, 0.48, 0.52)
 
 
 func _ready() -> void:
@@ -64,9 +72,9 @@ func _build_world() -> void:
 	EnvUtil.add_world_environment(self, 0.12, 0.62, 1.18)
 	EnvUtil.add_atmospheric_vignette(self, 0.36)
 
-	var cm := CanvasModulate.new()
-	cm.color = Color(0.46, 0.45, 0.56)
-	add_child(cm)
+	_cm = CanvasModulate.new()
+	_cm.color = CM_START
+	add_child(_cm)
 
 	# Piso com normal map e variação de lajotas
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), ARENA, Color(0.66, 0.65, 0.74), -20, 2.5)
@@ -100,6 +108,9 @@ func _build_world() -> void:
 		ao.color = Color(0.0, 0.0, 0.0, 0.32)
 		ao.z_index = -16
 		add_child(ao)
+
+	# Névoa rasteira fria sobre o piso (abaixo de props, personagens e antecipações)
+	_fog = Ambience.add_ground_fog(self, Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6), Color(0.6, 0.68, 0.86), 0.16)
 
 	world = Node2D.new()
 	world.y_sort_enabled = true
@@ -204,6 +215,48 @@ func _build_world() -> void:
 	var c_motes := EnvUtil.make_embers(Color(1.0, 0.9, 0.45, 0.65), Color(1.0, 0.6, 0.2, 0.0), 8, Vector2(20, 8), 22.0, 1.4)
 	c_motes.position = Vector2(0, -22)
 	_chest.add_child(c_motes)
+	_build_ambience()
+
+
+func _build_ambience() -> void:
+	# Feixes de luz fria entrando pelas grades da parede norte
+	var gi: int = 0
+	for gx in [384, 896, 1664, 2176]:
+		Ambience.add_light_shaft(self, Vector2(gx, 92), 470.0, 150.0 if gi % 2 == 0 else -130.0, 40.0, 160.0, Color(0.62, 0.76, 1.0), 0.12, gi * 1.9)
+		gi += 1
+	# Decalques de chão: rachaduras, entulho, ossos, musgo e poças (baixo contraste)
+	var avoid := func(p: Vector2) -> bool:
+		if is_point_blocked(p) or not _inner.grow(-24.0).has_point(p):
+			return true
+		for r in _block_rects:
+			if r.grow(28.0).has_point(p):
+				return true
+		for c in _pillars:
+			if p.distance_to(c) < 56.0:
+				return true
+		return p.distance_to(Vector2(330, 1340)) < 130.0 or p.distance_to(Vector2(2240, 260)) < 120.0 or p.distance_to(ARENA.get_center()) < 150.0
+	Ambience.scatter_decals(self, _inner, {"crack": 6, "rubble": 5, "bones": 2, "moss": 3, "puddle": 2}, {"crack": 3, "rubble": 3, "bones": 2, "moss": 2, "puddle": 2}, 95, 4242, avoid, Color(0.92, 0.92, 1.0, 0.85))
+	# Teias nos quatro cantos internos
+	var web_mod := Color(0.8, 0.84, 0.95, 0.55)
+	Ambience.add_cobweb(self, Vector2(WALL, WALL * 1.6), false, false, web_mod)
+	Ambience.add_cobweb(self, Vector2(ARENA.size.x - WALL, WALL * 1.6), true, false, web_mod)
+	Ambience.add_cobweb(self, Vector2(WALL, ARENA.size.y - WALL), false, true, web_mod)
+	Ambience.add_cobweb(self, Vector2(ARENA.size.x - WALL, ARENA.size.y - WALL), true, true, web_mod)
+
+
+func _update_ambience(delta: float) -> void:
+	if _cm == null:
+		return
+	var k: float = clampf(RunData.run_time / BOSS_TIME, 0.0, 1.0)
+	var target: Color = CM_START.lerp(CM_TENSE, k * k)
+	if _ending and _boss_spawned and (_boss == null or not is_instance_valid(_boss) or _boss.dead):
+		target = CM_VICTORY
+	elif _boss_spawned and _boss != null and is_instance_valid(_boss) and not _boss.dead:
+		var pulse: float = 0.5 + 0.5 * sin(_flicker_t * 1.7)
+		target = CM_BOSS.lerp(CM_BOSS * 1.08, pulse)
+	_cm.color = _cm.color.lerp(target, 1.0 - exp(-1.6 * delta))
+	if _fog != null and _fog.material != null:
+		(_fog.material as ShaderMaterial).set_shader_parameter("density", 0.15 + 0.09 * k + (0.04 if _boss_spawned else 0.0))
 
 
 func _spawn_hero() -> void:
@@ -251,6 +304,7 @@ func _process(delta: float) -> void:
 	_flicker_t += delta
 	for i in range(_torches.size()):
 		_torches[i].energy = 0.95 + 0.12 * sin(_flicker_t * 9.0 + i * 1.7) + 0.06 * sin(_flicker_t * 23.0 + i)
+	_update_ambience(delta)
 	if not _running or _ending:
 		return
 	RunData.run_time += delta
