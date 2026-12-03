@@ -127,6 +127,13 @@ func _build_summary_text() -> String:
 		for aid in RunData.active_attr_infusions:
 			anames.append(String(RunData.ATTR_INFUSIONS.get(String(aid), {}).get("name", String(aid))))
 		base_line += "\nInfusões Nv 20: " + " · ".join(anames)
+	var glyph_id: String = String(RunData.get("active_glyph"))
+	if glyph_id != "":
+		var glyph_names := {"vanguard": "Vanguarda", "alchemist": "Alquimista", "reaper": "Ceifador", "bastion": "Bastião"}
+		base_line += "\nGlifo: %s" % String(glyph_names.get(glyph_id, glyph_id.capitalize()))
+	var biome_name_s: String = String(RunData.get("biome_name"))
+	if biome_name_s != "":
+		base_line += "\nBioma: %s" % biome_name_s
 	return base_line
 
 

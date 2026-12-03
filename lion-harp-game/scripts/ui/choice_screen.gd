@@ -217,6 +217,18 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		return tr
+	if kind == "weapon_reforge" or kind == "swap_infusion":
+		var reforge_path: String = HeroAzlan.SPRITE_DIR + ("anvil.png" if kind == "weapon_reforge" else "altar_3.png")
+		if kind == "weapon_reforge" and not ResourceLoader.exists(reforge_path):
+			reforge_path = HeroAzlan.SPRITE_DIR + "forge_3.png"
+		if ResourceLoader.exists(reforge_path):
+			var tr2 := TextureRect.new()
+			tr2.texture = load(reforge_path)
+			tr2.custom_minimum_size = Vector2(36, 36)
+			tr2.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr2.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			return tr2
 	var glyph: String = "◆"
 	var el: String = String(opt.get("element", ""))
 	if el == "fire":

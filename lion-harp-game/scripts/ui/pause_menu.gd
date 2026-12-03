@@ -102,6 +102,13 @@ func _build_sheet_text() -> String:
 	var meal_id: String = String(RunData.get("active_meal"))
 	if meal_id != "":
 		lines.append("Refeição: %s" % meal_id.capitalize())
+	var glyph_id: String = String(RunData.get("active_glyph"))
+	if glyph_id != "":
+		var glyph_names := {"vanguard": "Vanguarda", "alchemist": "Alquimista", "reaper": "Ceifador", "bastion": "Bastião"}
+		lines.append("Glifo: %s" % String(glyph_names.get(glyph_id, glyph_id.capitalize())))
+	var biome_name_s: String = String(RunData.get("biome_name"))
+	if biome_name_s != "":
+		lines.append("Bioma: %s" % biome_name_s)
 	lines.append("")
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var w: WeaponData = RunData.get_weapon(i)

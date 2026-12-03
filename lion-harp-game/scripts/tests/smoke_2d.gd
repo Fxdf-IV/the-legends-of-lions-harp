@@ -108,6 +108,15 @@ func _run() -> void:
 	check(tavern._hint_label.text.begins_with("Orfeo:"), "Bardo Orfeo responde ao contexto da Taverna")
 	var car_offers: Array = SaveManager.get_caravan_offers()
 	check(car_offers.size() == 2 and SaveManager.buy_caravan_item(String(car_offers[0]["id"]), int(car_offers[0]["cost"])), "Mercado de Caravana vende item rotativo da rodada")
+	check(tavern._relic_shrine != null, "Taverna possui Relicário da Harpa (Glifos)")
+	SaveManager.add_relic(2)
+	var u_g1: bool = SaveManager.unlock_glyph("vanguard")
+	var eq_g1: bool = SaveManager.equip_glyph("vanguard")
+	var u_g2: bool = SaveManager.unlock_glyph("reaper")
+	check(u_g1 and eq_g1 and u_g2 and String(SaveManager.data.get("active_glyph", "")) == "vanguard", "Relicário desbloqueia e equipa Glifos consumindo Relíquias")
+	SaveManager.data["unlocked_glyphs"] = []
+	SaveManager.data["active_glyph"] = ""
+	SaveManager.data["relics"] = 0
 	SaveManager.data["caravan_buff"] = ""
 	SaveManager.save_game()
 	SaveManager.load_game()
@@ -166,6 +175,8 @@ func _run() -> void:
 	await _rogue_run()
 	print("== Demo 1.0 (4º Herói Aldric/Paladino, Escudo, 3 Biomas & Portal de Desafio)")
 	await _paladin_run()
+	print("== Demo 1.1 (Glifos, Reforja/Transferência de Infusão, Necromante & Esporo Explosivo)")
+	await _wave11_systems_run()
 	_balance_telemetry_check()
 
 	Input.action_release("attack")
@@ -827,6 +838,59 @@ func _paladin_run() -> void:
 		await frames(3)
 	check(biomes_ok, "Dungeon constrói 3 biomas visuais distintos por preset")
 	SaveManager.data["selected_hero"] = "azlan"
+
+
+func _wave11_systems_run() -> void:
+	SaveManager.data["selected_hero"] = "azlan"
+	SaveManager.data["preferred_mode"] = "short"
+	SaveManager.add_relic(1)
+	SaveManager.unlock_glyph("vanguard")
+	SaveManager.equip_glyph("vanguard")
+	var d: Node = await _make_dungeon()
+	_pick_choice(d, 0)
+	check(RunData.active_glyph == "vanguard" and RunData.biome_name == d.biome_name, "Dungeon sincroniza Glifo ativo e Bioma em RunData")
+	check(d.hero.get_shield_hp() >= 18.0, "Glifo da Vanguarda concede Escudo de Absorção inicial")
+
+	# 3 slots cheios: Reforja e Transferência de Infusão
+	RunData.equip_weapon(load(RunData.WEAPON_AXE), 1)
+	RunData.equip_weapon(load(RunData.WEAPON_SPEAR), 2)
+	RunData.apply_infusion(0, "fire")
+	var chest_full: Array = LevelUpSystem.generate_chest_offers()
+	var has_reforge := false
+	for off in chest_full:
+		if String(off.get("kind", "")) == "weapon_reforge":
+			has_reforge = true
+	check(RunData.first_empty_slot() < 0 and has_reforge, "Baú com 3 slots cheios oferece Reforja (+12% dano)")
+	var dmg_mult_before: float = RunData.get_attr_damage_mult()
+	RunData.reforge_weapon_slot(0)
+	check(RunData.get_attr_damage_mult() > dmg_mult_before, "Reforja de slot eleva multiplicador de dano")
+	var swapped: bool = RunData.transfer_infusion(0, 1)
+	check(swapped and RunData.get_infusion(0).is_empty() and String(RunData.get_infusion(1).get("element", "")) == "fire", "Transferência move infusão elemental entre slots equipados")
+
+	# Novos arquétipos GDD §3.1 + Glifo do Ceifador
+	var nec: Enemy = d.spawn_enemy("summoner", d.hero.global_position + Vector2(240, 0))
+	var bom: Enemy = d.spawn_enemy("bomber", d.hero.global_position + Vector2(180, 120))
+	var vic: Enemy = d.spawn_enemy("common", d.hero.global_position + Vector2(205, 120))
+	await frames(2)
+	check(nec.is_summoner and bom.is_bomber, "Necromante (summoner) e Esporo Explosivo (bomber) instanciam corretamente")
+
+	RunData.active_glyph = "reaper"
+	RunData.hp = maxf(1.0, float(RunData.max_hp) - 12.0)
+	var hp_low: float = RunData.hp
+	var ult_low: float = RunData.ultimate_charge
+	var vic_hp0: float = vic.hp
+	bom.take_hit(9999.0, {"crit": true})
+	await frames(2)
+	check(vic.hp < vic_hp0, "Detonação do Esporo Explosivo fere inimigos próximos sem recursão")
+	check(RunData.hp > hp_low and RunData.ultimate_charge > ult_low, "Glifo do Ceifador cura HP e recarrega Ultimate ao abater")
+
+	SaveManager.data["unlocked_glyphs"] = []
+	SaveManager.data["active_glyph"] = ""
+	SaveManager.data["relics"] = 0
+	SaveManager.save_game()
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
 
 
 func _balance_telemetry_check() -> void:

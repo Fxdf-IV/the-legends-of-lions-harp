@@ -63,6 +63,14 @@ const CONTRACT_POOL: Array = [
 	{"id": "fire_kills_15", "title": "Chama Purificadora: abata 15 inimigos usando arma de Fogo", "stat": "fire_kills", "target": 15, "reward_scrap": 18, "reward_gold": 22},
 ]
 
+# Glifos de Relíquia (desbloqueados com Relíquias no Relicário da Harpa na Taverna)
+const RELIC_GLYPHS: Dictionary = {
+	"vanguard": {"title": "Glifo da Vanguarda", "desc": "+10% de dano global e inicia a run com +18 de Escudo de Absorção.", "cost": 1},
+	"alchemist": {"title": "Glifo do Alquimista", "desc": "+25% de dano elemental/infusões e +1 Reroll inicial.", "cost": 1},
+	"reaper": {"title": "Glifo do Ceifador", "desc": "Cada abate cura +1,5 HP e concede +1,5% de carga da Ultimate.", "cost": 1},
+	"bastion": {"title": "Glifo do Bastião", "desc": "+15 de HP máximo e -12% de dano recebido.", "cost": 1},
+}
+
 # Mercado de Caravana (GDD §10): muda a cada 3 runs baseado em runs / 3
 const CARAVAN_STOCK: Array = [
 	{"id": "extra_reroll", "title": "Dados Dourados da Caravana", "desc": "Inicia a próxima run com +2 Rerolls extras.", "cost": 25},
@@ -189,6 +197,8 @@ func _default_data() -> Dictionary:
 		"caravan_buff": "",
 		"preferred_mode": "demo",
 		"selected_hero": "azlan",
+		"unlocked_glyphs": [],
+		"active_glyph": "",
 		"contracts": [],
 		"run_history": [],
 		"bestiary": {},
@@ -296,6 +306,16 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 	clean["selected_hero"] = String(raw.get("selected_hero", "azlan"))
 	if not clean["selected_hero"] in ["azlan", "mage", "rogue", "paladin"]:
 		clean["selected_hero"] = "azlan"
+	var ug: Variant = raw.get("unlocked_glyphs", [])
+	var ug_clean: Array = []
+	if typeof(ug) == TYPE_ARRAY:
+		for gid in ug:
+			var sg: String = String(gid)
+			if RELIC_GLYPHS.has(sg) and not (sg in ug_clean):
+				ug_clean.append(sg)
+	clean["unlocked_glyphs"] = ug_clean
+	var ag: String = String(raw.get("active_glyph", ""))
+	clean["active_glyph"] = ag if ag in ug_clean else ""
 	clean["contracts"] = _sanitize_contracts(raw.get("contracts", []))
 	var rh: Variant = raw.get("run_history", [])
 	clean["run_history"] = (rh as Array).slice(0, 10) if typeof(rh) == TYPE_ARRAY else []
@@ -423,6 +443,35 @@ func add_relic(amount: int = 1) -> void:
 		return
 	data["relics"] = get_value("relics") + amount
 	save_game()
+
+
+func is_glyph_unlocked(glyph_id: String) -> bool:
+	var ug: Array = data.get("unlocked_glyphs", [])
+	return glyph_id in ug
+
+
+func unlock_glyph(glyph_id: String) -> bool:
+	if not RELIC_GLYPHS.has(glyph_id) or is_glyph_unlocked(glyph_id):
+		return false
+	var cost: int = int(RELIC_GLYPHS[glyph_id].get("cost", 1))
+	if get_value("relics") < cost:
+		return false
+	data["relics"] = get_value("relics") - cost
+	var ug: Array = data.get("unlocked_glyphs", [])
+	ug.append(glyph_id)
+	data["unlocked_glyphs"] = ug
+	if String(data.get("active_glyph", "")) == "":
+		data["active_glyph"] = glyph_id
+	save_game()
+	return true
+
+
+func equip_glyph(glyph_id: String) -> bool:
+	if glyph_id != "" and not is_glyph_unlocked(glyph_id):
+		return false
+	data["active_glyph"] = glyph_id
+	save_game()
+	return true
 
 
 func get_setting(key: String) -> Variant:

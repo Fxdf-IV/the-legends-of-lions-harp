@@ -37,6 +37,9 @@ var _flow_label: Label
 var _stealth_pill: PanelContainer
 var _challenge_pill: PanelContainer
 var _challenge_label: Label
+var _glyph_pill: PanelContainer
+var _glyph_label: Label
+var _radar_title: Label
 var _plasma_label: Label
 var _beast_label: Label
 var _boss_box: VBoxContainer
@@ -126,6 +129,12 @@ class MiniRadar extends Control:
 			if is_instance_valid(ca_v) and ca_v is Node2D and bool(ca_v.get("enabled")):
 				draw_circle((ca_v as Node2D).position * sc, 3.0, Color(0.98, 0.28, 0.45, 0.95))
 
+			var cp_v: Variant = dungeon_ref.get("_challenge_portal")
+			if is_instance_valid(cp_v) and cp_v is Node2D and bool(cp_v.get("enabled")):
+				var cpp: Vector2 = (cp_v as Node2D).position * sc
+				var cdpts := PackedVector2Array([cpp + Vector2(0, -3.6), cpp + Vector2(3.6, 0), cpp + Vector2(0, 3.6), cpp + Vector2(-3.6, 0)])
+				draw_colored_polygon(cdpts, Color(0.86, 0.54, 1.0))
+
 		if is_inside_tree():
 			for e in get_tree().get_nodes_in_group("enemy"):
 				if is_instance_valid(e) and e is Node2D and not bool(e.get("dead")):
@@ -186,6 +195,10 @@ class OffscreenIndicators extends Control:
 		var pt_v: Variant = dungeon_ref.get("_extraction_portal")
 		if is_instance_valid(pt_v) and pt_v is Node2D and bool(pt_v.get("enabled")):
 			_draw_arrow_to(xform, rect, center, (pt_v as Node2D).global_position, Color(0.35, 0.95, 1.0))
+
+		var cp_v: Variant = dungeon_ref.get("_challenge_portal")
+		if is_instance_valid(cp_v) and cp_v is Node2D and bool(cp_v.get("enabled")):
+			_draw_arrow_to(xform, rect, center, (cp_v as Node2D).global_position, Color(0.86, 0.54, 1.0))
 
 	func _draw_arrow_to(xform: Transform2D, rect: Rect2, center: Vector2, world_pos: Vector2, color: Color) -> void:
 		var screen_pos: Vector2 = xform * world_pos
@@ -359,6 +372,12 @@ func _build() -> void:
 	_challenge_pill.add_child(_challenge_label)
 	_challenge_pill.visible = false
 	pills_row.add_child(_challenge_pill)
+	_glyph_pill = PanelContainer.new()
+	_glyph_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.14, 0.10, 0.22, 0.94), Color(0.72, 0.58, 1.0)))
+	_glyph_label = UIKit.label("❖ GLIFO", 12, Color(0.8, 0.68, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 2)
+	_glyph_pill.add_child(_glyph_label)
+	_glyph_pill.visible = false
+	pills_row.add_child(_glyph_pill)
 
 	# Medalhão do Relógio & Chefe (centro superior)
 	var t_panel := UIKit.panel(UIKit.bg(0.84), Color(0.35, 0.38, 0.32, 0.85))
@@ -458,7 +477,8 @@ func _build() -> void:
 	var r_vb := VBoxContainer.new()
 	r_vb.add_theme_constant_override("separation", 4)
 	radar_panel.add_child(r_vb)
-	r_vb.add_child(UIKit.label("ARENA TÁTICA", 11, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2))
+	_radar_title = UIKit.label("ARENA TÁTICA", 11, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	r_vb.add_child(_radar_title)
 	_radar = MiniRadar.new()
 	_radar.dungeon_ref = dungeon
 	_radar.hero_ref = hero
@@ -587,6 +607,15 @@ func _process(delta: float) -> void:
 		_challenge_pill.visible = ch_on
 		if ch_on:
 			_challenge_label.text = "✦ DESAFIO %d/%d · %ds" % [int(dungeon.get("challenge_kills")), int(dungeon.get("challenge_target")), int(ceil(float(dungeon.get("challenge_time_left"))))]
+	if _glyph_pill != null:
+		var glyph_id: String = String(RunData.get("active_glyph"))
+		_glyph_pill.visible = glyph_id != ""
+		if glyph_id != "":
+			var glyph_names := {"vanguard": "Vanguarda", "alchemist": "Alquimista", "reaper": "Ceifador", "bastion": "Bastião"}
+			_glyph_label.text = "❖ GLIFO: %s" % String(glyph_names.get(glyph_id, glyph_id.capitalize()))
+	if _radar_title != null:
+		var biome: String = String(dungeon.get("biome_name")) if dungeon != null else ""
+		_radar_title.text = biome.to_upper() if biome != "" else "ARENA TÁTICA"
 
 	# Relógio
 	_timer_label.text = UIKit.format_time(RunData.run_time)

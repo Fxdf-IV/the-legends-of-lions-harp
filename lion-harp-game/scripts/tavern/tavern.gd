@@ -34,6 +34,7 @@ var _board: Interactable
 var _chronicle: Interactable
 var _hero_room: Interactable
 var _caravan: Interactable
+var _relic_shrine: Interactable
 var _borin: Interactable
 var _garrett: Interactable
 var _bard: Interactable
@@ -265,6 +266,15 @@ func _build_room() -> void:
 	var car_l: PointLight2D = LightUtil.make_light(Color(0.55, 0.95, 0.72), 0.62, 2.1)
 	car_l.position = Vector2(0, -34)
 	_caravan.add_child(car_l)
+
+	# Relicário da Harpa (nordeste-centro) — Desbloqueia e equipa Glifos usando Relíquias do Portal de Desafio
+	_relic_shrine = Interactable.create(world, Vector2(1170, 320), MapBuilder.sprite_tex("altar_2"), "Relicário da Harpa (Glifos)", 0.85, 22.0)
+	_relic_shrine.sprite.modulate = Color(0.90, 0.64, 1.0)
+	_relic_shrine.interact_radius = 100.0
+	_relic_shrine.interacted.connect(_open_station_panel.bind("relics"))
+	var rel_l: PointLight2D = LightUtil.make_light(Color(0.84, 0.52, 1.0), 0.72, 2.2)
+	rel_l.position = Vector2(0, -36)
+	_relic_shrine.add_child(rel_l)
 
 	# Mobília
 	for p in [Vector2(640, 640), Vector2(960, 700), Vector2(800, 820)]:
@@ -651,7 +661,9 @@ func _process(delta: float) -> void:
 	if _prog_label != null:
 		var meal_id: String = String(SaveManager.data.get("active_meal", ""))
 		var meal_txt: String = ("  ·  Refeição: " + String(MEALS[meal_id]["title"])) if (meal_id != "" and MEALS.has(meal_id)) else ""
-		_prog_label.text = "Forja Nv %d (+%d%% dano)  ·  Altar Nv %d (+%d HP)%s" % [forge_lvl, forge_lvl * 10, altar_lvl, altar_lvl * 15, meal_txt]
+		var g_id: String = String(SaveManager.data.get("active_glyph", ""))
+		var g_txt: String = ("  ·  " + String(SaveManager.RELIC_GLYPHS[g_id]["title"])) if (g_id != "" and SaveManager.RELIC_GLYPHS.has(g_id)) else ""
+		_prog_label.text = "Forja Nv %d (+%d%% dano)  ·  Altar Nv %d (+%d HP)%s%s" % [forge_lvl, forge_lvl * 10, altar_lvl, altar_lvl * 15, meal_txt, g_txt]
 	if hero.current_interactable != null and is_instance_valid(hero.current_interactable) and _open_station == "" and not _menu_layer.visible:
 		_prompt_label.text = "[%s] %s" % [GameManager.describe_action("interact"), hero.current_interactable.get_prompt()]
 		_prompt_panel.visible = true
@@ -731,6 +743,9 @@ func _rebuild_station_panel() -> void:
 		return
 	if station == "caravan":
 		_build_caravan_panel()
+		return
+	if station == "relics":
+		_build_relic_shrine_panel()
 		return
 	if station == "door":
 		_build_door_panel()
@@ -872,6 +887,8 @@ func _build_chronicle_panel() -> void:
 				"ranged": "Mantém distância e dispara orbes.",
 				"shielded": "Escudo frontal bloqueia 60%: flanqueie!",
 				"charger": "Telegrafa investida em linha reta.",
+				"summoner": "Mantém distância e invoca lacaios.",
+				"bomber": "Corre e detona ao colidir ou morrer.",
 				"elite": "Resiste a empurrão e derruba ouro.",
 				"boss": "1º Chefe: slam circular + evocação.",
 				"armored_knight": "2º Chefe: armadura pesada e saltos.",
@@ -931,6 +948,37 @@ func _build_hero_room_panel() -> void:
 	var close := UIKit.button("Fechar [Esc]", 18, 200)
 	close.pressed.connect(_close_station_panel)
 	_panel_box.add_child(close)
+
+
+func _build_relic_shrine_panel() -> void:
+	_panel_box.add_child(UIKit.label("Relicário da Harpa", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	var relics_n: int = SaveManager.get_value("relics")
+	var active_g: String = String(SaveManager.data.get("active_glyph", ""))
+	_panel_box.add_child(UIKit.label("Relíquias disponíveis: ✦ %d (obtidas no Portal de Desafio)." % relics_n, 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	for gid in SaveManager.RELIC_GLYPHS.keys():
+		var gdef: Dictionary = SaveManager.RELIC_GLYPHS[gid]
+		var unlocked: bool = SaveManager.is_glyph_unlocked(gid)
+		var equipped: bool = unlocked and active_g == gid
+		var cost: int = int(gdef.get("cost", 1))
+		var title_s: String = "%s — [ATIVO]" % String(gdef["title"]) if equipped else ("%s — Equipar" % String(gdef["title"]) if unlocked else "%s (Desbloquear: ✦ %d)" % [String(gdef["title"]), cost])
+		var b := UIKit.button(title_s, 16, 460)
+		b.disabled = equipped or (not unlocked and relics_n < cost)
+		b.pressed.connect(func():
+			if unlocked:
+				SaveManager.equip_glyph(gid)
+			else:
+				SaveManager.unlock_glyph(gid)
+			AudioManager.play("purchase", 0.85, 0.0)
+			_rebuild_station_panel()
+		)
+		_panel_box.add_child(b)
+		var dl := UIKit.label(String(gdef["desc"]), 13, UIKit.C_TEXT if equipped else UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.custom_minimum_size = Vector2(460, 0)
+		_panel_box.add_child(dl)
+	var close_r := UIKit.button("Fechar [Esc]", 18, 200)
+	close_r.pressed.connect(_close_station_panel)
+	_panel_box.add_child(close_r)
 
 
 func _build_caravan_panel() -> void:

@@ -252,6 +252,13 @@ static func apply_offer(offer: Dictionary) -> void:
 			RunData.add_attribute("FOR", 1)
 			RunData.add_attribute("DEX", 1)
 			RunData.add_gold(20)
+		"weapon_reforge":
+			var r_slot: int = clampi(int(offer.get("slot", RunData.active_slot)), 0, RunData.MAX_WEAPON_SLOTS - 1)
+			RunData.reforge_weapon_slot(r_slot)
+		"swap_infusion":
+			var fs: int = int(offer.get("from_slot", 0))
+			var ts: int = int(offer.get("to_slot", 1))
+			RunData.transfer_infusion(fs, ts)
 
 
 static func generate_chest_offers() -> Array:
@@ -318,6 +325,37 @@ static func generate_chest_offers() -> Array:
 				"title": "Machado Pesado",
 				"desc": "Nova arma do baú: golpes pesados e giro 360° no 3º golpe.",
 				"tag": "BAÚ · ARMA", "color": Color(1.0, 0.7, 0.4),
+			})
+	else:
+		# 3 slots cheios: oferece Reforja (+12% dano no slot ativo) e Transferência/Troca de Infusão
+		var cur_w: WeaponData = RunData.get_active_weapon()
+		var r_lv: int = int(RunData.slot_reforge_levels[RunData.active_slot]) if RunData.active_slot < RunData.slot_reforge_levels.size() else 0
+		if cur_w != null and r_lv < 5:
+			offers.append({
+				"kind": "weapon_reforge", "slot": RunData.active_slot,
+				"title": "Reforjar %s (+%d)" % [cur_w.weapon_name, r_lv + 1],
+				"desc": "+12%% de dano permanente nesta run para o slot %d." % (RunData.active_slot + 1),
+				"tag": "BAÚ · REFORJA", "color": Color(1.0, 0.78, 0.35),
+			})
+		var inf_slot: int = -1
+		var other_slot: int = -1
+		for si in range(RunData.MAX_WEAPON_SLOTS):
+			if RunData.get_weapon(si) != null and not RunData.get_infusion(si).is_empty():
+				inf_slot = si
+				break
+		if inf_slot >= 0:
+			for sj in range(RunData.MAX_WEAPON_SLOTS):
+				if sj != inf_slot and RunData.get_weapon(sj) != null:
+					other_slot = sj
+					break
+		if inf_slot >= 0 and other_slot >= 0:
+			var w_from: WeaponData = RunData.get_weapon(inf_slot)
+			var w_to: WeaponData = RunData.get_weapon(other_slot)
+			offers.append({
+				"kind": "swap_infusion", "from_slot": inf_slot, "to_slot": other_slot,
+				"title": "Transferir Infusão (%d ↔ %d)" % [inf_slot + 1, other_slot + 1],
+				"desc": "Troca as infusões entre %s e %s para reorganizar sinergias." % [w_from.weapon_name, w_to.weapon_name],
+				"tag": "BAÚ · SÍNTESE", "color": Color(0.55, 0.92, 1.0),
 			})
 
 	var inf_offer: Dictionary = _infusion_offer()

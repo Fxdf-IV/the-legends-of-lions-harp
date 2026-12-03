@@ -89,6 +89,7 @@ var kit_levels: Dictionary = {"dash": 1, "passive": 1, "active": 1}
 # ─── Arsenal ─────────────────────────────────────────────────────────────────
 var weapon_slots: Array = [null, null, null]
 var active_slot: int = 0
+var slot_reforge_levels: Array = [0, 0, 0]
 # Uma infusão por arma: {"element": "fire"/"lightning"/"ice"/"poison", "level": 1..3}
 var infusions: Array = [{}, {}, {}]
 var plasma_active: bool = false
@@ -98,6 +99,8 @@ var proficiencies: Dictionary = {}
 
 # ─── Modo, Refeição & Contratos ──────────────────────────────────────────────
 var run_mode: String = "short"   # "short" (5:30 · 1 chefe) | "demo" (15:00 · 3 chefes)
+var biome_name: String = "Cripta Sombria"
+var active_glyph: String = ""
 var active_meal: String = ""
 var meal_damage_mult: float = 1.0
 var meal_move_mult: float = 1.0
@@ -148,6 +151,9 @@ func start_new_run(override_mode: String = "") -> void:
 		_apply_meal_buffs(active_meal)
 	if SaveManager.has_method("consume_caravan_buff"):
 		_apply_caravan_buff(String(SaveManager.consume_caravan_buff()))
+	active_glyph = String(SaveManager.data.get("active_glyph", ""))
+	if active_glyph == "alchemist":
+		rerolls_left += 1
 	recalc_max_hp()
 	hp = max_hp
 	if hero_type == "mage":
@@ -187,6 +193,7 @@ func _apply_meal_buffs(meal_id: String) -> void:
 func reset() -> void:
 	attributes = {"FOR": 0, "DEX": 0, "CON": 0, "INT": 0, "WIS": 0, "CHA": 0}
 	weapon_slots = [null, null, null]
+	slot_reforge_levels = [0, 0, 0]
 	infusions = [{}, {}, {}]
 	proficiencies = {}
 	kit_levels = {"dash": 1, "passive": 1, "active": 1}
@@ -194,6 +201,8 @@ func reset() -> void:
 	active_fusions = []
 	active_attr_infusions = []
 	active_meal = ""
+	active_glyph = ""
+	biome_name = "Cripta Sombria"
 	meal_damage_mult = 1.0
 	meal_move_mult = 1.0
 	meal_hp_bonus = 0
@@ -325,7 +334,8 @@ func get_attribute(attr: String) -> int:
 func recalc_max_hp() -> void:
 	var hero_base: int = BASE_HP - 15 if hero_type == "mage" else (BASE_HP - 10 if hero_type == "rogue" else (BASE_HP + 30 if hero_type == "paladin" else BASE_HP))
 	var apex_bonus: int = 30 if has_attr_infusion("apex_con") else 0
-	max_hp = hero_base + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus + apex_bonus
+	var glyph_hp: int = 15 if active_glyph == "bastion" else 0
+	max_hp = hero_base + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus + apex_bonus + glyph_hp
 
 
 func get_move_speed_mult() -> float:
@@ -356,6 +366,8 @@ func get_regen_per_second() -> float:
 
 func get_damage_reduction_mult() -> float:
 	var m: float = 0.85 if has_attr_infusion("juggernaut") else 1.0
+	if active_glyph == "bastion":
+		m *= 0.88
 	if is_cursed():
 		m *= 1.35
 	return m
@@ -365,11 +377,35 @@ func get_attr_damage_mult() -> float:
 	var m: float = 1.15 if has_attr_infusion("apex_for") else 1.0
 	if has_attr_infusion("juggernaut") and hp >= float(max_hp) * 0.6:
 		m *= 1.20
+	var rlv: int = int(slot_reforge_levels[active_slot]) if active_slot >= 0 and active_slot < slot_reforge_levels.size() else 0
+	if rlv > 0:
+		m *= 1.0 + float(rlv) * 0.12
 	return m
 
 
 func get_elemental_damage_mult() -> float:
-	return (1.0 + float(get_attribute("INT")) * 0.04) * (1.20 if has_attr_infusion("apex_int") else 1.0)
+	var g_elem: float = 1.25 if active_glyph == "alchemist" else 1.0
+	return (1.0 + float(get_attribute("INT")) * 0.04) * (1.20 if has_attr_infusion("apex_int") else 1.0) * g_elem
+
+
+func reforge_weapon_slot(slot: int) -> void:
+	if slot < 0 or slot >= MAX_WEAPON_SLOTS:
+		return
+	slot_reforge_levels[slot] = mini(int(slot_reforge_levels[slot]) + 1, 5)
+
+
+func transfer_infusion(from_slot: int, to_slot: int) -> bool:
+	if from_slot == to_slot or from_slot < 0 or to_slot < 0 or from_slot >= MAX_WEAPON_SLOTS or to_slot >= MAX_WEAPON_SLOTS:
+		return false
+	if weapon_slots[from_slot] == null or weapon_slots[to_slot] == null:
+		return false
+	var tmp: Dictionary = infusions[from_slot]
+	infusions[from_slot] = infusions[to_slot]
+	infusions[to_slot] = tmp
+	EventBus.emit_signal("infusion_changed", from_slot)
+	EventBus.emit_signal("infusion_changed", to_slot)
+	_check_fusions()
+	return true
 
 
 func get_ult_charge_mult() -> float:
@@ -397,7 +433,8 @@ func get_pickup_radius() -> float:
 
 
 func get_forge_damage_mult() -> float:
-	return (1.0 + SaveManager.get_value("forge_level") * 0.1) * (meal_damage_mult + merchant_damage_bonus)
+	var gv: float = 1.10 if active_glyph == "vanguard" else 1.0
+	return (1.0 + SaveManager.get_value("forge_level") * 0.1) * (meal_damage_mult + merchant_damage_bonus) * gv
 
 
 func setup_tavern_practice() -> void:

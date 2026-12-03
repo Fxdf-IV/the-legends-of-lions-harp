@@ -151,6 +151,7 @@ func _ready() -> void:
 		biome_name = "Catacumbas da Peste"
 	else:
 		biome_name = "Cripta Sombria"
+	RunData.biome_name = biome_name
 	if RunData.run_mode == "demo":
 		boss_schedule = [
 			{"time": 300.0, "type": "boss"},
@@ -475,6 +476,8 @@ func _spawn_hero() -> void:
 	hero.set_camera_limits(ARENA)
 	hero.set_light_enabled(true)
 	hero.snap_camera()
+	if RunData.active_glyph == "vanguard" and hero.has_method("add_shield"):
+		hero.add_shield(18.0, 50.0, 12.0)
 	if RunData.has_escape_crystal:
 		spawn_extraction_portal()
 
@@ -627,11 +630,11 @@ func _update_director(delta: float) -> void:
 	elif t < 240.0:
 		interval = 0.62
 		max_alive = 45
-		weights = {"common": 45, "runner": 28, "ranged": 17, "shielded": 6 if t >= 150.0 else 0, "charger": 4 if t >= 210.0 else 0}
+		weights = {"common": 42, "runner": 26, "ranged": 16, "shielded": 6 if t >= 150.0 else 0, "charger": 4 if t >= 210.0 else 0, "bomber": 6 if arena_preset == 2 else 2, "summoner": 5 if arena_preset == 1 else 2}
 	else:
 		interval = 0.42
 		max_alive = 64
-		weights = {"common": 36, "runner": 26, "ranged": 18, "shielded": 12, "charger": 8}
+		weights = {"common": 32, "runner": 24, "ranged": 16, "shielded": 10, "charger": 8, "bomber": 6, "summoner": 4}
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
 		_spawn_t = interval
@@ -874,6 +877,11 @@ func start_challenge_event(target_kills: int = 5, duration: float = 30.0) -> voi
 # ─── Recompensas ─────────────────────────────────────────────────────────────
 func _on_enemy_killed(enemy: Node) -> void:
 	RunData.kills += 1
+	if RunData.active_glyph == "reaper" and hero != null and is_instance_valid(hero) and not hero.is_dead():
+		hero.heal(1.5, false)
+		if not hero.is_ultimate_active():
+			RunData.ultimate_charge = minf(100.0, RunData.ultimate_charge + 1.5)
+			EventBus.emit_signal("ultimate_charge_changed", RunData.ultimate_charge)
 	if enemy != null:
 		RunData.record_enemy_kill(String(enemy.get("type_id")))
 	if bounty_active:

@@ -90,6 +90,18 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-03 20:02] Antigravity + Claude → Sync — Wave 11 / Demo HD-2D 1.1 integrada e validada (166/166 SMOKE OK)
+
+- **Track 11A (Claude Code `-Mode edit`):**
+  - `enemy.gd`: adicionados dois novos arquétipos do GDD §3.1: **Necromante** (`"summoner"`, mantém 230–360 px e invoca 2 `runner` com `Telegraph` a cada 6,5 s) e **Esporo Explosivo** (`"bomber"`, pavio de 0,45 s a ≤ 72 px e detonação em área de 88 px com guarda `_detonated` contra recursão).
+  - `hud.gd`: título do minimapa dinâmico pelo `biome_name`, diamante + seta offscreen violeta para `_challenge_portal`, e pill `❖ GLIFO: <nome>` quando houver Glifo equipado.
+  - `choice_screen.gd`, `pause_menu.gd`, `result_screen.gd`: ícones para `weapon_reforge`/`swap_infusion` e exibição de `Glifo` + `Bioma` na ficha e no pós-run.
+- **Track 11B + Integração (Antigravity):**
+  - **Relicário da Harpa & 4 Glifos (`save_manager.gd`, `run_data.gd`, `tavern.gd`, `dungeon.gd`):** `RELIC_GLYPHS` (`vanguard`, `alchemist`, `reaper`, `bastion`) desbloqueados por Relíquias do Portal de Desafio na nova estação `_relic_shrine`, com persistência em `SaveManager` e efeitos em combate (escudo inicial, `+25%` elemental + reroll, cura/ult por abate, `+15 HP` & `-12%` dano).
+  - **Reforja & Transferência de Infusão (`run_data.gd`, `level_up_system.gd`, `main_menu.gd`):** quando os 3 slots estão ocupados, baús oferecem **Reforja de slot** (`+12% dano` até Nv 5) e **Transferência de Infusão** entre armas mantendo detecção de Fusões Elite; `VERSION = "Demo HD-2D 1.1"`.
+- **Validação headless (`Godot 4.6.1 --import` + `smoke_2d.tscn -- --qa-save`):**
+  - **166 verificações, 0 falhas (`SMOKE OK`)**, stress test **`2.69 ms/frame`**, 0 `SCRIPT ERROR`/warnings de gameplay (apenas aviso residual de teardown Dummy Audio no shutdown: `ObjectDB instances leaked at exit` / `8 resources still in use at exit`).
+
 ### [2026-12-03 19:52] Antigravity + Claude → Sync — Wave 10 / Demo HD-2D 1.0 integrada e validada (156/156 SMOKE OK)
 
 - **Track 10A (Claude Code `-Mode edit`):**

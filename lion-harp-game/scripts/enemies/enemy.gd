@@ -18,6 +18,8 @@ const TYPES: Dictionary = {
 	"boss": {"name": "Zumbi Elite", "hp": 2200.0, "speed": 70.0, "damage": 20, "xp": 40, "tex": "boss_zombie_elite", "scale": 0.95, "radius": 34.0, "tint": Color(1, 1, 1), "elite": true},
 	"armored_knight": {"name": "Cavaleiro Couraçado", "hp": 3400.0, "speed": 66.0, "damage": 24, "xp": 60, "tex": "boss_zombie_elite", "scale": 1.05, "radius": 36.0, "tint": Color(0.78, 0.90, 1.20), "elite": true},
 	"plague_lord": {"name": "Lorde da Peste", "hp": 4800.0, "speed": 74.0, "damage": 26, "xp": 90, "tex": "boss_zombie_elite", "scale": 1.12, "radius": 38.0, "tint": Color(0.74, 1.18, 0.68), "elite": true},
+	"summoner": {"name": "Necromante", "hp": 46.0, "speed": 54.0, "damage": 9, "xp": 5, "tex": "zombie_common", "scale": 0.48, "radius": 17.0, "tint": Color(0.88, 0.45, 1.30), "summoner": true},
+	"bomber": {"name": "Esporo Explosivo", "hp": 26.0, "speed": 112.0, "damage": 14, "xp": 3, "tex": "zombie_runner", "scale": 0.44, "radius": 16.0, "tint": Color(1.30, 0.55, 0.25), "bomber": true},
 }
 
 const CONTACT_COOLDOWN: float = 0.8
@@ -40,6 +42,8 @@ var is_elite: bool = false
 var is_ranged: bool = false
 var is_shielded: bool = false
 var is_charger: bool = false
+var is_summoner: bool = false
+var is_bomber: bool = false
 var dead: bool = false
 var knockback_resist: float = 1.0
 
@@ -67,6 +71,10 @@ var _charger_windup_t: float = 0.0
 var _charger_run_t: float = 0.0
 var _charger_dir: Vector2 = Vector2.RIGHT
 var _charger_hit: bool = false
+var _summon_cd: float = 3.0
+var _summon_windup: float = 0.0
+var _bomber_fuse: float = 0.0
+var _detonated: bool = false
 var _steer_dir: Vector2 = Vector2.ZERO
 var _frame_offset: int = 0
 var _bob_t: float = 0.0
@@ -108,6 +116,8 @@ func setup(p_type: String, hp_scale: float, target: Node2D) -> void:
 	is_ranged = bool(cfg.get("ranged", false))
 	is_shielded = bool(cfg.get("shielded", false))
 	is_charger = bool(cfg.get("charger", false))
+	is_summoner = bool(cfg.get("summoner", false))
+	is_bomber = bool(cfg.get("bomber", false))
 	knockback_resist = 0.35 if (is_elite or is_shielded) else 1.0
 	_target = target
 	_shot_cd = randf_range(1.0, SHOT_INTERVAL)
@@ -325,6 +335,37 @@ func _think(delta: float) -> void:
 			_start_melee_windup(dir)
 			return
 		_desired = _steer_around_obstacles(dir) * eff_speed
+	elif is_summoner:
+		if _summon_windup > 0.0:
+			_desired = Vector2.ZERO
+			_summon_windup -= delta
+			if _summon_windup <= 0.0:
+				_do_summon()
+			return
+		if dist < 230.0:
+			_desired = _steer_around_obstacles(-dir) * eff_speed
+		elif dist > 360.0:
+			_desired = _steer_around_obstacles(dir) * eff_speed
+		else:
+			_desired = dir.orthogonal() * eff_speed * 0.35
+		_summon_cd -= delta
+		if _summon_cd <= 0.0 and get_tree().get_nodes_in_group("enemy").size() < 55:
+			_summon_cd = 6.5
+			_summon_windup = 0.65
+			Telegraph.spawn_circle(get_parent(), global_position, 44.0, 0.65, Color(0.85, 0.35, 1.0))
+	elif is_bomber:
+		if _bomber_fuse > 0.0:
+			_desired = Vector2.ZERO
+			_bomber_fuse -= delta
+			if _bomber_fuse <= 0.0:
+				_detonate_bomber()
+				take_hit(9999.0, {})
+			return
+		if dist <= 72.0:
+			_bomber_fuse = 0.45
+			Telegraph.spawn_circle(get_parent(), global_position, 88.0, 0.45, Color(1.0, 0.45, 0.18))
+			return
+		_desired = _steer_around_obstacles(dir) * eff_speed
 	else:
 		if _melee_windup_t > 0.0:
 			_desired = _melee_dir * eff_speed * 0.15
@@ -425,6 +466,36 @@ func _fire_projectile(dir: Vector2) -> void:
 		_rig.impulse_squash(Vector2(1.20, 0.82))
 		_rig.impulse_recoil(-aim * 5.0)
 		_rig.trigger_white_flash(0.08)
+
+
+func _do_summon() -> void:
+	var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
+	if dungeon == null or not dungeon.has_method("spawn_enemy"):
+		return
+	for i in range(2):
+		var off: Vector2 = Vector2.RIGHT.rotated(randf() * TAU) * randf_range(28.0, 56.0)
+		dungeon.spawn_enemy("runner", global_position + off)
+	AudioManager.play_at("portal_open", global_position, 0.65, 0.1)
+
+
+func _detonate_bomber() -> void:
+	if _detonated:
+		return
+	_detonated = true
+	AudioManager.play_at("explosion", global_position, 0.78, 0.08)
+	BurstFX.spawn(get_parent(), global_position, Color(1.0, 0.48, 0.20), 88.0, 18, true, 0.42)
+	if _target != null and is_instance_valid(_target) and global_position.distance_to(_target.global_position) <= 88.0:
+		var invuln: bool = _target.has_method("is_invulnerable") and bool(_target.call("is_invulnerable"))
+		if not invuln and _target.has_method("take_damage"):
+			_target.take_damage(contact_damage, self)
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e == self or not (e is Enemy):
+			continue
+		var other: Enemy = e
+		if other.dead or other._detonated:
+			continue
+		if global_position.distance_to(other.global_position) <= 88.0:
+			other.take_hit(18.0, {})
 
 
 func _compute_separation() -> Vector2:
@@ -732,7 +803,8 @@ func die() -> void:
 
 
 func _on_death() -> void:
-	pass
+	if is_bomber:
+		_detonate_bomber()
 
 
 # ─── Desenho: marcas e barra de vida (sombra usa Sprite2D dedicado) ──────────
