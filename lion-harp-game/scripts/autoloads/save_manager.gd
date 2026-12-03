@@ -3,7 +3,8 @@
 # Gravação segura: escreve em arquivo temporário, guarda backup e só então troca.
 extends Node
 
-const SAVE_DIR: String = "user://"
+# Pasta do save; testes automáticos trocam para user://qa/ para não tocar no progresso real
+var save_dir: String = "user://"
 const SAVE_FILE: String = "lions_harp_save.json"
 const TMP_FILE: String = "lions_harp_save.tmp"
 const BAK_FILE: String = "lions_harp_save.bak"
@@ -27,7 +28,14 @@ var data: Dictionary = {}
 
 func _ready() -> void:
 	data = _default_data()
+	if "--qa-save" in OS.get_cmdline_user_args():
+		use_qa_dir()
 	load_game()
+
+
+func use_qa_dir() -> void:
+	save_dir = "user://qa/"
+	DirAccess.make_dir_recursive_absolute(save_dir)
 
 
 func _default_data() -> Dictionary:
@@ -47,9 +55,9 @@ func _default_data() -> Dictionary:
 
 # ─── Leitura / escrita ───────────────────────────────────────────────────────
 func load_game() -> void:
-	var loaded: Variant = _read_json(SAVE_DIR + SAVE_FILE)
+	var loaded: Variant = _read_json(save_dir + SAVE_FILE)
 	if loaded == null:
-		loaded = _read_json(SAVE_DIR + BAK_FILE)
+		loaded = _read_json(save_dir + BAK_FILE)
 		if loaded != null:
 			push_warning("[SaveManager] Save principal inválido; backup restaurado.")
 	if loaded == null:
@@ -60,19 +68,19 @@ func load_game() -> void:
 
 func save_game() -> void:
 	var text: String = JSON.stringify(data, "\t")
-	var f: FileAccess = FileAccess.open(SAVE_DIR + TMP_FILE, FileAccess.WRITE)
+	var f: FileAccess = FileAccess.open(save_dir + TMP_FILE, FileAccess.WRITE)
 	if f == null:
 		push_error("[SaveManager] Não foi possível gravar o save (%s)." % FileAccess.get_open_error())
 		return
 	f.store_string(text)
 	f.close()
-	var dir: DirAccess = DirAccess.open(SAVE_DIR)
+	var dir: DirAccess = DirAccess.open(save_dir)
 	if dir == null:
 		return
 	if dir.file_exists(SAVE_FILE):
 		if dir.file_exists(BAK_FILE):
 			dir.remove(BAK_FILE)
-		dir.copy(SAVE_DIR + SAVE_FILE, SAVE_DIR + BAK_FILE)
+		dir.copy(save_dir + SAVE_FILE, save_dir + BAK_FILE)
 		dir.remove(SAVE_FILE)
 	var err: int = dir.rename(TMP_FILE, SAVE_FILE)
 	if err != OK:

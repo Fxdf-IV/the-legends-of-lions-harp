@@ -59,11 +59,17 @@ func is_open() -> bool:
 func _make_card(index: int, opt: Dictionary) -> Control:
 	var accent: Color = opt.get("color", UIKit.C_GOLD)
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(300, 330)
-	card.add_theme_stylebox_override("panel", UIKit.style_box(Color(0.13, 0.09, 0.08, 0.97), accent, 3, 10, 16))
+	card.custom_minimum_size = Vector2(304, 340)
+	var normal_sb: StyleBoxFlat = UIKit.style_box(Color(0.12, 0.09, 0.09, 0.97), accent * Color(0.85, 0.85, 0.85, 0.85), 2, 10, 16)
+	var hover_sb: StyleBoxFlat = UIKit.style_box(Color(0.18, 0.13, 0.11, 0.99), UIKit.C_GOLD, 3, 10, 16)
+	card.add_theme_stylebox_override("panel", normal_sb)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
 	card.add_child(vb)
+	var stripe := ColorRect.new()
+	stripe.custom_minimum_size = Vector2(0, 5)
+	stripe.color = accent
+	vb.add_child(stripe)
 	vb.add_child(UIKit.label(String(opt.get("tag", "")), 14, accent, HORIZONTAL_ALIGNMENT_CENTER))
 	var t := UIKit.label(String(opt.get("title", "")), 22, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 5)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -77,6 +83,8 @@ func _make_card(index: int, opt: Dictionary) -> Control:
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(d)
 	var b := UIKit.button("Escolher  [%d]" % (index + 1), 18, 200)
+	b.mouse_entered.connect(func(): card.add_theme_stylebox_override("panel", hover_sb))
+	b.mouse_exited.connect(func(): card.add_theme_stylebox_override("panel", normal_sb))
 	b.pressed.connect(_choose.bind(index))
 	vb.add_child(b)
 	return card

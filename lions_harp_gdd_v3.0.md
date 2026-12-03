@@ -8,6 +8,8 @@ Action Roguelite · Survivor-like · Gestão de Taverna · Godot 4.6.1 · 3D iso
 
 Direção vigente: todo o mundo jogável, personagens, armas, dungeon e taverna passa a ser 3D isométrico. Câmera ortográfica fixa; gameplay no plano XZ; Y vertical; modelos com rig e animação esquelética. HUD, ícones e menus permanecem interface plana sobre o mundo. Esta revisão substitui a v2.3 para produção futura. O executável 0.1 continua um protótipo 2D legado; a migração do código ainda será executada. Kits, atributos e catálogos do jogo completo são preservados, com escopo do protótipo separado na seção 13 e contratos 3D na seção 14.
 
+> **Atualização vigente do protótipo (03/12/2026 — 2D Top-Down):** Por decisão do autor (`AGENTS.md` e `docs/PROTOTIPO_2D.md`), o protótipo jogável atual é desenvolvido em **2D top-down** no Godot 4.6.1, com spritesheets 2.5D integrados por golpe e VFX em PixelFX, mira travada no cursor com mecânica de recuo ("andar de costas" a `-35%` de velocidade) e HUD/Taverna/Arena polidos. Kits, atributos, arsenal, infusões, economia e loop deste GDD seguem válidos; as exigências de malhas, rigs e câmera 3D da seção 14 permanecem suspensas enquanto durar o protótipo 2D.
+
 ## 1. Visão Geral do Jogo
 
 | Campo | Detalhe |
@@ -133,6 +135,12 @@ Cada herói carrega a Ultimate de forma diferente, reforçando sua identidade de
 | Rogue (Assassino) | Críticos e ataques pelas costas | Incentiva posicionamento ativo |
 | Paladino (Tanque) | Dano recebido (não abates) | Recompensa ficar no front — identidade de tanque |
 | Clérigo (Suporte) | Curas realizadas + dano ao alvo marcado | Equilibra as duas funções do herói |
+
+### 4.3 Mira no Cursor, Alinhamento Corporal e Recuo ("Andar de Costas")
+
+- **Olhar e ataque travados no mouse:** durante o combate na dungeon, o herói mantém postura, orientação visual (`down`/`up`/`side` espelhada ou rotação de combate) e golpes sempre voltados para o ponteiro do mouse, de forma independente da direção de deslocamento (`WASD`).
+- **Andar de Costas (Recuo):** quando o jogador se desloca contra a direção da mira (`dot(direção_movimento, direção_mira) < -0.25`, ex.: andar para a esquerda com `A` enquanto mira para a direita), o herói caminha de costas mantendo o foco no alvo com **redução mínima de 30% na velocidade** (calibrada em **-35%**, multiplicador `0.65×` no protótipo), animação de passos em reverso, chevron âmbar sob os pés e aviso tático no HUD (`◀ RECUANDO (-35%)`).
+- **Nota de design:** cria uma decisão tática real de posicionamento — recuar golpeando é seguro para kiting ao custo de mobilidade reduzida, exigindo alternância consciente com viradas ou o Dash (`Passo do Predador`) para reposicionamento rápido.
 
 ## 5. Heróis — Kits Detalhados
 
@@ -283,6 +291,7 @@ Cada arma possui moveset próprio, com poses e ritmo adequados à empunhadura. P
 
 | PRINCÍPIO | Corpo e arma são assets separados, mas a ação deve ser coordenada. Skeleton3D e AnimationTree controlam a pose; BoneAttachment3D prende a arma à mão. Evitar animações concorrentes sobre o mesmo transform. Clips de empunhadura podem variar por arma sem duplicar o modelo do personagem. |
 | --- | --- |
+| PROTÓTIPO 2D VIGENTE (03/12/2026) | Enquanto o protótipo segue em 2D top-down, Azlan utiliza spritesheets 2.5D integrados por golpe (4 quadros em 3 direções base `down`/`up`/`side` com espelhamento) combinados a efeitos PixelFX calibrados por ataque (`assets/vfx/pixelfx/`), em vez de sockets 3D. |
 
 ### 6.3.1 Movesets por Arma
 
@@ -293,6 +302,7 @@ Cada arma define seu combo como lista de ComboMove Resources. Cada recurso infor
 | Espada Longa | 3 | Swing H + Swing V + Estocada frontal | Ritmo equilibrado, versátil. Arma de entrada ideal. |
 | Machado Pesado | 3 | Swing H pesado + Swing V pesado + Giro 360° | Golpes lentos e pesados. O giro 360° é o finalizador de área. |
 | Lança | 5 | Estocada lenta + 3 rápidos + Estocada longa com avanço | Combo mais longo do jogo. Pressão constante + finalizador de alcance. |
+| Forma Bestial [R] (Azlan) | 4 | Garra 1 + Garra 2 + Dilaceração em X + Salto 360° | Ativa durante Desafiando a Morte (6 s); oculta arma, troca para postura `raged` e cura a cada acerto. |
 
 ### 6.3.2 Clips de corpo e compatibilidade de rigs
 
@@ -491,6 +501,8 @@ Primeiro entregar um protótipo 3D isométrico de 5–8 minutos; depois a demo d
 ### 13.0 Protótipo 3D de 5–8 minutos
 
 Azlan; três armas físicas; uma arena 3D; perseguidor, ranged e elite; Zumbi Elite aos 5:30; Fogo/Raio até III e Plasma; taverna 3D pequena com Forja e Altar; kit inicial, pausa, controles remapeáveis, resultado e save. Vitória entrega os recursos; derrota preserva 40% da sucata e 50% do XP persistente, sem ouro da run. Fonte e baú exigem interação. Sem salto, câmera livre, pisos sobrepostos ou outros heróis. Curva de XP, alcance e ritmo são hipóteses de balanceamento, a testar na versão 3D.
+
+> **Estado validado em 2D (03/12/2026):** antes da retomada de assets 3D, este recorte de 5–8 minutos encontra-se validado no protótipo **2D top-down** (`docs/PROTOTIPO_2D.md`), incluindo mira travada no cursor com recuo `-35%`, combos completos para Espada (3 hits), Machado (3 hits), Lança (5 hits) e Forma Bestial (4 hits), VFX PixelFX, HUD tático com retrato dinâmico e minimapa `ARENA TÁTICA`, Taverna decorada (Forja em pedra, Altar azul, tapete e balcão) e landmarks na arena (Praça Central com 4 braseiros, Santuário da Fonte e Alcova do Baú).
 
 ### 13.1 O Que Entra na Demo
 

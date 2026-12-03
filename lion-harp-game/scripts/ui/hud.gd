@@ -1,14 +1,19 @@
 # scripts/ui/hud.gd
-# HUD da dungeon: vida, XP, relógio, arsenal com infusões, habilidades, chefe e dicas.
-# Lê o estado a cada frame (RunData + herói); as teclas exibidas vêm do Input Map real.
+# HUD da dungeon: retrato dinâmico, vida/XP, relógio em medalhão, arsenal com infusões,
+# habilidades, minimapa tático, estado de recuo/crítico, chefe e dicas.
 class_name GameHUD
 extends CanvasLayer
 
 var hero: HeroAzlan = null
 var dungeon: Node = null
 
+var _portrait: TextureRect
+var _portrait_frame: PanelContainer
+var _tex_portrait_normal: Texture2D
+var _tex_portrait_raged: Texture2D
 var _hp_bar: ProgressBar
 var _hp_label: Label
+var _stats_label: Label
 var _xp_bar: ProgressBar
 var _level_label: Label
 var _timer_label: Label
@@ -20,20 +25,85 @@ var _dash_bar: ProgressBar
 var _active_bar: ProgressBar
 var _ult_bar: ProgressBar
 var _ult_label: Label
+var _crit_pill: PanelContainer
+var _back_pill: PanelContainer
 var _plasma_label: Label
+var _beast_label: Label
 var _boss_box: VBoxContainer
 var _boss_bar: ProgressBar
 var _boss_name: Label
+var _hint_panel: PanelContainer
 var _hint_label: Label
 var _hint_time: float = 0.0
+var _prompt_panel: PanelContainer
 var _prompt_label: Label
 var _vignette: ColorRect
 var _vignette_mat: ShaderMaterial
 var _boss: Node = null
+var _weapon_tex_cache: Dictionary = {}
+var _radar: MiniRadar = null
+var _pulse_t: float = 0.0
+
+
+class MiniRadar extends Control:
+	var dungeon_ref: Node = null
+	var hero_ref: HeroAzlan = null
+	const ARENA_SIZE: Vector2 = Vector2(2560.0, 1664.0)
+
+	func _draw() -> void:
+		var sz: Vector2 = size
+		if sz.x <= 4.0 or sz.y <= 4.0:
+			return
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.04, 0.06, 0.72))
+		var sc: Vector2 = Vector2(sz.x / ARENA_SIZE.x, sz.y / ARENA_SIZE.y)
+
+		if dungeon_ref != null and is_instance_valid(dungeon_ref):
+			var blocks: Variant = dungeon_ref.get("_block_rects")
+			if typeof(blocks) == TYPE_ARRAY:
+				for r in blocks:
+					var br: Rect2 = Rect2(r.position * sc, r.size * sc)
+					draw_rect(br, Color(0.32, 0.30, 0.42, 0.9))
+
+			var fnt_v: Variant = dungeon_ref.get("_fountain")
+			if is_instance_valid(fnt_v) and fnt_v is Node2D:
+				var fnt: Node2D = fnt_v
+				var fcol := Color(0.35, 0.9, 1.0, 0.95) if bool(fnt.get("enabled")) else Color(0.28, 0.45, 0.55, 0.55)
+				draw_circle(fnt.position * sc, 3.2, fcol)
+
+			var ch_v: Variant = dungeon_ref.get("_chest")
+			if is_instance_valid(ch_v) and ch_v is Node2D:
+				var ch: Node2D = ch_v
+				if bool(ch.get("enabled")):
+					draw_circle(ch.position * sc, 3.3, Color(1.0, 0.85, 0.35, 0.95))
+
+			var bs_v: Variant = dungeon_ref.get("_boss")
+			if is_instance_valid(bs_v) and bs_v is Node2D:
+				var bs: Node2D = bs_v
+				if not bool(bs.get("dead")):
+					draw_circle(bs.position * sc, 4.4, Color(0.88, 0.35, 1.0, 1.0))
+
+		if is_inside_tree():
+			for e in get_tree().get_nodes_in_group("enemy"):
+				if is_instance_valid(e) and e is Node2D and not bool(e.get("dead")):
+					var ep: Vector2 = e.global_position * sc
+					if ep.x >= 0.0 and ep.x <= sz.x and ep.y >= 0.0 and ep.y <= sz.y:
+						draw_circle(ep, 1.8, Color(0.95, 0.28, 0.25, 0.85))
+
+		if hero_ref != null and is_instance_valid(hero_ref):
+			var hp: Vector2 = (hero_ref.global_position * sc).clamp(Vector2(3, 3), sz - Vector2(3, 3))
+			var dir: Vector2 = Vector2.from_angle(hero_ref.facing_angle)
+			var side: Vector2 = dir.orthogonal()
+			var hcol := Color(1.0, 0.45, 0.22) if hero_ref.is_ultimate_active() else Color(1.0, 0.88, 0.45)
+			var pts := PackedVector2Array([hp + dir * 4.8, hp - dir * 3.0 + side * 3.0, hp - dir * 3.0 - side * 3.0])
+			draw_colored_polygon(pts, hcol)
+
+		draw_rect(Rect2(Vector2(1, 1), sz - Vector2(2, 2)), Color(0.55, 0.42, 0.24, 0.55), false, 1.0)
 
 
 func _ready() -> void:
 	layer = 10
+	_tex_portrait_normal = load(HeroAzlan.SPRITE_DIR + "azlan.png")
+	_tex_portrait_raged = load(HeroAzlan.SPRITE_DIR + "azlan_raged.png")
 	_build()
 	EventBus.hint_requested.connect(show_hint)
 	EventBus.hero_damaged.connect(_on_hero_damaged)
@@ -46,7 +116,7 @@ func _build() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
-	# Vinheta de dano (shader existente do projeto)
+	# Vinheta de dano
 	_vignette = ColorRect.new()
 	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -60,112 +130,189 @@ func _build() -> void:
 		_vignette.color = Color(0, 0, 0, 0)
 	root.add_child(_vignette)
 
-	# XP no topo
-	_xp_bar = UIKit.bar(Color(0.35, 0.75, 1.0), Vector2(0, 10))
+	# Barra de XP no topo da tela
+	_xp_bar = UIKit.bar(Color(0.36, 0.78, 1.0), Vector2(0, 9))
 	_xp_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_xp_bar.offset_bottom = 10
+	_xp_bar.offset_bottom = 9
 	root.add_child(_xp_bar)
 
-	# Vida (canto superior esquerdo)
-	var hp_panel := UIKit.panel(Color(0.08, 0.06, 0.06, 0.8))
-	hp_panel.position = Vector2(16, 22)
+	# Painel do Herói: Retrato + Nível + HP + Atributos (canto superior esquerdo)
+	var hp_panel := UIKit.panel(Color(0.08, 0.06, 0.07, 0.88))
+	hp_panel.position = Vector2(16, 18)
 	root.add_child(hp_panel)
+	var hp_outer := HBoxContainer.new()
+	hp_outer.add_theme_constant_override("separation", 10)
+	hp_panel.add_child(hp_outer)
+
+	_portrait_frame = PanelContainer.new()
+	_portrait_frame.custom_minimum_size = Vector2(54, 54)
+	_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(Color(0.14, 0.10, 0.11, 0.95), UIKit.C_GOLD, 2, 6, 3))
+	hp_outer.add_child(_portrait_frame)
+	_portrait = TextureRect.new()
+	_portrait.texture = _tex_portrait_normal
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_frame.add_child(_portrait)
+
 	var hp_vb := VBoxContainer.new()
-	hp_panel.add_child(hp_vb)
+	hp_vb.add_theme_constant_override("separation", 3)
+	hp_outer.add_child(hp_vb)
 	var row := HBoxContainer.new()
 	hp_vb.add_child(row)
-	_level_label = UIKit.label("Nv 1", 20, UIKit.C_GOLD)
+	_level_label = UIKit.label("Nv 1", 19, UIKit.C_GOLD)
 	row.add_child(_level_label)
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(12, 0)
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
-	_hp_label = UIKit.label("HP 100/100", 18)
+	_hp_label = UIKit.label("HP 100/100", 17)
 	row.add_child(_hp_label)
-	_hp_bar = UIKit.bar(Color(0.82, 0.18, 0.18), Vector2(280, 18))
+	_hp_bar = UIKit.bar(Color(0.84, 0.20, 0.20), Vector2(246, 16))
 	hp_vb.add_child(_hp_bar)
+	_stats_label = UIKit.label("FOR 0 · DEX 0 · CON 0", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	hp_vb.add_child(_stats_label)
 
-	# Relógio (centro superior)
+	# Pills táticos abaixo do HP (Crítico de Troca e Recuo -35%)
+	var pills_row := HBoxContainer.new()
+	pills_row.position = Vector2(16, 114)
+	pills_row.add_theme_constant_override("separation", 8)
+	root.add_child(pills_row)
+	_crit_pill = PanelContainer.new()
+	_crit_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.24, 0.16, 0.05, 0.92), UIKit.C_GOLD))
+	_crit_pill.add_child(UIKit.label("★ CRÍTICO GARANTIDO", 12, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2))
+	_crit_pill.visible = false
+	pills_row.add_child(_crit_pill)
+	_back_pill = PanelContainer.new()
+	_back_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.22, 0.11, 0.06, 0.92), Color(1.0, 0.56, 0.25)))
+	_back_pill.add_child(UIKit.label("◀ RECUANDO (-35%)", 12, Color(1.0, 0.72, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 2))
+	_back_pill.visible = false
+	pills_row.add_child(_back_pill)
+
+	# Medalhão do Relógio & Chefe (centro superior)
+	var t_panel := UIKit.panel(Color(0.08, 0.06, 0.07, 0.84), Color(0.55, 0.42, 0.24, 0.85))
+	_place(t_panel, Control.PRESET_CENTER_TOP, Vector2(-150, 16))
+	t_panel.custom_minimum_size = Vector2(300, 0)
+	root.add_child(t_panel)
 	var tbox := VBoxContainer.new()
-	_place(tbox, Control.PRESET_CENTER_TOP, Vector2(-160, 18))
-	tbox.custom_minimum_size = Vector2(320, 0)
-	root.add_child(tbox)
-	_timer_label = UIKit.label("00:00", 34, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 6)
+	tbox.add_theme_constant_override("separation", 2)
+	t_panel.add_child(tbox)
+	_timer_label = UIKit.label("00:00", 30, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 6)
 	tbox.add_child(_timer_label)
-	_timer_sub = UIKit.label("", 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_timer_sub = UIKit.label("", 13, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	tbox.add_child(_timer_sub)
 	_boss_box = VBoxContainer.new()
 	_boss_box.visible = false
 	tbox.add_child(_boss_box)
-	_boss_name = UIKit.label("ZUMBI ELITE", 16, Color(0.9, 0.6, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_boss_name = UIKit.label("ZUMBI ELITE", 15, Color(0.92, 0.62, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_boss_box.add_child(_boss_name)
-	_boss_bar = UIKit.bar(Color(0.6, 0.2, 0.75), Vector2(320, 14))
+	_boss_bar = UIKit.bar(Color(0.65, 0.22, 0.8), Vector2(270, 13))
 	_boss_box.add_child(_boss_bar)
 
 	# Recursos (canto superior direito)
-	var res_panel := UIKit.panel(Color(0.08, 0.06, 0.06, 0.8))
-	_place(res_panel, Control.PRESET_TOP_RIGHT, Vector2(-190, 22))
-	res_panel.custom_minimum_size = Vector2(170, 0)
+	var res_panel := UIKit.panel(Color(0.08, 0.06, 0.07, 0.88))
+	_place(res_panel, Control.PRESET_TOP_RIGHT, Vector2(-196, 18))
+	res_panel.custom_minimum_size = Vector2(180, 0)
 	root.add_child(res_panel)
 	var res_vb := VBoxContainer.new()
+	res_vb.add_theme_constant_override("separation", 2)
 	res_panel.add_child(res_vb)
-	_gold_label = UIKit.label("Ouro 0", 18, UIKit.C_GOLD)
+	_gold_label = UIKit.label("◆ Ouro 0", 17, UIKit.C_GOLD)
 	res_vb.add_child(_gold_label)
-	_kills_label = UIKit.label("Abates 0", 16, UIKit.C_MUTED)
+	_kills_label = UIKit.label("✦ Abates 0", 15, UIKit.C_MUTED)
 	res_vb.add_child(_kills_label)
 
 	# Arsenal (inferior central)
 	var slots_box := HBoxContainer.new()
 	slots_box.add_theme_constant_override("separation", 10)
-	_place(slots_box, Control.PRESET_CENTER_BOTTOM, Vector2(-250, -92))
+	_place(slots_box, Control.PRESET_CENTER_BOTTOM, Vector2(-285, -92))
 	root.add_child(slots_box)
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(160, 70)
+		p.custom_minimum_size = Vector2(182, 72)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		p.add_child(hb)
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(44, 44)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		hb.add_child(icon)
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 2)
-		p.add_child(vb)
-		var key := UIKit.label("[%d]" % (i + 1), 13, UIKit.C_MUTED)
-		var nm := UIKit.label("—", 17)
-		var inf := UIKit.label("", 14)
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hb.add_child(vb)
+		var key := UIKit.label("[%d]" % (i + 1), 12, UIKit.C_MUTED)
+		var nm := UIKit.label("—", 15)
+		var inf := UIKit.label("", 12)
 		vb.add_child(key)
 		vb.add_child(nm)
 		vb.add_child(inf)
 		slots_box.add_child(p)
-		_slots.append({"panel": p, "name": nm, "inf": inf})
-	_plasma_label = UIKit.label("◆ PLASMA ATIVO — Fogo marca · Raio detona", 16, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER)
+		_slots.append({"panel": p, "icon": icon, "name": nm, "inf": inf})
+	_plasma_label = UIKit.label("◆ PLASMA ATIVO — Fogo marca · Raio detona", 15, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_plasma_label, Control.PRESET_CENTER_BOTTOM, Vector2(-250, -122))
 	_plasma_label.custom_minimum_size = Vector2(500, 0)
 	_plasma_label.visible = false
 	root.add_child(_plasma_label)
+	_beast_label = UIKit.label("◆ FORMA BESTIAL — GARRAS ATIVAS (IMORTAL · GOLPES CURAM)", 15, Color(1.0, 0.45, 0.25), HORIZONTAL_ALIGNMENT_CENTER)
+	_place(_beast_label, Control.PRESET_CENTER_BOTTOM, Vector2(-320, -122))
+	_beast_label.custom_minimum_size = Vector2(640, 0)
+	_beast_label.visible = false
+	root.add_child(_beast_label)
 
 	# Habilidades (inferior esquerdo)
-	var ab_panel := UIKit.panel(Color(0.08, 0.06, 0.06, 0.8))
-	_place(ab_panel, Control.PRESET_BOTTOM_LEFT, Vector2(16, -150))
+	var ab_panel := UIKit.panel(Color(0.08, 0.06, 0.07, 0.88))
+	_place(ab_panel, Control.PRESET_BOTTOM_LEFT, Vector2(16, -152))
 	root.add_child(ab_panel)
 	var ab_vb := VBoxContainer.new()
 	ab_vb.add_theme_constant_override("separation", 4)
 	ab_panel.add_child(ab_vb)
 	_dash_bar = _ability_row(ab_vb, "Passo do Predador  [%s]" % GameManager.describe_action("dash"), Color(0.95, 0.8, 0.5))
 	_active_bar = _ability_row(ab_vb, "Ponteiro de Ferro  [%s]" % GameManager.describe_action("active_skill"), Color(1.0, 0.5, 0.35))
-	_ult_label = UIKit.label("Desafiando a Morte  [%s]" % GameManager.describe_action("ultimate"), 14, UIKit.C_TEXT)
+	_ult_label = UIKit.label("Desafiando a Morte  [%s]" % GameManager.describe_action("ultimate"), 13, UIKit.C_TEXT)
 	ab_vb.add_child(_ult_label)
-	_ult_bar = UIKit.bar(Color(0.9, 0.3, 0.2), Vector2(230, 10))
+	_ult_bar = UIKit.bar(Color(0.9, 0.3, 0.2), Vector2(232, 10))
 	ab_vb.add_child(_ult_bar)
 
-	# Dica e prompt de interação
-	_hint_label = UIKit.label("", 20, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 6)
-	_place(_hint_label, Control.PRESET_CENTER_BOTTOM, Vector2(-450, -200))
-	_hint_label.custom_minimum_size = Vector2(900, 0)
+	# Minimapa Tático (canto inferior direito)
+	var radar_panel := UIKit.panel(Color(0.07, 0.05, 0.06, 0.88))
+	_place(radar_panel, Control.PRESET_BOTTOM_RIGHT, Vector2(-196, -148))
+	radar_panel.custom_minimum_size = Vector2(180, 132)
+	root.add_child(radar_panel)
+	var r_vb := VBoxContainer.new()
+	r_vb.add_theme_constant_override("separation", 4)
+	radar_panel.add_child(r_vb)
+	r_vb.add_child(UIKit.label("ARENA TÁTICA", 11, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2))
+	_radar = MiniRadar.new()
+	_radar.dungeon_ref = dungeon
+	_radar.hero_ref = hero
+	_radar.custom_minimum_size = Vector2(154, 96)
+	_radar.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	r_vb.add_child(_radar)
+
+	# Banner de dica (pill elegante) e prompt de interação
+	_hint_panel = PanelContainer.new()
+	_hint_panel.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.07, 0.05, 0.06, 0.88), UIKit.C_BORDER, 18, 8))
+	_place(_hint_panel, Control.PRESET_CENTER_BOTTOM, Vector2(-420, -196))
+	_hint_panel.custom_minimum_size = Vector2(840, 0)
+	_hint_panel.visible = false
+	root.add_child(_hint_panel)
+	_hint_label = UIKit.label("", 17, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(_hint_label)
-	_prompt_label = UIKit.label("", 20, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6)
-	_place(_prompt_label, Control.PRESET_CENTER, Vector2(-250, 70))
-	_prompt_label.custom_minimum_size = Vector2(500, 0)
-	root.add_child(_prompt_label)
+	_hint_panel.add_child(_hint_label)
+
+	_prompt_panel = PanelContainer.new()
+	_prompt_panel.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.11, 0.08, 0.06, 0.92), UIKit.C_GOLD, 16, 6))
+	_place(_prompt_panel, Control.PRESET_CENTER, Vector2(-220, 68))
+	_prompt_panel.custom_minimum_size = Vector2(440, 0)
+	_prompt_panel.visible = false
+	root.add_child(_prompt_panel)
+	_prompt_label = UIKit.label("", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	_prompt_panel.add_child(_prompt_label)
 
 
 func _place(c: Control, preset: Control.LayoutPreset, offset: Vector2) -> void:
-	# Ancora o controle e posiciona seu canto superior esquerdo em (âncora + offset)
 	c.set_anchors_preset(preset)
 	c.offset_left = offset.x
 	c.offset_top = offset.y
@@ -176,20 +323,38 @@ func _place(c: Control, preset: Control.LayoutPreset, offset: Vector2) -> void:
 
 
 func _ability_row(parent: Control, text: String, color: Color) -> ProgressBar:
-	parent.add_child(UIKit.label(text, 14, UIKit.C_TEXT))
-	var b := UIKit.bar(color, Vector2(230, 8))
+	parent.add_child(UIKit.label(text, 13, UIKit.C_TEXT))
+	var b := UIKit.bar(color, Vector2(232, 8))
 	parent.add_child(b)
 	return b
 
 
 func _process(delta: float) -> void:
-	# HP / XP / nível
-	_hp_bar.value = clampf(RunData.hp / maxf(1.0, RunData.max_hp), 0.0, 1.0)
+	_pulse_t += delta
+	var ult_on: bool = hero != null and is_instance_valid(hero) and hero.is_ultimate_active()
+
+	# Retrato, HP, XP, nível e status
+	var hp_frac: float = clampf(RunData.hp / maxf(1.0, RunData.max_hp), 0.0, 1.0)
+	_hp_bar.value = hp_frac
+	if ult_on:
+		UIKit.set_bar_color(_hp_bar, Color(1.0, 0.45, 0.2))
+		_portrait.texture = _tex_portrait_raged
+		_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(Color(0.24, 0.08, 0.06, 0.96), Color(1.0, 0.35, 0.18), 2, 6, 3))
+	else:
+		var low_hp: bool = hp_frac < 0.32
+		UIKit.set_bar_color(_hp_bar, Color(1.0, 0.25 + 0.2 * sin(_pulse_t * 8.0), 0.2) if low_hp else Color(0.84, 0.20, 0.20))
+		_portrait.texture = _tex_portrait_normal
+		_portrait_frame.add_theme_stylebox_override("panel", UIKit.style_box(Color(0.14, 0.10, 0.11, 0.95), UIKit.C_GOLD, 2, 6, 3))
+
 	_hp_label.text = "HP %d/%d" % [int(ceil(maxf(RunData.hp, 0.0))), RunData.max_hp]
+	_stats_label.text = "FOR %d  ·  DEX %d  ·  CON %d" % [RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON")]
 	_xp_bar.value = float(RunData.current_xp) / maxf(1.0, RunData.xp_to_next_level)
 	_level_label.text = "Nv %d" % RunData.current_level
-	_gold_label.text = "Ouro %d" % RunData.gold
-	_kills_label.text = "Abates %d" % RunData.kills
+	_gold_label.text = "◆ Ouro %d" % RunData.gold
+	_kills_label.text = "✦ Abates %d" % RunData.kills
+
+	_crit_pill.visible = bool(RunData.peek_attack_flag("guaranteed_crit", false)) and not ult_on
+	_back_pill.visible = hero != null and is_instance_valid(hero) and hero.is_backpedaling
 
 	# Relógio
 	_timer_label.text = UIKit.format_time(RunData.run_time)
@@ -211,14 +376,28 @@ func _process(delta: float) -> void:
 	for i in range(_slots.size()):
 		var s: Dictionary = _slots[i]
 		var w: WeaponData = RunData.get_weapon(i)
-		var active: bool = i == RunData.active_slot and w != null
+		var active: bool = (i == RunData.active_slot and w != null) and not ult_on
 		if s.get("active", -1) != int(active):
 			s["active"] = int(active)
 			var border: Color = UIKit.C_GOLD if active else Color(0.35, 0.28, 0.22)
-			var bg: Color = Color(0.2, 0.14, 0.1, 0.92) if active else Color(0.08, 0.06, 0.06, 0.8)
-			s["panel"].add_theme_stylebox_override("panel", UIKit.style_box(bg, border, 3 if active else 2, 6, 8))
+			var bg: Color = Color(0.22, 0.15, 0.10, 0.94) if active else Color(0.08, 0.06, 0.07, 0.84)
+			s["panel"].add_theme_stylebox_override("panel", UIKit.style_box(bg, border, 3 if active else 2, 7, 8))
+		s["panel"].modulate = Color(0.45, 0.35, 0.35, 0.75) if ult_on else Color.WHITE
 		s["name"].text = w.weapon_name if w != null else "— vazio —"
 		s["name"].add_theme_color_override("font_color", UIKit.C_TEXT if w != null else UIKit.C_MUTED)
+		var icon: TextureRect = s["icon"]
+		if w != null:
+			var wtex: Texture2D = w.sprite
+			if wtex == null:
+				var wkey: String = String(HeroAzlan.WEAPON_TEX.get(int(w.weapon_type), "weapon_sword"))
+				if not _weapon_tex_cache.has(wkey):
+					_weapon_tex_cache[wkey] = load(HeroAzlan.SPRITE_DIR + wkey + ".png")
+				wtex = _weapon_tex_cache[wkey]
+			icon.texture = wtex
+			icon.visible = wtex != null
+		else:
+			icon.texture = null
+			icon.visible = false
 		var inf: Dictionary = RunData.get_infusion(i)
 		if inf.is_empty():
 			s["inf"].text = ""
@@ -226,9 +405,10 @@ func _process(delta: float) -> void:
 			var lv: int = int(inf["level"])
 			s["inf"].text = "%s %s" % [RunData.ELEMENT_NAMES[inf["element"]], ["", "I", "II", "III"][lv]]
 			s["inf"].add_theme_color_override("font_color", RunData.ELEMENT_COLORS[inf["element"]])
-	_plasma_label.visible = RunData.plasma_active
+	_beast_label.visible = ult_on
+	_plasma_label.visible = RunData.plasma_active and not ult_on
 
-	# Habilidades
+	# Habilidades e Prompt
 	if hero != null and is_instance_valid(hero):
 		_dash_bar.value = 1.0 - hero.dash_cd / maxf(0.01, hero.get_dash_cooldown_max())
 		_active_bar.value = 1.0 - hero.active_cd / maxf(0.01, hero.get_active_cooldown_max())
@@ -243,15 +423,22 @@ func _process(delta: float) -> void:
 			_ult_label.text = "Desafiando a Morte  [%s]%s" % [GameManager.describe_action("ultimate"), "  PRONTA!" if is_ready else ""]
 		if hero.current_interactable != null and is_instance_valid(hero.current_interactable):
 			_prompt_label.text = "[%s] %s" % [GameManager.describe_action("interact"), hero.current_interactable.get_prompt()]
+			_prompt_panel.visible = true
 		else:
-			_prompt_label.text = ""
+			_prompt_panel.visible = false
 
 	# Dica temporária
 	if _hint_time > 0.0:
 		_hint_time -= delta
-		_hint_label.modulate.a = clampf(_hint_time / 0.6, 0.0, 1.0)
+		_hint_panel.visible = true
+		_hint_panel.modulate.a = clampf(_hint_time / 0.6, 0.0, 1.0)
 	else:
-		_hint_label.text = ""
+		_hint_panel.visible = false
+
+	if _radar != null:
+		_radar.dungeon_ref = dungeon
+		_radar.hero_ref = hero
+		_radar.queue_redraw()
 
 
 func _on_boss_spawned(b: Node) -> void:
@@ -260,7 +447,8 @@ func _on_boss_spawned(b: Node) -> void:
 
 func show_hint(text: String, duration: float = 4.0) -> void:
 	_hint_label.text = text
-	_hint_label.modulate.a = 1.0
+	_hint_panel.modulate.a = 1.0
+	_hint_panel.visible = true
 	_hint_time = duration
 
 

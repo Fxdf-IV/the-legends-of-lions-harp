@@ -106,8 +106,9 @@ static func _chain_lightning(hero: Node2D, world: Node, source: Node, from: Vect
 
 static func plasma_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_damage: float) -> void:
 	var dmg: float = 25.0 + weapon_damage * 0.9
-	BurstFX.spawn(world, pos + Vector2(0, -20), RunData.ELEMENT_COLORS["plasma"], PLASMA_RADIUS, 22, true, 0.5)
+	BurstFX.spawn(world, pos + Vector2(0, -20), RunData.ELEMENT_COLORS["plasma"], PLASMA_RADIUS, 22, true, 0.5, "plasma-explosion")
 	AudioManager.play("explosion", 0.8)
+	GameManager.hitstop(0.05)
 	EventBus.emit_signal("screen_shake_requested", 7.0)
 	for e in hero.get_tree().get_nodes_in_group("enemy"):
 		if e.dead:

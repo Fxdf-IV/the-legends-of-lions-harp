@@ -10,6 +10,8 @@ var _sub_box: VBoxContainer
 var _confirm_reset: bool = false
 var _t: float = 0.0
 var _azlan: TextureRect
+var _azlan_base_y: float = 0.0
+var _azlan_halo: TextureRect
 
 
 func _ready() -> void:
@@ -17,18 +19,55 @@ func _ready() -> void:
 	GameManager.state = GameManager.GameState.MENU
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	AudioManager.play_music("music_tavern")
+	EnvUtil.add_world_environment(self, 0.12, 0.62, 1.18)
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.05, 0.05)
+	bg.color = Color(0.06, 0.04, 0.05)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var floor_tex := TextureRect.new()
 	floor_tex.texture = load("res://assets/textures/PNG/floor_wood_planks.png")
 	floor_tex.stretch_mode = TextureRect.STRETCH_TILE
 	floor_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
-	floor_tex.modulate = Color(0.28, 0.22, 0.2)
+	floor_tex.modulate = Color(0.24, 0.19, 0.18)
 	floor_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(floor_tex)
+
+	var vig := ColorRect.new()
+	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vshader: Shader = load("res://assets/shaders/ambient_vignette.gdshader")
+	if vshader != null:
+		var vmat := ShaderMaterial.new()
+		vmat.shader = vshader
+		vmat.set_shader_parameter("strength", 0.55)
+		vmat.set_shader_parameter("tint", Color(0.02, 0.01, 0.03, 1.0))
+		vig.material = vmat
+	else:
+		vig.color = Color(0, 0, 0, 0)
+	add_child(vig)
+
+	_azlan_halo = TextureRect.new()
+	_azlan_halo.texture = LightUtil.radial_texture()
+	_azlan_halo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_azlan_halo.modulate = Color(1.0, 0.52, 0.2, 0.45)
+	_azlan_halo.material = EnvUtil.additive_material()
+	_azlan_halo.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	_azlan_halo.offset_left = -560
+	_azlan_halo.offset_right = -20
+	_azlan_halo.offset_top = -320
+	_azlan_halo.offset_bottom = 320
+	add_child(_azlan_halo)
+
+	var fx_anchor := Control.new()
+	fx_anchor.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	fx_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(fx_anchor)
+	var embers := EnvUtil.make_embers(Color(1.0, 0.78, 0.35, 0.85), Color(1.0, 0.32, 0.1, 0.0), 28, Vector2(260, 140), 48.0, 2.4)
+	embers.position = Vector2(-300, 180)
+	fx_anchor.add_child(embers)
+	PixelFX.spawn(fx_anchor, "torch", Vector2(-505, 190), {"loop": true, "scale": Vector2(0.85, 0.85), "modulate": Color(1.3, 1.1, 0.9), "z_index": 1})
+	PixelFX.spawn(fx_anchor, "torch", Vector2(-75, 190), {"loop": true, "scale": Vector2(0.85, 0.85), "modulate": Color(1.3, 1.1, 0.9), "z_index": 1})
 
 	_azlan = TextureRect.new()
 	_azlan.texture = load("res://assets/sprites/game2d/azlan.png")
@@ -41,6 +80,7 @@ func _ready() -> void:
 	_azlan.offset_top = -280
 	_azlan.offset_bottom = 300
 	add_child(_azlan)
+	_azlan_base_y = _azlan.offset_top
 
 	var left := VBoxContainer.new()
 	left.set_anchors_preset(Control.PRESET_CENTER_LEFT)
@@ -101,7 +141,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_azlan.position.y += sin(_t * 1.6) * 0.15
+	var bob: float = sin(_t * 1.8) * 6.0
+	_azlan.offset_top = _azlan_base_y + bob
+	_azlan.offset_bottom = _azlan_base_y + 580.0 + bob
+	if _azlan_halo != null:
+		_azlan_halo.modulate.a = 0.38 + 0.1 * sin(_t * 2.4)
 
 
 func _show_options() -> void:

@@ -6,6 +6,8 @@ extends CharacterBody2D
 
 const SPRITE_DIR: String = "res://assets/sprites/game2d/"
 
+static var _tex_cache: Dictionary = {}
+
 const TYPES: Dictionary = {
 	"common": {"name": "Zumbi", "hp": 24.0, "speed": 72.0, "damage": 8, "xp": 1, "tex": "zombie_common", "scale": 0.42, "radius": 16.0, "tint": Color(1, 1, 1)},
 	"runner": {"name": "Esqueleto Ágil", "hp": 14.0, "speed": 128.0, "damage": 6, "xp": 1, "tex": "zombie_runner", "scale": 0.38, "radius": 14.0, "tint": Color(0.92, 1.0, 0.85)},
@@ -37,6 +39,7 @@ var knockback_resist: float = 1.0
 # ─── Estado interno ──────────────────────────────────────────────────────────
 var _target: Node2D = null
 var _sprite: Sprite2D
+var _mat: ShaderMaterial = null
 var _tint: Color = Color.WHITE
 var _scale: float = 0.42
 var _tex_name: String = ""
@@ -49,6 +52,8 @@ var _frame_offset: int = 0
 var _bob_t: float = 0.0
 var _flash_t: float = 0.0
 var _height: float = 80.0
+var _squash: Vector2 = Vector2.ONE
+var _was_drawing_status: bool = false
 
 # Status
 var _burn_time: float = 0.0
@@ -88,14 +93,22 @@ func _ready() -> void:
 	var col := CollisionShape2D.new()
 	col.shape = shape
 	add_child(col)
+	add_child(EnvUtil.make_shadow(radius * 1.25, 0.45))
 	_sprite = Sprite2D.new()
-	var tex: Texture2D = load(SPRITE_DIR + _tex_name + ".png")
+	if not _tex_cache.has(_tex_name):
+		_tex_cache[_tex_name] = load(SPRITE_DIR + _tex_name + ".png")
+	var tex: Texture2D = _tex_cache[_tex_name]
 	_sprite.texture = tex
 	_sprite.scale = Vector2(_scale, _scale)
 	if tex != null:
 		_sprite.offset = Vector2(0, -tex.get_height() * 0.5)
 		_height = tex.get_height() * _scale
-	_sprite.modulate = _tint
+	_mat = EnvUtil.make_entity_material()
+	_mat.set_shader_parameter("tint_color", _tint)
+	if is_elite and type_id != "boss":
+		_mat.set_shader_parameter("outline_width", 1.5)
+		_mat.set_shader_parameter("outline_color", Color(1.0, 0.72, 0.25, 0.95))
+	_sprite.material = _mat
 	add_child(_sprite)
 	_frame_offset = randi() % 4
 	_bob_t = randf() * TAU
@@ -185,18 +198,33 @@ func _contact_damage_check(delta: float) -> void:
 func _animate(delta: float) -> void:
 	_bob_t += delta * (6.0 + move_speed * 0.03)
 	var moving: bool = velocity.length() > 5.0
+	_squash = _squash.lerp(Vector2.ONE, 1.0 - exp(-14.0 * delta))
 	if _sprite != null:
-		_sprite.rotation = sin(_bob_t) * 0.06 if moving else 0.0
+		_sprite.rotation = sin(_bob_t) * 0.065 if moving else 0.0
+		_sprite.position.y = -absf(sin(_bob_t)) * 3.0 if moving else lerpf(_sprite.position.y, 0.0, 0.2)
+		var breath: float = 1.0 + sin(_bob_t * 0.6) * 0.02 if not moving else 1.0
+		_sprite.scale = Vector2(_scale * _squash.x / breath, _scale * _squash.y * breath)
 		if _target != null and is_instance_valid(_target):
 			_sprite.flip_h = _target.global_position.x < global_position.x
 		var c: Color = _tint
-		if _flash_t > 0.0:
-			_flash_t -= delta
-			c = Color(2.0, 2.0, 2.0)
-		elif _burn_time > 0.0 and int(_bob_t * 2.0) % 2 == 0:
+		if _burn_time > 0.0 and int(_bob_t * 2.0) % 2 == 0:
 			c = Color(1.5, 0.8, 0.45)
-		_sprite.modulate = c
-	queue_redraw()
+		if _mat != null:
+			_mat.set_shader_parameter("tint_color", c)
+			if _flash_t > 0.0:
+				_flash_t = maxf(0.0, _flash_t - delta)
+			_mat.set_shader_parameter("flash_amount", clampf(_flash_t / 0.09, 0.0, 1.0))
+			if _plasma_time > 0.0:
+				_mat.set_shader_parameter("outline_width", 1.8)
+				_mat.set_shader_parameter("outline_color", Color(0.88, 0.38, 1.0, 0.95))
+				_mat.set_shader_parameter("rim_color", Color(0.9, 0.45, 1.0, 0.35 + 0.15 * sin(_bob_t * 3.0)))
+			elif not is_elite:
+				_mat.set_shader_parameter("outline_width", 0.0)
+				_mat.set_shader_parameter("rim_color", Color(1.0, 0.5, 0.2, 0.35 if _burn_time > 0.0 else 0.0))
+	var needs_draw: bool = _plasma_time > 0.0 or _vuln_time > 0.0 or (is_elite and type_id != "boss" and hp < max_hp)
+	if needs_draw or _was_drawing_status:
+		_was_drawing_status = needs_draw
+		queue_redraw()
 
 
 # ─── Dano e status ───────────────────────────────────────────────────────────
@@ -209,7 +237,8 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 		return 0.0
 	var dmg: float = amount * get_damage_taken_mult()
 	hp -= dmg
-	_flash_t = 0.08
+	_flash_t = 0.09
+	_squash = Vector2(1.22, 0.8)
 	var kb: Vector2 = info.get("knockback", Vector2.ZERO)
 	_knock += kb * knockback_resist
 	var crit: bool = bool(info.get("crit", false))
@@ -269,9 +298,22 @@ func die() -> void:
 	EventBus.emit_signal("enemy_killed", self)
 	AudioManager.play("enemy_die", 0.55)
 	BurstFX.spawn(get_parent(), global_position + Vector2(0, -radius * 1.5), Color(0.55, 0.9, 0.85), radius * 2.2, 10, false, 0.45)
+	if type_id != "boss":
+		PixelFX.spawn(get_parent(), "soul-rise", global_position, {
+			"scale": Vector2(0.85, 0.85),
+			"modulate": Color(0.7, 1.15, 1.1, 0.85),
+			"speed_scale": 1.6,
+			"z_index": 5,
+		})
 	_on_death()
 	var tw: Tween = create_tween()
-	tw.tween_property(self, "modulate:a", 0.0, 0.35)
+	if _mat != null:
+		tw.tween_method(func(v: float):
+			if _mat != null:
+				_mat.set_shader_parameter("dissolve_amount", v)
+		, 0.0, 1.0, 0.35)
+	else:
+		tw.tween_property(self, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(queue_free)
 
 
@@ -279,13 +321,12 @@ func _on_death() -> void:
 	pass
 
 
-# ─── Desenho: sombra, marcas e barra de vida ────────────────────────────────
+# ─── Desenho: marcas e barra de vida (sombra usa Sprite2D dedicado) ──────────
 func _draw() -> void:
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.38))
-	draw_circle(Vector2.ZERO, radius * 1.25, Color(0, 0, 0, 0.38))
 	if _plasma_time > 0.0:
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.38))
 		draw_arc(Vector2.ZERO, radius * 1.6, 0.0, TAU, 32, Color(0.85, 0.35, 1.0, 0.9), 4.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _vuln_time > 0.0:
 		var top: float = -_height - 14.0
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, top), Vector2(6, top), Vector2(0, top + 9)]), Color(1.0, 0.3, 0.3, 0.9))

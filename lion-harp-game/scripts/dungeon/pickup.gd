@@ -1,7 +1,9 @@
 # scripts/dungeon/pickup.gd
-# Coletáveis da run: gemas de XP e moedas. Atraídos pelo herói dentro do raio de coleta.
+# Coletáveis da run: gemas de XP e moedas com sombra de contato e brilho pulsante.
 class_name Pickup
 extends Node2D
+
+static var _tex_cache: Dictionary = {}
 
 var kind: String = "xp"   # "xp" | "gold"
 var value: int = 1
@@ -9,19 +11,41 @@ var _vel: Vector2 = Vector2.ZERO
 var _attracted: bool = false
 var _t: float = 0.0
 var _sprite: Sprite2D
+var _glow: Sprite2D
+
+
+static func _get_tex(tex_name: String) -> Texture2D:
+	if not _tex_cache.has(tex_name):
+		_tex_cache[tex_name] = load("res://assets/sprites/game2d/%s.png" % tex_name)
+	return _tex_cache[tex_name]
 
 
 static func spawn(parent: Node, pos: Vector2, p_kind: String, p_value: int) -> Pickup:
 	var p := Pickup.new()
 	p.kind = p_kind
 	p.value = p_value
+	p._t = randf() * TAU
 	p.position = pos + Vector2(randf_range(-12, 12), randf_range(-8, 8))
+
+	p.add_child(EnvUtil.make_shadow(10.0, 0.35))
+
+	var glow_col: Color = Color(1.0, 0.85, 0.3, 0.35) if p_kind == "gold" else Color(0.4, 0.85, 1.0, 0.35)
+	p._glow = Sprite2D.new()
+	p._glow.texture = LightUtil.radial_texture()
+	p._glow.scale = Vector2(0.18, 0.18)
+	p._glow.position = Vector2(0, -8)
+	p._glow.modulate = glow_col
+	p._glow.material = EnvUtil.additive_material()
+	p.add_child(p._glow)
+
 	p._sprite = Sprite2D.new()
 	var tex_name: String = "gold"
 	if p_kind == "xp":
 		tex_name = "xp_gem_big" if p_value >= 5 else "xp_gem"
-	p._sprite.texture = load("res://assets/sprites/game2d/%s.png" % tex_name)
+	p._sprite.texture = _get_tex(tex_name)
 	p._sprite.scale = Vector2(0.8, 0.8)
+	p._sprite.modulate = Color(1.25, 1.25, 1.25)
+	p._sprite.material = EnvUtil.unshaded_material()
 	p.add_child(p._sprite)
 	p.add_to_group("pickup")
 	parent.add_child(p)
@@ -30,6 +54,9 @@ static func spawn(parent: Node, pos: Vector2, p_kind: String, p_value: int) -> P
 
 func _process(delta: float) -> void:
 	_t += delta
+	var pulse: float = 0.28 + 0.14 * sin(_t * 5.0)
+	if _glow != null:
+		_glow.modulate.a = pulse
 	var hero: Node2D = get_tree().get_first_node_in_group("hero") as Node2D
 	if hero == null or (hero.has_method("is_dead") and hero.is_dead()):
 		_sprite.position.y = -8.0 + sin(_t * 4.0) * 3.0

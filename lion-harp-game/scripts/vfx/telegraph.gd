@@ -1,5 +1,5 @@
 # scripts/vfx/telegraph.gd
-# Antecipação de ataque no chão. A área desenhada é exatamente a área de dano aplicada.
+# Antecipação de ataque no chão em blend aditivo HDR. A área desenhada é exatamente a área de dano.
 class_name Telegraph
 extends Node2D
 
@@ -20,8 +20,17 @@ static func spawn_circle(parent: Node, pos: Vector2, p_radius: float, p_duration
 	t.duration = p_duration
 	t.color = p_color
 	t.z_index = -1
-	t.self_modulate = Color(1.9, 1.9, 1.9)
+	t.self_modulate = Color(1.85, 1.85, 1.85)
+	t.material = EnvUtil.additive_material()
 	parent.add_child(t)
+	if p_radius >= 80.0:
+		var sc: float = clampf(p_radius / 75.0, 0.9, 2.0)
+		PixelFX.spawn(parent, "magic-circle-cast", pos + Vector2(0, 12), {
+			"scale": Vector2(sc, sc * 0.65),
+			"modulate": Color(p_color.r * 1.1, p_color.g * 1.1, p_color.b * 1.1, 0.55),
+			"speed_scale": clampf(3.8 / maxf(p_duration, 0.4), 1.2, 4.5),
+			"z_index": -1,
+		})
 	return t
 
 
@@ -34,7 +43,8 @@ static func spawn_line(parent: Node, from: Vector2, to: Vector2, p_width: float,
 	t.duration = p_duration
 	t.color = p_color
 	t.z_index = -1
-	t.self_modulate = Color(1.9, 1.9, 1.9)
+	t.self_modulate = Color(1.85, 1.85, 1.85)
+	t.material = EnvUtil.additive_material()
 	parent.add_child(t)
 	return t
 
@@ -50,9 +60,9 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var k: float = clampf(_t / duration, 0.0, 1.0)
 	var pulse: float = 0.5 + 0.5 * sin(_t * 18.0)
-	var edge: Color = Color(color.r, color.g, color.b, 0.55 + 0.35 * pulse)
-	var fill: Color = Color(color.r, color.g, color.b, 0.12)
-	var fill2: Color = Color(color.r, color.g, color.b, 0.35)
+	var edge: Color = Color(color.r, color.g, color.b, 0.65 + 0.35 * pulse)
+	var fill: Color = Color(color.r, color.g, color.b, 0.14)
+	var fill2: Color = Color(color.r, color.g, color.b, 0.38)
 	if shape == "line":
 		var dir: Vector2 = line_to.normalized()
 		var side: Vector2 = dir.orthogonal() * width * 0.5
@@ -61,8 +71,9 @@ func _draw() -> void:
 		var inner_end: Vector2 = line_to * k
 		var inner := PackedVector2Array([side, inner_end + side, inner_end - side, -side])
 		draw_colored_polygon(inner, fill2)
-		draw_polyline(PackedVector2Array([side, line_to + side, line_to - side, -side, side]), edge, 2.0)
+		draw_polyline(PackedVector2Array([side, line_to + side, line_to - side, -side, side]), edge, 2.5)
 	else:
 		draw_circle(Vector2.ZERO, radius, fill)
 		draw_circle(Vector2.ZERO, radius * k, fill2)
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, edge, 2.5)
+		draw_arc(Vector2.ZERO, radius * k, 0.0, TAU, 40, Color(1.0, 0.9, 0.8, 0.55), 1.5)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 48, edge, 3.0)

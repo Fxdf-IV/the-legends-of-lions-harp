@@ -1,6 +1,6 @@
 # Lion's Harp — protótipo 2D jogável (0.2)
 
-Atualização de 02/12/2026. A pedido do autor, o protótipo volta a ser **2D top-down** em Godot 4.6, usando os sprites existentes de Azlan e dos zumbis como arte do jogo. Kits, atributos, armas, infusões, regras de derrota e o loop taverna → dungeon → resultado seguem o GDD v3.0; só a representação espacial (seção 14) deixa de ser 3D.
+Atualização de 03/12/2026. Por decisão do autor, o protótipo jogável é **2D top-down** em Godot 4.6.1, com spritesheets 2.5D integrados por golpe, VFX em PixelFX, combate travado no mouse com mecânica de recuo ("andar de costas") e HUD/Taverna/Arena polidos. Kits, atributos, armas, infusões, regras de derrota e o loop taverna → dungeon → resultado seguem o GDD v3.0; só a representação espacial (seção 14) permanece suspensa para o protótipo 2D.
 
 ## Como rodar
 
@@ -15,15 +15,16 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
 | Área | Conteúdo |
 |---|---|
 | Fluxo | Menu → Taverna → Dungeon → Resultado → Taverna/Nova run; pausa (Esc) com opções e controles; F11 tela cheia |
-| Azlan | Movimento 8 direções, mira no mouse, combo segurando o clique; Dash com i-frames (Espaço); Ponteiro de Ferro (Q / botão direito) com Vulnerabilidade +30%; Maestria de Troca (trocar arma = próximo golpe crítico + empurrão); Desafiando a Morte (R): 6 s imortal, golpes curam, carga por abates e trocas após dano válido |
-| Arsenal | Espada Longa (inicial), Machado Pesado (level up), Lança (baú). Golpes usam a mesma geometria para o rastro visual e o acerto (arco, estocada, giro 360°). Troca/dash/morte cancelam golpes pendentes |
+| Azlan | Movimento 8 direções (`WASD`) com **olhar e ataque sempre travados na direção do mouse** em combate; **andar de costas (recuo)** contra a mira reduz a velocidade em **35%** (`BACKPEDAL_SPEED_MULT = 0.65`), toca a passada em reverso, exibe chevron âmbar no chão e aviso `◀ RECUANDO (-35%)`. Dash com i-frames (`Espaço`); Ponteiro de Ferro (`Q` / botão direito) com Vulnerabilidade +30%; Maestria de Troca (trocar arma = próximo golpe crítico + empurrão); Desafiando a Morte (`R`): 6 s imortal, oculta arma, ativa **Forma Bestial (combo de 4 golpes em postura `raged`)** que cura por acerto |
+| Arsenal | **Espada Longa** (3 golpes: Swing H, Swing V, Estocada frontal), **Machado Pesado** (3 golpes: Swing H, Slam V, Giro 360°) e **Lança** (baú; 5 golpes: Estocada lenta, 3 estocadas rápidas, Avanço final). Todos os ataques usam **spritesheets 2.5D integrados por golpe** (4 quadros em 3 direções `down`/`up`/`side`) pareados com **efeitos PixelFX calibrados** (`assets/vfx/pixelfx/`). Troca/dash/morte cancelam golpes pendentes |
+| HUD & Escolha | Retrato dinâmico de Azlan (normal / `raged`), barra de XP contínua no topo, atributos `FOR · DEX · CON`, pills de estado (`★ CRÍTICO GARANTIDO`, `◀ RECUANDO (-35%)`), medalhão central de relógio/chefe, cartas de escolha por categoria (Dash/Passiva/Ativa) e **minimapa `ARENA TÁTICA`** em tempo real |
 | Melhoria inicial | Escolha Dash II, Passiva II ou Ativa II antes da run |
 | Level up | 3 ofertas elegíveis: atributo FOR/DEX/CON (+2), arma faltante ou proficiência, infusão Fogo/Raio (I–III) em arma identificada; fallbacks úteis; XP excedente gera vários níveis |
 | Infusões | Fogo: queimadura. Raio: salta para 1–3 inimigos. Fogo III + Raio III em armas diferentes: **Plasma** (Fogo marca, Raio detona em área) |
 | Inimigos | Zumbi (perseguidor), Esqueleto Ágil (rápido), Arauto Sombrio (atira e mantém distância), Zumbi Couraçado (elite, resiste a empurrão) |
 | Chefe | Zumbi Elite aos 5:30: Investida, Anel de Almas, Túmulos Abertos; antecipação no chão = área real; recuperação com dano extra; fúria abaixo de 50% invoca zumbis |
-| Arena | Paredes, blocos e pilares com colisão, iluminação 2D, Fonte de Vitalidade (cura 40%, recarrega em 90 s), baú de arma |
-| Taverna | Cômodo navegável: Forja (+10% dano/nível, sucata+ouro) e Altar (+15 HP/nível, XP); compra persiste e muda o fogo da forja e o brilho do altar |
+| Arena | Paredes com estandartes/grades, blocos e pilares com chanfro superior em 3 px, barris de canto, iluminação 2D, **Praça Central** em pedra com 4 braseiros acesos (`PixelFX`), **Santuário azul** na Fonte de Vitalidade (cura 40%, recarrega em 90 s) e **Alcova arenosa** no Baú de arma |
+| Taverna | Cômodo navegável: parede norte em enxaimel variado, janelas altas iluminadas, balcão ao noroeste, tapete carmesim até a porta da dungeon, partículas douradas de poeira, Forja em lareira de pedra (+10% dano/nível, sucata+ouro), Altar em dais azul (+15 HP/nível, XP) e resumo de progressão permanente no painel |
 | Economia | Vitória entrega tudo; derrota mantém 40% da sucata e 50% do XP, sem ouro (GDD 13.0). Resultado aplicado uma única vez por run |
 | Áudio | 26 efeitos e 2 trilhas em loop, sintetizados proceduralmente (sem licenças de terceiros) |
 
@@ -41,8 +42,9 @@ As ações são garantidas em código (`GameManager._ensure_input_actions`), ent
 - `scripts/enemies/enemy.gd` (horda) e `boss_zombie_elite.gd` (herda de `Enemy`).
 - `scripts/dungeon/`: arena, diretor de encontros, coletáveis, interações, `map_builder.gd`.
 - `scripts/ui/`: HUD, cartas de escolha, pausa, resultado, menu, `ui_kit.gd` (estilo).
-- `scripts/vfx/`: rastro de golpe, números, explosões, raios, antecipações, luz.
-- Novos assets em `assets/sprites/game2d/` e `assets/audio/game2d/`. O fundo xadrez "falso" do EliteCaster foi removido para virar o sprite do chefe.
+- `scripts/vfx/`: `pixel_fx.gd` (reprodutor de spritesheets `assets/vfx/pixelfx/` via `.png` + `.json`), `slash_fx.gd`, números de dano, explosões, raios, antecipações e luz.
+- Novos assets em `assets/sprites/game2d/azlan/{sword,axe,spear,raged}/` (animações 2.5D quadro a quadro por golpe), `assets/vfx/pixelfx/` e `assets/audio/game2d/`.
+- QA automatizado em `scenes/tests/smoke_2d.tscn` (`scripts/tests/smoke_2d.gd`), validado em Godot 4.6.1 com **38 verificações e 0 falhas** (fluxo menu → taverna → dungeon, compras/save, recuo -35%, combos, PixelFX, chefe, vitória e derrota).
 
 ## Arquivos substituídos
 
@@ -50,16 +52,13 @@ As ações são garantidas em código (`GameManager._ensure_input_actions`), ent
 
 ## Limitações conhecidas
 
-- O código foi escrito e revisado estaticamente fora do editor (Godot não estava disponível no ambiente de desenvolvimento). Primeira abertura no editor pode apontar ajustes pontuais de sintaxe/API; o fluxo inteiro ainda precisa de um playtest real.
-- Personagens não têm animação quadro a quadro: andar, ataques e dano são procedurais (balanço, rotação da arma, flashes). Os sprites são frontais; a direção é dada pelo espelhamento.
-- Balanceamento (HP, dano, curva de XP 4+3·nível, ritmo de spawn) é hipótese a validar.
-- Sem remapeamento de teclas em jogo e sem suporte a controle.
-- A base 0.1 da branch `codex/prototype` (save/level up anteriores) não estava acessível nesta sessão; este pacote parte da base da raiz.
+- Balanceamento de longo prazo (curva de HP/dano, curva de XP `4 + 3·nível`, percentual de recuo `-35%` e ritmo de spawn) ainda depende de playtests completos além da suíte automatizada.
+- Inimigos usam animações procedurais simples sobre sprites frontais espelhados (diferente de Azlan, que já possui spritesheets 2.5D dedicados por direção e golpe).
+- Sem remapeamento de teclas em jogo e sem suporte a controle (gamepad).
+- A base 0.1 da branch `codex/prototype` (save/level up anteriores) não estava acessível na criação deste pacote; este protótipo parte da base da raiz.
 
-## Ferramentas pedidas (MCP/skills)
+## Ferramentas utilizadas / configuradas
 
-Instalar MCPs e plugins acontece no seu computador, não nesta sessão em nuvem (sem rede para instalar pacotes):
-
-- **pixelfx** (efeitos em pixel art, MIT): no Claude Code, `/plugin marketplace add patch-gg/pixelfx` e `/plugin install pixelfx@pixelfx`. Exporta spritesheets PNG + JSON para Godot — bom próximo passo para trocar os efeitos desenhados em código (`scripts/vfx/`) por animações de fogo/raio/explosão.
-- **google-flow-mcp** (imagens/vídeo via Google Flow): `npm install`, copiar `config/flow.config.example.json` para `config/flow.config.json`, preencher conta e perfil do Chrome, registrar no Claude Code com `claude mcp add`. Usa sua conta Google (AI Pro recomendado).
-- **blender-mcp** e **blender-skills**: voltados a 3D. Com o jogo em 2D, não são necessários; só valem para renderizar sprites a partir de modelos 3D, se essa técnica for desejada.
+- **pixelfx** (efeitos em pixel art, MIT): integrado — spritesheets PNG + JSON exportados em `assets/vfx/pixelfx/` e reproduzidos por `scripts/vfx/pixel_fx.gd` nos ataques, tochas e braseiros.
+- **google-flow-mcp** (geração de spritesheets 2.5D de Azlan via Google Flow): utilizado na produção das folhas em `assets/sprites/game2d/azlan/`.
+- **blender-mcp** e **blender-skills**: voltados a 3D; ficam em espera para eventual retomada da direção 3D (seção 14 do GDD).

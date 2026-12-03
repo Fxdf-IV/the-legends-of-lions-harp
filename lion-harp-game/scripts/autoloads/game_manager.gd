@@ -86,6 +86,22 @@ func is_playing() -> bool:
 	return state == GameState.PLAYING
 
 
+var _hitstop_active: bool = false
+
+
+func hitstop(duration: float = 0.04, time_scale: float = 0.06) -> void:
+	if _hitstop_active or DisplayServer.get_name() == "headless":
+		return
+	if get_tree().paused:
+		return
+	_hitstop_active = true
+	Engine.time_scale = clampf(time_scale, 0.02, 1.0)
+	get_tree().create_timer(duration, true, false, true).timeout.connect(func():
+		Engine.time_scale = 1.0
+		_hitstop_active = false
+	)
+
+
 # ─── Configurações ───────────────────────────────────────────────────────────
 func _apply_display_settings() -> void:
 	set_fullscreen(bool(SaveManager.get_setting("fullscreen")), false)

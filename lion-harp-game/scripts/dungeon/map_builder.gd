@@ -1,18 +1,26 @@
 # scripts/dungeon/map_builder.gd
-# Montagem de cenário 2D top-down com as texturas Kenney (CC0) do projeto.
+# Montagem de cenário 2D top-down HD-2D com normal maps, sombras e oclusores dinâmicos.
 class_name MapBuilder
 extends RefCounted
 
 const TEX_DIR: String = "res://assets/textures/PNG/"
 const SPRITE_DIR: String = "res://assets/sprites/game2d/"
 
+static var _tex_cache: Dictionary = {}
+
 
 static func tex(name: String) -> Texture2D:
-	return load(TEX_DIR + name + ".png")
+	var key: String = "t:" + name
+	if not _tex_cache.has(key):
+		_tex_cache[key] = load(TEX_DIR + name + ".png")
+	return _tex_cache[key]
 
 
 static func sprite_tex(name: String) -> Texture2D:
-	return load(SPRITE_DIR + name + ".png")
+	var key: String = "s:" + name
+	if not _tex_cache.has(key):
+		_tex_cache[key] = load(SPRITE_DIR + name + ".png")
+	return _tex_cache[key]
 
 
 # Sprite repetido cobrindo um retângulo (piso, faixas de parede)
@@ -28,6 +36,10 @@ static func tiled(parent: Node, texture: Texture2D, rect: Rect2, modulate: Color
 	s.z_index = z
 	parent.add_child(s)
 	return s
+
+
+static func tiled_lit(parent: Node, texture: Texture2D, rect: Rect2, modulate: Color = Color.WHITE, z: int = -10, normal_strength: float = 2.6) -> Sprite2D:
+	return tiled(parent, EnvUtil.normal_canvas_tex(texture, normal_strength), rect, modulate, z)
 
 
 # Corpo de colisão retangular (camada 1 = cenário)
@@ -59,23 +71,48 @@ static func solid_circle(parent: Node, pos: Vector2, radius: float) -> StaticBod
 	return body
 
 
-# Bloco de parede visto de cima: tampo escuro + face frontal de tijolos.
-# O nó fica na base do bloco para ordenar corretamente com y-sort.
+# Bloco de parede visto de cima: tampo com normal map + face frontal + sombra no piso + LightOccluder2D.
 static func wall_block(ysort_parent: Node, rect: Rect2, top_tex: Texture2D, face_tex: Texture2D, top_mod: Color, face_mod: Color, face_h: float = 56.0) -> Node2D:
 	var root := Node2D.new()
 	root.position = Vector2(rect.position.x, rect.end.y)
 	ysort_parent.add_child(root)
+
+	var ao := ColorRect.new()
+	ao.color = Color(0.0, 0.0, 0.0, 0.36)
+	ao.position = Vector2(-4, 2)
+	ao.size = Vector2(rect.size.x + 8, 14)
+	ao.z_index = -2
+	ao.z_as_relative = false
+	root.add_child(ao)
+
 	var top_rect := Rect2(Vector2(0, -rect.size.y - face_h * 0.5), Vector2(rect.size.x, rect.size.y))
-	var top: Sprite2D = tiled(root, top_tex, top_rect, top_mod, 0)
+	var top: Sprite2D = tiled_lit(root, top_tex, top_rect, top_mod, 0, 2.2)
 	top.z_as_relative = true
+	var bevel := ColorRect.new()
+	bevel.color = Color(0.58, 0.59, 0.76, 0.32)
+	bevel.position = Vector2(0, -face_h * 0.5 - 3.0)
+	bevel.size = Vector2(rect.size.x, 3.0)
+	root.add_child(bevel)
 	var face_rect := Rect2(Vector2(0, -face_h * 0.5), Vector2(rect.size.x, face_h * 0.5 + 6.0))
-	var face: Sprite2D = tiled(root, face_tex, face_rect, face_mod, 0)
+	var face: Sprite2D = tiled_lit(root, face_tex, face_rect, face_mod, 0, 3.0)
 	face.z_as_relative = true
+
+	var occ := LightOccluder2D.new()
+	var poly := OccluderPolygon2D.new()
+	poly.polygon = PackedVector2Array([
+		Vector2(2, -rect.size.y + 2),
+		Vector2(rect.size.x - 2, -rect.size.y + 2),
+		Vector2(rect.size.x - 2, -2),
+		Vector2(2, -2),
+	])
+	occ.occluder = poly
+	root.add_child(occ)
+
 	solid_rect(root, Rect2(Vector2(0, -rect.size.y), rect.size))
 	return root
 
 
-static func prop(ysort_parent: Node, pos: Vector2, texture: Texture2D, scale: float = 1.0, solid_radius: float = 0.0) -> Sprite2D:
+static func prop(ysort_parent: Node, pos: Vector2, texture: Texture2D, scale: float = 1.0, solid_radius: float = 0.0, cast_shadow: bool = false) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = texture
 	s.scale = Vector2(scale, scale)
@@ -84,5 +121,18 @@ static func prop(ysort_parent: Node, pos: Vector2, texture: Texture2D, scale: fl
 	s.position = pos
 	ysort_parent.add_child(s)
 	if solid_radius > 0.0:
+		var sh: Sprite2D = EnvUtil.make_shadow(solid_radius * 1.35 / scale, 0.48)
+		s.add_child(sh)
 		solid_circle(s, Vector2.ZERO, solid_radius / scale)
+	if cast_shadow and solid_radius > 0.0:
+		var occ := LightOccluder2D.new()
+		var poly := OccluderPolygon2D.new()
+		var r: float = (solid_radius * 0.85) / scale
+		var pts := PackedVector2Array()
+		for i in range(8):
+			var a: float = TAU * i / 8.0
+			pts.append(Vector2(cos(a) * r, sin(a) * r * 0.65 - 6.0))
+		poly.polygon = pts
+		occ.occluder = poly
+		s.add_child(occ)
 	return s

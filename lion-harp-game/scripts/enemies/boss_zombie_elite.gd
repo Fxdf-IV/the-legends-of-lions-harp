@@ -25,6 +25,8 @@ var _charge_dir: Vector2 = Vector2.RIGHT
 var _charge_hit: bool = false
 var _slam_points: Array = []
 var _ring_waves_left: int = 0
+var _ghost_t: float = 0.0
+var _rage_embers: CPUParticles2D = null
 
 
 func _ready() -> void:
@@ -32,6 +34,10 @@ func _ready() -> void:
 	knockback_resist = 0.08
 	_pattern_order.shuffle()
 	_phase_t = 1.5
+	if _mat != null:
+		_mat.set_shader_parameter("outline_width", 1.8)
+		_mat.set_shader_parameter("outline_color", Color(0.55, 0.35, 0.95, 0.9))
+		_mat.set_shader_parameter("dissolve_edge_color", Color(0.75, 0.3, 1.0, 1.0))
 
 
 func _think(delta: float) -> void:
@@ -137,8 +143,9 @@ func _fire_ring(offset: bool) -> void:
 
 
 func _slam(p: Vector2) -> void:
-	BurstFX.spawn(get_parent(), p, Color(1.0, 0.3, 0.2), SLAM_RADIUS, 16, true, 0.45)
+	BurstFX.spawn(get_parent(), p, Color(1.0, 0.3, 0.2), SLAM_RADIUS, 16, true, 0.45, "dark-explosion")
 	AudioManager.play("explosion", 0.7)
+	GameManager.hitstop(0.038)
 	if _target != null and is_instance_valid(_target) and _target.global_position.distance_to(p) <= SLAM_RADIUS:
 		if _target.has_method("take_damage"):
 			_target.take_damage(24, self)
@@ -148,6 +155,10 @@ func _enrage() -> void:
 	enraged = true
 	move_speed *= 1.25
 	_tint = Color(1.25, 0.85, 0.85)
+	_rage_embers = EnvUtil.make_embers(Color(0.95, 0.35, 1.0, 0.85), Color(1.0, 0.2, 0.25, 0.0), 18, Vector2(30, 18), 55.0, 1.2)
+	_rage_embers.position = Vector2(0, -_height * 0.45)
+	add_child(_rage_embers)
+	PixelFX.spawn(get_parent(), "fire-ring", global_position, {"scale": Vector2(1.1, 1.0), "modulate": Color(1.2, 0.45, 1.4, 1.0), "speed_scale": 1.5})
 	AudioManager.play("boss_roar", 1.0, 0.0)
 	EventBus.emit_signal("screen_shake_requested", 12.0)
 	EventBus.emit_signal("hint_requested", "O Zumbi Elite entrou em fúria!", 2.5)
@@ -179,9 +190,55 @@ func _compute_separation() -> Vector2:
 	return Vector2.ZERO
 
 
+func _animate(delta: float) -> void:
+	super._animate(delta)
+	if dead or _sprite == null or _mat == null:
+		return
+	var pulse: float = 0.5 + 0.5 * sin(_bob_t * 3.5)
+	match _phase:
+		Phase.TELEGRAPH:
+			_sprite.scale = Vector2(_scale * 0.94, _scale * 1.1)
+			_mat.set_shader_parameter("outline_width", 2.2)
+			_mat.set_shader_parameter("outline_color", Color(1.0, 0.25, 0.35, 0.95))
+			_mat.set_shader_parameter("rim_color", Color(1.0, 0.3, 0.4, 0.4 + 0.25 * pulse))
+		Phase.ACTION:
+			_sprite.scale = Vector2(_scale * 1.12, _scale * 0.9)
+			_mat.set_shader_parameter("outline_width", 2.0)
+			_mat.set_shader_parameter("outline_color", Color(0.95, 0.4, 1.0, 0.95))
+			_mat.set_shader_parameter("rim_color", Color(0.95, 0.5, 1.0, 0.45))
+			if _pattern == 0:
+				_ghost_t -= delta
+				if _ghost_t <= 0.0:
+					_ghost_t = 0.045
+					var ghost := Sprite2D.new()
+					ghost.texture = _sprite.texture
+					ghost.flip_h = _sprite.flip_h
+					ghost.scale = _sprite.scale
+					ghost.offset = _sprite.offset
+					ghost.modulate = Color(0.75, 0.35, 1.0, 0.5)
+					ghost.material = EnvUtil.additive_material()
+					get_parent().add_child(ghost)
+					ghost.global_position = global_position
+					var tw: Tween = ghost.create_tween()
+					tw.tween_property(ghost, "modulate:a", 0.0, 0.22)
+					tw.tween_callback(ghost.queue_free)
+		Phase.RECOVER:
+			var pant: float = sin(_bob_t * 1.3) * 0.035
+			_sprite.scale = Vector2(_scale * (1.13 + pant), _scale * (0.82 - pant))
+			_mat.set_shader_parameter("outline_width", 1.8)
+			_mat.set_shader_parameter("outline_color", Color(0.45, 0.95, 1.0, 0.9))
+			_mat.set_shader_parameter("rim_color", Color(0.45, 0.95, 1.0, 0.25 + 0.15 * pulse))
+		_:
+			var base_col := Color(1.0, 0.3, 0.5, 0.95) if enraged else Color(0.55, 0.35, 0.95, 0.85)
+			_mat.set_shader_parameter("outline_width", 2.0 if enraged else 1.6)
+			_mat.set_shader_parameter("outline_color", base_col)
+			_mat.set_shader_parameter("rim_color", Color(base_col.r, base_col.g, base_col.b, 0.25 if enraged else 0.0))
+
+
 func _on_death() -> void:
 	RunData.boss_defeated = true
 	AudioManager.play("boss_roar", 1.0, 0.0)
+	GameManager.hitstop(0.08)
 	EventBus.emit_signal("screen_shake_requested", 14.0)
-	BurstFX.spawn(get_parent(), global_position + Vector2(0, -80), Color(0.8, 0.4, 1.0), 220.0, 40, true, 0.9)
+	BurstFX.spawn(get_parent(), global_position + Vector2(0, -80), Color(0.8, 0.4, 1.0), 220.0, 40, true, 0.9, "dark-explosion")
 	EventBus.emit_signal("boss_defeated", boss_id)
