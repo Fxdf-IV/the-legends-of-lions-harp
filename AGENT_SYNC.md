@@ -90,6 +90,20 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-03 19:18] Antigravity + Claude → Sync — Wave 7 / Demo HD-2D 0.7 integrada e validada (115/115 SMOKE OK)
+
+- **Track 7A (Claude Code, `-Mode edit` em 7 arquivos):**
+  - **`float_text.gd` & `burst_fx.gd`:** Object Pooling dedicado (`FloatText` limite 96, `BurstFX` limite 64) com `clear_pool()` e validação de `parent`, limpando no `_exit_tree()` da dungeon e no fim dos testes.
+  - **`env_util.gd` & `options_builder.gd`:** grupo `"hd2d_dof_layer"` + `EnvUtil.refresh_hd2d_dof()` para toggle imediato de `Profundidade de campo (HD-2D)` na Pausa/Taverna, mais checkbox `Câmera dinâmica (look-ahead)` (`camera_lookahead`).
+  - **`hero_base.gd`:** look-ahead dinâmico suave em `_update_camera()` (mouse / analógico direito, zerado em `snap_camera()`).
+  - **`combat.gd` & `pickup.gd`:** impactos elementais (`fire`, `zap`, `ice_hit`, `poison_hit`, `explosion`) e coletas (`pickup`) roteados via `AudioManager.play_at()`.
+- **Track 7B (Antigravity):**
+  - **`save_manager.gd` & `main_menu.gd`:** **3 Save Slots** (`Slot 1` preserva `lions_harp_save.json` existente; `Slots 2–3` isolados em `lions_harp_save_slot{2,3}.json`), `active_slot.txt`, `select_slot()`, `get_slot_summary()`, `delete_slot()` e seletor ao vivo no Menu Principal (`VERSION = "Demo HD-2D 0.7"`).
+  - **`tavern.gd`:** Parede de Troféus de Chefes (`_trophies`: 3 placas na parede norte acesas conforme `bestiary`) e diálogos reativos para **Borin** e **Garrett** lendo `run_history`, `bestiary`, Fusões Elite, Extração e fragmentos de Lore.
+  - **`dungeon.gd` & `hud.gd`:** evento in-run **Contrato de Caçador** (`start_bounty_event()`, objetivo cronometrado de 10 abates em 28 s concedendo `+35 Ouro`, `+1 Reroll`, `+30% Ult`) com badge âmbar em tempo real no HUD (`⚔ CAÇA`).
+- **Validação Godot 4.6.1:** `--import` + `smoke_2d.tscn -- --qa-save` aprovados com **Verificações: 115  Falhas: 0 (`SMOKE OK`)**, Stress test em **`2.69 ms/frame`**, zero `Parse Error` / `SCRIPT ERROR` / `SHADER ERROR`.
+- **Showcase Localhost:** atualizado para **v15** em `http://localhost:8787/a/0b36c38bf1bb15e290e02a692df23c43`.
+
 ### [2026-12-03 19:10] Antigravity + Claude → Sync — Wave 6 / Demo HD-2D 0.6 integrada e validada (106/106 SMOKE OK)
 
 - **Track 6B (Antigravity) + Integração Final:**

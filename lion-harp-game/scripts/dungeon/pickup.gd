@@ -106,12 +106,12 @@ func attract() -> void:
 func _collect() -> void:
 	var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
 	if kind == "xp":
-		AudioManager.play("pickup", 0.35, 0.15)
+		AudioManager.play_at("pickup", global_position, 0.35, 0.15)
 		var xp_amt: int = maxi(1, int(round(float(value) * (RunData.get_xp_mult() if RunData.has_method("get_xp_mult") else 1.0))))
 		if dungeon != null and dungeon.has_method("on_xp_collected"):
 			dungeon.on_xp_collected(xp_amt)
 	else:
-		AudioManager.play("pickup", 0.45, 0.0)
+		AudioManager.play_at("pickup", global_position, 0.45, 0.0)
 		var gold_amt: int = maxi(1, int(round(float(value) * RunData.get_gold_mult())))
 		RunData.add_gold(gold_amt)
 	_release()

@@ -2,7 +2,7 @@
 # Menu principal: jogar (taverna), opções, controles, apagar progresso e sair.
 extends Control
 
-const VERSION: String = "Demo HD-2D 0.6"
+const VERSION: String = "Demo HD-2D 0.7"
 
 var _main_box: VBoxContainer
 var _sub_panel: PanelContainer
@@ -12,6 +12,9 @@ var _t: float = 0.0
 var _azlan: TextureRect
 var _azlan_base_y: float = 0.0
 var _azlan_halo: TextureRect
+var _slot_buttons: Array[Button] = []
+var _slot_summary_label: Label
+var _stats_label: Label
 
 
 func _ready() -> void:
@@ -100,6 +103,18 @@ func _ready() -> void:
 	_main_box = VBoxContainer.new()
 	_main_box.add_theme_constant_override("separation", 10)
 	left.add_child(_main_box)
+	var slot_row := HBoxContainer.new()
+	slot_row.add_theme_constant_override("separation", 8)
+	_main_box.add_child(slot_row)
+	_slot_buttons.clear()
+	for si in range(1, SaveManager.MAX_SLOTS + 1):
+		var sb := UIKit.button("Slot %d" % si, 15, 101)
+		sb.pressed.connect(_on_select_slot.bind(si))
+		slot_row.add_child(sb)
+		_slot_buttons.append(sb)
+	_slot_summary_label = UIKit.label("", 13, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_main_box.add_child(_slot_summary_label)
+
 	var b_play := UIKit.button("Jogar", 24, 320)
 	b_play.pressed.connect(func(): GameManager.goto_tavern())
 	_main_box.add_child(b_play)
@@ -114,8 +129,9 @@ func _ready() -> void:
 	_main_box.add_child(b_quit)
 	b_play.grab_focus.call_deferred()
 
-	var stats := UIKit.label("Runs: %d  ·  Vitórias: %d  ·  Melhor tempo: %s" % [SaveManager.get_value("runs"), SaveManager.get_value("wins"), UIKit.format_time(float(SaveManager.data.get("best_time", 0.0)))], 15, UIKit.C_MUTED)
-	left.add_child(stats)
+	_stats_label = UIKit.label("", 15, UIKit.C_MUTED)
+	left.add_child(_stats_label)
+	_refresh_slot_ui()
 
 	var ver := UIKit.label(VERSION + " · Godot 4.6", 13, UIKit.C_MUTED)
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -201,8 +217,42 @@ func _on_reset(b: Button) -> void:
 		b.text = "Confirmar: apagar tudo?"
 		return
 	SaveManager.reset_progress()
+	_refresh_slot_ui()
 	b.text = "Progresso apagado"
 	b.disabled = true
+
+
+func _on_select_slot(slot: int) -> void:
+	AudioManager.play("ui_click", 0.75, 0.0)
+	SaveManager.select_slot(slot)
+	AudioManager.refresh_music_volume()
+	if GameManager.has_method("apply_saved_keybindings"):
+		GameManager.apply_saved_keybindings()
+	_refresh_slot_ui()
+
+
+func _refresh_slot_ui() -> void:
+	var active: int = SaveManager.active_slot
+	for i in range(_slot_buttons.size()):
+		var s_idx: int = i + 1
+		var b: Button = _slot_buttons[i]
+		var sum: Dictionary = SaveManager.get_slot_summary(s_idx)
+		var is_act: bool = s_idx == active
+		b.text = ("★ Slot %d" % s_idx) if is_act else ("Slot %d" % s_idx)
+		b.disabled = is_act
+		b.modulate = Color(1.15, 1.05, 0.75) if is_act else (Color(0.95, 0.95, 0.95) if bool(sum["exists"]) else Color(0.7, 0.72, 0.76))
+	var cur: Dictionary = SaveManager.get_slot_summary(active)
+	if _slot_summary_label != null:
+		if not bool(cur["exists"]) and int(cur["runs"]) == 0:
+			_slot_summary_label.text = "Slot %d · Novo jogo" % active
+		else:
+			_slot_summary_label.text = "Slot %d · Forja Nv %d · Altar Nv %d · %d ouro · %d lore" % [
+				active, int(cur["forge_level"]), int(cur["altar_level"]), int(cur["gold"]), int(cur["lore_count"]),
+			]
+	if _stats_label != null:
+		_stats_label.text = "Runs: %d  ·  Vitórias: %d  ·  Melhor tempo: %s" % [
+			SaveManager.get_value("runs"), SaveManager.get_value("wins"), UIKit.format_time(float(SaveManager.data.get("best_time", 0.0))),
+		]
 
 
 func _unhandled_input(event: InputEvent) -> void:

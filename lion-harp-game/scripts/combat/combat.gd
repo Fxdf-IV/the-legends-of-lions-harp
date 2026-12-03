@@ -97,7 +97,7 @@ static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int,
 					if RunData.plasma_active:
 						enemy.mark_plasma(6.0)
 				if not detonated_acid:
-					AudioManager.play("fire", 0.35)
+					AudioManager.play_at("fire", pos, 0.35)
 			"lightning":
 				var detonated: bool = false
 				if RunData.plasma_active and is_instance_valid(enemy) and enemy.is_plasma_marked():
@@ -110,19 +110,19 @@ static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int,
 					detonated = true
 				_chain_lightning(hero, world, enemy, pos, damage * 0.45 * elem_mult, lvl)
 				if not detonated:
-					AudioManager.play("zap", 0.45)
+					AudioManager.play_at("zap", pos, 0.45)
 			"ice":
 				if is_instance_valid(enemy) and not enemy.dead and enemy.has_method("apply_chill"):
 					enemy.apply_chill(0.15 + lvl * 0.08, 2.5)
 					if RunData.has_fusion("frost_thunder"):
 						enemy.mark_frost(6.0)
-				AudioManager.play("ice_hit", 0.55)
+				AudioManager.play_at("ice_hit", pos, 0.55)
 			"poison":
 				if is_instance_valid(enemy) and not enemy.dead and enemy.has_method("apply_poison"):
 					enemy.apply_poison((2.0 + lvl * 2.0) * elem_mult, 0.06 + lvl * 0.04, 3.0)
 					if RunData.has_fusion("acid_venom"):
 						enemy.mark_acid(6.0)
-				AudioManager.play("poison_hit", 0.55)
+				AudioManager.play_at("poison_hit", pos, 0.55)
 	return dealt
 
 
@@ -153,7 +153,7 @@ static func _chain_lightning(hero: Node2D, world: Node, source: Node, from: Vect
 static func plasma_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_damage: float) -> void:
 	var dmg: float = (25.0 + weapon_damage * 0.9) * RunData.get_elemental_damage_mult()
 	BurstFX.spawn(world, pos + Vector2(0, -20), RunData.ELEMENT_COLORS["plasma"], PLASMA_RADIUS, 22, true, 0.5, "plasma-explosion")
-	AudioManager.play("explosion", 0.8)
+	AudioManager.play_at("explosion", pos, 0.8)
 	GameManager.hitstop(0.05)
 	EventBus.emit_signal("screen_shake_requested", 7.0)
 	if hero != null and hero.has_method("punch_zoom"):
@@ -174,7 +174,7 @@ static func frost_thunder_detonation(hero: Node2D, world: Node, target: Node, po
 	if is_instance_valid(target) and not target.dead and target.has_method("apply_stun"):
 		target.apply_stun(2.5)
 	BurstFX.spawn(world, pos + Vector2(0, -24), RunData.ELEMENT_COLORS["frost_thunder"], 105.0, 18, true, 0.42)
-	AudioManager.play("ice_hit", 0.85)
+	AudioManager.play_at("ice_hit", pos, 0.85)
 	GameManager.hitstop(0.04)
 	EventBus.emit_signal("screen_shake_requested", 5.5)
 	for e in hero.get_tree().get_nodes_in_group("enemy"):
@@ -191,7 +191,7 @@ static func frost_thunder_detonation(hero: Node2D, world: Node, target: Node, po
 static func acid_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_damage: float) -> void:
 	var dmg: float = (22.0 + weapon_damage * 0.8) * RunData.get_elemental_damage_mult()
 	BurstFX.spawn(world, pos + Vector2(0, -20), RunData.ELEMENT_COLORS["acid_venom"], 120.0, 20, true, 0.45)
-	AudioManager.play("poison_hit", 0.85)
+	AudioManager.play_at("poison_hit", pos, 0.85)
 	GameManager.hitstop(0.045)
 	EventBus.emit_signal("screen_shake_requested", 6.5)
 	for e in hero.get_tree().get_nodes_in_group("enemy"):

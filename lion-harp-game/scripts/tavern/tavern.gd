@@ -53,6 +53,7 @@ var _menu_layer: CanvasLayer
 var _open_station: String = ""
 var _chronicle_tab: String = "history"
 var _flicker: float = 0.0
+var _trophies: Array = []
 
 
 func _ready() -> void:
@@ -156,6 +157,7 @@ func _build_room() -> void:
 		var wl: PointLight2D = LightUtil.make_light(Color(1.0, 0.85, 0.55), 0.78, 2.0)
 		wl.position = Vector2(x, 115)
 		add_child(wl)
+	_build_trophy_wall()
 
 	world = Node2D.new()
 	world.y_sort_enabled = true
@@ -376,8 +378,20 @@ func _talk_to_borin(_h: Node) -> void:
 	AudioManager.play("ui_click", 0.7, 0.0)
 	var forge_lvl: int = SaveManager.get_value("forge_level")
 	var runs: int = SaveManager.get_value("runs")
+	var bestiary: Dictionary = SaveManager.data.get("bestiary", {})
+	var hist: Array = SaveManager.data.get("run_history", [])
+	var last: Dictionary = hist[0] if (not hist.is_empty() and typeof(hist[0]) == TYPE_DICTIONARY) else {}
+	var all_bosses: bool = int(bestiary.get("boss", 0)) > 0 and int(bestiary.get("armored_knight", 0)) > 0 and int(bestiary.get("plague_lord", 0)) > 0
 	var line: String
-	if forge_lvl == 0:
+	if all_bosses:
+		line = "Borin: Todos os três troféus brilham na parede, Azlan! Até o aço da Lion's Harp canta com orgulho."
+	elif not last.is_empty() and not (last.get("fusions", []) as Array).is_empty():
+		line = "Borin: Senti o calor dessa Fusão Elite daqui de cima! Duas infusões bem casadas valem por dez escudos."
+	elif not last.is_empty() and bool(last.get("extracted", false)):
+		line = "Borin: Voltou inteiro com o Cristal de Fuga e trouxe tudo no alforje. Sábia decisão!"
+	elif not last.is_empty() and bool(last.get("victory", false)):
+		line = "Borin: Limpou a cripta como um verdadeiro leão! Venha gastar essa sucata na Forja."
+	elif forge_lvl == 0:
 		line = "Borin: Precisa de uma lâmina afiada, Azlan? A Forja está ali atrás."
 	elif runs < 3:
 		line = "Borin: Nv %d na Forja. Ainda aprendendo o peso do aço, hein?" % forge_lvl
@@ -390,14 +404,74 @@ func _talk_to_garrett(_h: Node) -> void:
 	AudioManager.play("ui_click", 0.7, 0.0)
 	var active_meal: String = String(SaveManager.data.get("active_meal", ""))
 	var wins: int = SaveManager.get_value("wins")
+	var hist: Array = SaveManager.data.get("run_history", [])
+	var last: Dictionary = hist[0] if (not hist.is_empty() and typeof(hist[0]) == TYPE_DICTIONARY) else {}
+	var lore_n: int = (SaveManager.data.get("lore_fragments", []) as Array).size()
 	var line: String
 	if active_meal != "" and MEALS.has(active_meal):
 		line = "Garrett: Já separei sua encomenda — %s, pronta para a próxima jornada." % String(MEALS[active_meal]["title"])
+	elif not last.is_empty() and bool(last.get("extracted", false)):
+		line = "Garrett: O portal azul cuspiu você direto no pátio com %d abates no bolso. Boa escapada!" % int(last.get("kills", 0))
+	elif not last.is_empty() and bool(last.get("victory", false)):
+		line = "Garrett: %d abates e %d chefes caídos na última incursão! O barril de hidromel agradece." % [int(last.get("kills", 0)), int(last.get("bosses", 0))]
+	elif lore_n >= 3:
+		line = "Garrett: Você já reuniu %d fragmentos da Crônica da Harpa. As histórias antigas estão voltando." % lore_n
 	elif wins == 0:
 		line = "Garrett: Ainda não trouxe nenhuma vitória para casa, hã? A Cozinha está sempre aberta."
 	else:
 		line = "Garrett: %d vitórias e ainda de pé — isso merece um gole de hidromel." % wins
 	_show_hint(line)
+
+
+func _build_trophy_wall() -> void:
+	_trophies.clear()
+	var bestiary: Dictionary = SaveManager.data.get("bestiary", {})
+	var defs: Array = [
+		["boss", "Zumbi Elite", 315.0, Color(0.75, 0.35, 1.0)],
+		["armored_knight", "Cavaleiro Couraçado", 495.0, Color(0.4, 0.82, 1.0)],
+		["plague_lord", "Senhor da Peste", 950.0, Color(0.45, 0.95, 0.35)],
+	]
+	for d in defs:
+		var bid: String = String(d[0])
+		var title: String = String(d[1])
+		var px: float = float(d[2])
+		var col: Color = d[3]
+		var kills: int = int(bestiary.get(bid, 0))
+		var unlocked: bool = kills > 0
+		var sp := Sprite2D.new()
+		sp.texture = _build_trophy_texture(col, unlocked)
+		sp.position = Vector2(px, 66.0)
+		sp.z_index = -15
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(sp)
+		if unlocked:
+			var tl: PointLight2D = LightUtil.make_light(col, 0.42, 1.1)
+			tl.position = Vector2(0, 8)
+			sp.add_child(tl)
+		_trophies.append({"id": bid, "title": title, "unlocked": unlocked, "kills": kills, "sprite": sp})
+
+
+func _build_trophy_texture(accent: Color, unlocked: bool) -> ImageTexture:
+	var w: int = 40
+	var h: int = 46
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var frame := Color(0.46, 0.34, 0.18) if unlocked else Color(0.24, 0.20, 0.18)
+	var bg := Color(0.20, 0.14, 0.10) if unlocked else Color(0.11, 0.10, 0.11)
+	var emblem := accent if unlocked else Color(0.22, 0.22, 0.24, 0.65)
+	for y in range(2, h - 2):
+		for x in range(3, w - 3):
+			var border: bool = x <= 5 or x >= w - 6 or y <= 4 or y >= h - 5
+			img.set_pixel(x, y, frame if border else bg)
+	var cx: float = w * 0.5
+	var cy: float = h * 0.48
+	for y in range(10, h - 10):
+		for x in range(8, w - 8):
+			var dist: float = Vector2(x - cx, y - cy).length()
+			if dist <= 10.5:
+				var c: Color = emblem.lightened(0.25) if (unlocked and dist <= 5.5) else emblem
+				img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
 
 
 func _build_ui() -> void:

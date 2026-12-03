@@ -30,6 +30,8 @@ var _back_pill: PanelContainer
 var _curse_pill: PanelContainer
 var _curse_label: Label
 var _crystal_pill: PanelContainer
+var _bounty_pill: PanelContainer
+var _bounty_label: Label
 var _plasma_label: Label
 var _beast_label: Label
 var _boss_box: VBoxContainer
@@ -328,6 +330,12 @@ func _build() -> void:
 	_crystal_pill.add_child(UIKit.label("❖ CRISTAL PRONTO", 12, Color(0.45, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 2))
 	_crystal_pill.visible = false
 	pills_row.add_child(_crystal_pill)
+	_bounty_pill = PanelContainer.new()
+	_bounty_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.24, 0.16, 0.04, 0.94), Color(1.0, 0.78, 0.25)))
+	_bounty_label = UIKit.label("⚔ CAÇA 0/10 · 28s", 12, Color(1.0, 0.85, 0.35), HORIZONTAL_ALIGNMENT_CENTER, 2)
+	_bounty_pill.add_child(_bounty_label)
+	_bounty_pill.visible = false
+	pills_row.add_child(_bounty_pill)
 
 	# Medalhão do Relógio & Chefe (centro superior)
 	var t_panel := UIKit.panel(UIKit.bg(0.84), Color(0.35, 0.38, 0.32, 0.85))
@@ -522,6 +530,11 @@ func _process(delta: float) -> void:
 			_curse_label.text = "☠ MALDIÇÃO 2× · %ds" % int(ceil(RunData.curse_time_left))
 	if _crystal_pill != null:
 		_crystal_pill.visible = RunData.has_escape_crystal
+	if _bounty_pill != null:
+		var b_on: bool = dungeon != null and bool(dungeon.get("bounty_active"))
+		_bounty_pill.visible = b_on
+		if b_on:
+			_bounty_label.text = "⚔ CAÇA %d/%d · %ds" % [int(dungeon.get("bounty_kills")), int(dungeon.get("bounty_target")), int(ceil(float(dungeon.get("bounty_time_left"))))]
 
 	# Relógio
 	_timer_label.text = UIKit.format_time(RunData.run_time)

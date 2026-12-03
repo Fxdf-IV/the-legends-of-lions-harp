@@ -63,6 +63,11 @@ func _run() -> void:
 	check(SaveManager.get_value("altar_level") == 1, "compra do altar")
 	tavern._close_station_panel()
 	check(tavern._borin != null and tavern._garrett != null, "taverna possui NPCs vivos (Borin e Garrett)")
+	check(tavern._trophies.size() == 3, "Taverna exibe parede com 3 placas de troféus de chefes")
+	tavern._talk_to_borin(tavern.hero)
+	check(tavern._hint_label.text.begins_with("Borin:"), "Borin responde com diálogo contextual")
+	tavern._talk_to_garrett(tavern.hero)
+	check(tavern._hint_label.text.begins_with("Garrett:"), "Garrett responde com diálogo contextual")
 	tavern._open_station_panel(tavern.hero, "kitchen")
 	await frames(2)
 	check(SaveManager.buy_meal("stew", 20) and String(SaveManager.data.get("active_meal", "")) == "stew", "Cozinha vende refeição e salva active_meal")
@@ -94,6 +99,14 @@ func _run() -> void:
 	check(v3_mig.has("run_history") and v3_mig.has("bestiary") and v3_mig.has("lore_fragments"), "SaveManager migra v3→v4 com histórico, bestiário e lore")
 	SaveManager.set_keybinding("dash", [{"type": "key", "code": KEY_SHIFT}])
 	check(SaveManager.get_keybindings().has("dash"), "SaveManager persiste remapeamento de teclas")
+	SaveManager.select_slot(2)
+	SaveManager.data["gold"] = 77
+	SaveManager.save_game()
+	var s2_sum: Dictionary = SaveManager.get_slot_summary(2)
+	SaveManager.select_slot(1)
+	check(int(s2_sum.get("gold", 0)) == 77 and SaveManager.get_value("gold") != 77, "SaveManager isola múltiplos slots de save (Slots 1-3)")
+	SaveManager.delete_slot(2)
+	SaveManager.select_slot(1)
 	SaveManager.reset_progress()
 	SaveManager.reset_keybindings()
 	GameManager.reset_input_bindings()
@@ -145,6 +158,8 @@ func _clear_all_caches() -> void:
 	LightUtil.clear_cache()
 	Enemy.clear_cache()
 	Projectile.clear_cache()
+	FloatText.clear_pool()
+	BurstFX.clear_pool()
 	UIKit.clear_cache()
 
 
@@ -502,6 +517,13 @@ func _demo_04_and_stress_run() -> void:
 	check(AudioManager._pool_2d.size() == AudioManager.SPATIAL_POOL_SIZE, "AudioManager inicializa pool espacial AudioStreamPlayer2D")
 	var dof_layer: CanvasLayer = EnvUtil.add_hd2d_tilt_shift(d, 0.75)
 	check(dof_layer != null and is_instance_valid(dof_layer), "Shader tilt-shift HD-2D compila e instancia CanvasLayer")
+	SaveManager.set_setting("hd2d_dof", false)
+	EnvUtil.refresh_hd2d_dof(get_tree())
+	var dof_off_ok: bool = not dof_layer.visible
+	SaveManager.set_setting("hd2d_dof", true)
+	EnvUtil.refresh_hd2d_dof(get_tree())
+	check(dof_off_ok and dof_layer.visible, "Toggle de DoF HD-2D atualiza grupos em tempo real")
+	check(hero.get("_cam_lookahead") is Vector2, "HeroBase mantém offset dinâmico de look-ahead da câmera")
 	var b_near := BossZombieElite.new()
 	b_near.setup("boss", 1.0, hero)
 	b_near.position = hero.global_position + Vector2(90, 0)
@@ -532,6 +554,25 @@ func _demo_04_and_stress_run() -> void:
 	var avg_ms: float = float(Time.get_ticks_usec() - t0) / 1000.0 / 20.0
 	print("  info Stress 60 inimigos + 120 pickups: %.2f ms/frame" % avg_ms)
 	check(avg_ms < 250.0, "stress test headless conclui sem travamentos (%.2f ms/frame)" % avg_ms)
+
+	# Demo 0.7: Pooling FloatText/BurstFX + Evento Contrato de Caçador
+	BurstFX.spawn(d.world, hero.global_position, Color.GOLD, 50.0, 8, false, 0.08)
+	FloatText.spawn(d.world, hero.global_position, "POOL", Color.WHITE, 18)
+	await get_tree().create_timer(0.8, true).timeout
+	check(BurstFX._pool.size() > 0 and FloatText._pool.size() > 0, "Object Pooling recicla nós de BurstFX e FloatText")
+	var gold_pre_bounty: int = RunData.gold
+	var rr_pre_bounty: int = RunData.rerolls_left
+	d.start_bounty_event(2, 25.0)
+	check(d.bounty_active and d.bounty_target == 2, "Evento Contrato de Caçador ativa objetivo cronometrado no dungeon")
+	var kill_cnt: int = 0
+	for be in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(be) and not bool(be.get("dead")):
+			be.take_hit(99999.0, {})
+			kill_cnt += 1
+			if kill_cnt >= 2:
+				break
+	await frames(2)
+	check(not d.bounty_active and RunData.gold >= gold_pre_bounty + 35 and RunData.rerolls_left == rr_pre_bounty + 1, "Cumprir Contrato de Caçador concede +35 Ouro, +1 Reroll e fecha objetivo")
 
 	# Cristal de Fuga & Portal de Extração
 	RunData.add_gold(90)

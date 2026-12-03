@@ -36,8 +36,19 @@ static func add_options(parent: Control) -> void:
 	dof.text = "Profundidade de campo (HD-2D)"
 	dof.button_pressed = bool(SaveManager.get_setting("hd2d_dof"))
 	dof.add_theme_font_size_override("font_size", 17)
-	dof.toggled.connect(func(on: bool): SaveManager.set_setting("hd2d_dof", on))
+	dof.toggled.connect(func(on: bool):
+		SaveManager.set_setting("hd2d_dof", on)
+		if parent.is_inside_tree():
+			EnvUtil.refresh_hd2d_dof(parent.get_tree())
+	)
 	parent.add_child(dof)
+	var la := CheckBox.new()
+	la.text = "Câmera dinâmica (look-ahead)"
+	var cam_la: Variant = SaveManager.get_setting("camera_lookahead")
+	la.button_pressed = bool(cam_la) if cam_la != null else true
+	la.add_theme_font_size_override("font_size", 17)
+	la.toggled.connect(func(on: bool): SaveManager.set_setting("camera_lookahead", on))
+	parent.add_child(la)
 	var fs := CheckBox.new()
 	fs.text = "Tela cheia (F11)"
 	fs.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

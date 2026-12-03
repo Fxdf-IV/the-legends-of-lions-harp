@@ -26,6 +26,7 @@ var _impulse: Vector2 = Vector2.ZERO
 var _shake: float = 0.0
 var _shake_t: float = 0.0
 var _cam_kick: Vector2 = Vector2.ZERO
+var _cam_lookahead: Vector2 = Vector2.ZERO
 var _zoom_punch: float = 0.0
 var _base_zoom: Vector2 = Vector2.ONE
 var _facing_dir: String = "down"
@@ -108,6 +109,7 @@ func set_light_enabled(enabled: bool) -> void:
 func snap_camera() -> void:
 	if _camera != null:
 		_camera.reset_smoothing()
+	_cam_lookahead = Vector2.ZERO
 
 
 func is_dead() -> bool:
@@ -166,6 +168,21 @@ func _update_camera(delta: float) -> void:
 	_zoom_punch = lerpf(_zoom_punch, 0.0, 1.0 - exp(-9.0 * delta))
 	if shake_mult > 0.01:
 		off += _cam_kick * shake_mult
+	var la_set: Variant = SaveManager.get_setting("camera_lookahead")
+	var la_on: bool = bool(la_set) if la_set != null else true
+	if la_on and combat_enabled and not input_locked and state != HeroState.DEAD:
+		var target_la := Vector2.ZERO
+		var stick := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+		if stick.length() > 0.28:
+			target_la = stick.normalized() * 34.0
+		else:
+			var to_m: Vector2 = get_global_mouse_position() - (global_position + ATTACK_ORIGIN)
+			if to_m.length() > 40.0:
+				target_la = (to_m * 0.085).limit_length(42.0)
+		_cam_lookahead = _cam_lookahead.lerp(target_la, 1.0 - exp(-6.0 * delta))
+	else:
+		_cam_lookahead = _cam_lookahead.lerp(Vector2.ZERO, 1.0 - exp(-8.0 * delta))
+	off += _cam_lookahead
 	_camera.offset = off
 	_camera.zoom = _base_zoom * (1.0 + _zoom_punch * shake_mult)
 

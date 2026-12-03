@@ -238,10 +238,21 @@ static func add_hd2d_tilt_shift(parent: Node, strength: float = 0.75) -> CanvasL
 		mat.set_shader_parameter("blur_strength", strength)
 		rect.material = mat
 	layer.add_child(rect)
+	layer.add_to_group("hd2d_dof_layer")
 	parent.add_child(layer)
 	var dof_setting: Variant = SaveManager.get_setting("hd2d_dof")
 	layer.visible = bool(dof_setting) if dof_setting != null else true
 	return layer
+
+
+static func refresh_hd2d_dof(tree: SceneTree) -> void:
+	if tree == null:
+		return
+	var dof_setting: Variant = SaveManager.get_setting("hd2d_dof")
+	var on: bool = bool(dof_setting) if dof_setting != null else true
+	for layer in tree.get_nodes_in_group("hd2d_dof_layer"):
+		if is_instance_valid(layer):
+			layer.visible = on
 
 
 static func make_entity_material() -> ShaderMaterial:

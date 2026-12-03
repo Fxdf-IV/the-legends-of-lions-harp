@@ -103,6 +103,12 @@ var _invasion_time: float = 210.0
 var _invasion_done: bool = false
 var _invader_ref: Enemy = null
 var _fountain_cd: float = 0.0
+var bounty_active: bool = false
+var bounty_kills: int = 0
+var bounty_target: int = 10
+var bounty_time_left: float = 0.0
+var _bounty_done: bool = false
+var _bounty_time: float = 145.0
 
 var _modal: int = 0
 var _menu_open: bool = false
@@ -141,10 +147,12 @@ func _ready() -> void:
 		]
 		_merchant_times = [420.0, 720.0]
 		_invasion_time = 480.0
+		_bounty_time = 145.0
 	else:
 		boss_schedule = [{"time": BOSS_TIME, "type": "boss"}]
 		_merchant_times = [160.0]
 		_invasion_time = 210.0
+		_bounty_time = 130.0
 	boss_index = 0
 	boss_time = float(boss_schedule[0]["time"])
 	_inner = ARENA.grow(-WALL)
@@ -477,6 +485,11 @@ func _process(delta: float) -> void:
 		RunData.curse_time_left = maxf(0.0, RunData.curse_time_left - delta)
 		if RunData.curse_time_left <= 0.0:
 			EventBus.emit_signal("hint_requested", "A Maldição da Dungeon se dissipou.", 3.0)
+	if bounty_active:
+		bounty_time_left = maxf(0.0, bounty_time_left - delta)
+		if bounty_time_left <= 0.0:
+			bounty_active = false
+			EventBus.emit_signal("hint_requested", "Contrato de Caçador expirou.", 3.0)
 	_update_hints()
 	_update_director(delta)
 	if _fountain_cd > 0.0:
@@ -538,6 +551,9 @@ func _update_director(delta: float) -> void:
 	if not _invasion_done and t >= _invasion_time and not _boss_spawned:
 		_invasion_done = true
 		spawn_elite_invasion()
+	if not _bounty_done and t >= _bounty_time and not _boss_spawned:
+		_bounty_done = true
+		start_bounty_event()
 	if _merchant != null and is_instance_valid(_merchant):
 		_merchant_timer -= delta
 		if _merchant_timer <= 0.0:
@@ -761,11 +777,40 @@ func spawn_elite_invasion() -> Enemy:
 	return inv
 
 
+func start_bounty_event(target_kills: int = 10, duration: float = 28.0) -> void:
+	if bounty_active:
+		return
+	_bounty_done = true
+	bounty_active = true
+	bounty_kills = 0
+	bounty_target = maxi(1, target_kills)
+	bounty_time_left = maxf(5.0, duration)
+	var btypes := ["common", "runner", "ranged", "shielded"]
+	for i in range(4):
+		var bp: Vector2 = _find_spawn_point()
+		if bp != Vector2.INF:
+			spawn_enemy(btypes[i % btypes.size()], bp)
+	AudioManager.play("portal_open", 0.7, 0.15)
+	EventBus.emit_signal("hint_requested", "CONTRATO DE CAÇADOR: abata %d inimigos em %d s (+35 Ouro, +1 Reroll, +30%% Ult)!" % [bounty_target, int(round(bounty_time_left))], 5.5)
+
+
 # ─── Recompensas ─────────────────────────────────────────────────────────────
 func _on_enemy_killed(enemy: Node) -> void:
 	RunData.kills += 1
 	if enemy != null:
 		RunData.record_enemy_kill(String(enemy.get("type_id")))
+	if bounty_active:
+		bounty_kills += 1
+		if bounty_kills >= bounty_target:
+			bounty_active = false
+			RunData.add_gold(35)
+			RunData.rerolls_left += 1
+			RunData.ultimate_charge = minf(100.0, RunData.ultimate_charge + 30.0)
+			EventBus.emit_signal("ultimate_charge_changed", RunData.ultimate_charge)
+			AudioManager.play("level_up", 0.75, 0.1)
+			if hero != null and is_instance_valid(hero):
+				BurstFX.spawn(world, hero.global_position + Vector2(0, -34), Color(1.0, 0.82, 0.28), 85.0, 16, true, 0.45)
+			EventBus.emit_signal("hint_requested", "Contrato de Caçador cumprido! +35 Ouro · +1 Reroll · +30%% Ult.", 5.0)
 	var pos: Vector2 = enemy.global_position
 	if enemy == _invader_ref:
 		_invader_ref = null
@@ -1038,3 +1083,5 @@ func _finish(victory: bool, cause: String, is_extraction: bool = false) -> void:
 func _exit_tree() -> void:
 	Pickup.clear_pool()
 	Projectile.clear_pool()
+	FloatText.clear_pool()
+	BurstFX.clear_pool()

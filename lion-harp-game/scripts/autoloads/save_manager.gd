@@ -8,7 +8,11 @@ var save_dir: String = "user://"
 const SAVE_FILE: String = "lions_harp_save.json"
 const TMP_FILE: String = "lions_harp_save.tmp"
 const BAK_FILE: String = "lions_harp_save.bak"
+const ACTIVE_SLOT_FILE: String = "active_slot.txt"
+const MAX_SLOTS: int = 3
 const SAVE_VERSION: int = 4
+
+var active_slot: int = 1
 
 const LORE_CODEX: Array = [
 	{
@@ -79,12 +83,86 @@ func _ready() -> void:
 	data = _default_data()
 	if "--qa-save" in OS.get_cmdline_user_args():
 		use_qa_dir()
+	active_slot = _read_active_slot()
 	load_game()
 
 
 func use_qa_dir() -> void:
 	save_dir = "user://qa/"
 	DirAccess.make_dir_recursive_absolute(save_dir)
+
+
+func _slot_file(slot: int, suffix: String) -> String:
+	var s: int = clampi(slot, 1, MAX_SLOTS)
+	if s == 1:
+		return "lions_harp_save." + suffix
+	return "lions_harp_save_slot%d.%s" % [s, suffix]
+
+
+func _read_active_slot() -> int:
+	var path: String = save_dir + ACTIVE_SLOT_FILE
+	if not FileAccess.file_exists(path):
+		return 1
+	var f: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return 1
+	var txt: String = f.get_as_text().strip_edges()
+	f.close()
+	var parsed: int = int(txt) if txt.is_valid_int() else 1
+	return clampi(parsed, 1, MAX_SLOTS)
+
+
+func _write_active_slot(slot: int) -> void:
+	var f: FileAccess = FileAccess.open(save_dir + ACTIVE_SLOT_FILE, FileAccess.WRITE)
+	if f != null:
+		f.store_string(str(clampi(slot, 1, MAX_SLOTS)))
+		f.close()
+
+
+func select_slot(slot: int) -> void:
+	active_slot = clampi(slot, 1, MAX_SLOTS)
+	_write_active_slot(active_slot)
+	load_game()
+
+
+func get_slot_summary(slot: int) -> Dictionary:
+	var s: int = clampi(slot, 1, MAX_SLOTS)
+	var path: String = save_dir + _slot_file(s, "json")
+	var exists: bool = FileAccess.file_exists(path) or FileAccess.file_exists(save_dir + _slot_file(s, "bak"))
+	var d: Dictionary
+	if s == active_slot:
+		d = data
+	else:
+		var loaded: Variant = _read_json(path)
+		if loaded == null:
+			loaded = _read_json(save_dir + _slot_file(s, "bak"))
+		d = _sanitize(loaded) if typeof(loaded) == TYPE_DICTIONARY else _default_data()
+	return {
+		"slot": s,
+		"exists": exists,
+		"runs": int(d.get("runs", 0)),
+		"wins": int(d.get("wins", 0)),
+		"gold": int(d.get("gold", 0)),
+		"scrap": int(d.get("scrap", 0)),
+		"forge_level": int(d.get("forge_level", 0)),
+		"altar_level": int(d.get("altar_level", 0)),
+		"lore_count": (d.get("lore_fragments", []) as Array).size() if typeof(d.get("lore_fragments", [])) == TYPE_ARRAY else 0,
+	}
+
+
+func delete_slot(slot: int) -> void:
+	var s: int = clampi(slot, 1, MAX_SLOTS)
+	var dir: DirAccess = DirAccess.open(save_dir)
+	if dir != null:
+		for suf in ["json", "bak", "tmp"]:
+			var fname: String = _slot_file(s, suf)
+			if dir.file_exists(fname):
+				dir.remove(fname)
+	if s == active_slot:
+		var settings: Dictionary = data["settings"].duplicate(true)
+		data = _default_data()
+		data["settings"] = settings
+		data["contracts"] = _initial_contracts()
 
 
 func _default_data() -> Dictionary:
@@ -111,6 +189,7 @@ func _default_data() -> Dictionary:
 			"screen_shake": true,
 			"flashes": true,
 			"hd2d_dof": true,
+			"camera_lookahead": true,
 			"shake_intensity": 1.0,
 			"auto_pause_unfocus": true,
 			"keybindings": {},
@@ -120,20 +199,26 @@ func _default_data() -> Dictionary:
 
 # ─── Leitura / escrita ───────────────────────────────────────────────────────
 func load_game() -> void:
-	var loaded: Variant = _read_json(save_dir + SAVE_FILE)
+	var save_f: String = _slot_file(active_slot, "json")
+	var bak_f: String = _slot_file(active_slot, "bak")
+	var loaded: Variant = _read_json(save_dir + save_f)
 	if loaded == null:
-		loaded = _read_json(save_dir + BAK_FILE)
+		loaded = _read_json(save_dir + bak_f)
 		if loaded != null:
 			push_warning("[SaveManager] Save principal inválido; backup restaurado.")
 	if loaded == null:
 		data = _default_data()
+		data["contracts"] = _initial_contracts()
 		return
 	data = _sanitize(loaded)
 
 
 func save_game() -> void:
+	var save_f: String = _slot_file(active_slot, "json")
+	var tmp_f: String = _slot_file(active_slot, "tmp")
+	var bak_f: String = _slot_file(active_slot, "bak")
 	var text: String = JSON.stringify(data, "\t")
-	var f: FileAccess = FileAccess.open(save_dir + TMP_FILE, FileAccess.WRITE)
+	var f: FileAccess = FileAccess.open(save_dir + tmp_f, FileAccess.WRITE)
 	if f == null:
 		push_error("[SaveManager] Não foi possível gravar o save (%s)." % FileAccess.get_open_error())
 		return
@@ -142,12 +227,12 @@ func save_game() -> void:
 	var dir: DirAccess = DirAccess.open(save_dir)
 	if dir == null:
 		return
-	if dir.file_exists(SAVE_FILE):
-		if dir.file_exists(BAK_FILE):
-			dir.remove(BAK_FILE)
-		dir.copy(save_dir + SAVE_FILE, save_dir + BAK_FILE)
-		dir.remove(SAVE_FILE)
-	var err: int = dir.rename(TMP_FILE, SAVE_FILE)
+	if dir.file_exists(save_f):
+		if dir.file_exists(bak_f):
+			dir.remove(bak_f)
+		dir.copy(save_dir + save_f, save_dir + bak_f)
+		dir.remove(save_f)
+	var err: int = dir.rename(tmp_f, save_f)
 	if err != OK:
 		push_error("[SaveManager] Falha ao finalizar o save: %d" % err)
 
@@ -182,6 +267,7 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 		clean["settings"]["screen_shake"] = bool(s.get("screen_shake", true))
 		clean["settings"]["flashes"] = bool(s.get("flashes", true))
 		clean["settings"]["hd2d_dof"] = bool(s.get("hd2d_dof", true))
+		clean["settings"]["camera_lookahead"] = bool(s.get("camera_lookahead", true))
 		clean["settings"]["shake_intensity"] = clampf(float(s.get("shake_intensity", 1.0 if bool(s.get("screen_shake", true)) else 0.0)), 0.0, 1.0)
 		clean["settings"]["auto_pause_unfocus"] = bool(s.get("auto_pause_unfocus", true))
 		var kb: Variant = s.get("keybindings", {})
@@ -317,7 +403,7 @@ func get_value(key: String) -> int:
 
 func get_setting(key: String) -> Variant:
 	var v: Variant = data["settings"].get(key)
-	if v == null and (key == "flashes" or key == "hd2d_dof"):
+	if v == null and (key == "flashes" or key == "hd2d_dof" or key == "camera_lookahead"):
 		return true
 	return v
 

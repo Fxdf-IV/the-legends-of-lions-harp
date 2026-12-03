@@ -67,6 +67,12 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **Estética HD-2D Tilt-Shift (`hd2d_tilt_shift.gdshader`, `env_util.gd`, `options_builder.gd`, `save_manager.gd`):** filtro suave de profundidade de campo nas bordas superior/inferior (`SCREEN_UV.y < 0.18` e `> 0.82`) ativo na Dungeon e Taverna e alternável em Opções (`hd2d_dof`).
   - **Linha de Visão & Desacoplamento (`combat.gd`, `weapon_hit_resolver.gd`, `hero_azlan.gd`):** `Combat.has_line_of_sight()` bloqueia `_chain_lightning` e explosões Elite atrás de paredes; `WeaponHitResolver` extrai despacho de hitboxes/dano de `HeroAzlan._on_move_hit()`. `VERSION = "Demo HD-2D 0.6"`.
   - **QA:** `smoke_2d.tscn` validado em Godot 4.6.1 com **106 verificações e 0 falhas (`SMOKE OK`)** e stress test em **2.61 ms/frame**.
+- **Demo HD-2D 0.7 (03/12/2026 — Object Pooling VFX, Look-Ahead, 3 Save Slots, Taverna Viva & Contrato de Caçador):**
+  - **Object Pooling VFX (`float_text.gd`, `burst_fx.gd`, `dungeon.gd`):** pool reutilizável de `FloatText` (limite 96) e `BurstFX` (limite 64) limpo em `_exit_tree()`, reduzindo alocações em hordas densas.
+  - **Câmera Look-Ahead, Toggle Live de DoF & Áudio Espacial (`hero_base.gd`, `env_util.gd`, `options_builder.gd`, `combat.gd`, `pickup.gd`):** câmera acompanha suavemente mouse/analógico direito (`camera_lookahead`), toggle de `hd2d_dof` atualiza `"hd2d_dof_layer"` imediatamente e sons elementais/coletas usam `AudioManager.play_at()`.
+  - **3 Save Slots (`save_manager.gd`, `main_menu.gd`):** Slots 1–3 independentes (Slot 1 mantendo compatibilidade com `lions_harp_save.json`), seletor + resumo ao vivo no Menu Principal (`VERSION = "Demo HD-2D 0.7"`).
+  - **Taverna Viva & Contrato de Caçador (`tavern.gd`, `dungeon.gd`, `hud.gd`):** 3 placas de troféus de chefes acesas via `bestiary`, falas reativas de Borin e Garrett baseadas em `run_history`/`lore_fragments`, e evento cronometrado `Contrato de Caçador` no dungeon (`+35 Ouro`, `+1 Reroll`, `+30% Ult`, pill no HUD).
+  - **QA:** `smoke_2d.tscn` validado em Godot 4.6.1 com **115 verificações e 0 falhas (`SMOKE OK`)** e stress test em **2.69 ms/frame**.
 
 ## Controles padrão
 
