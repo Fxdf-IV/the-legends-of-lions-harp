@@ -13,6 +13,12 @@ static func add_options(parent: Control) -> void:
 	shake.add_theme_font_size_override("font_size", 17)
 	shake.toggled.connect(func(on: bool): SaveManager.set_setting("screen_shake", on))
 	parent.add_child(shake)
+	var flashes := CheckBox.new()
+	flashes.text = "Flashes de luz intensos"
+	flashes.button_pressed = bool(SaveManager.get_setting("flashes"))
+	flashes.add_theme_font_size_override("font_size", 17)
+	flashes.toggled.connect(func(on: bool): SaveManager.set_setting("flashes", on))
+	parent.add_child(flashes)
 	var fs := CheckBox.new()
 	fs.text = "Tela cheia (F11)"
 	fs.button_pressed = DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN

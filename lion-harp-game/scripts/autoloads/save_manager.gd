@@ -49,7 +49,7 @@ func _default_data() -> Dictionary:
 		"runs": 0,
 		"wins": 0,
 		"best_time": 0.0,
-		"settings": {"music": 0.7, "sfx": 0.8, "fullscreen": false, "screen_shake": true},
+		"settings": {"music": 0.7, "sfx": 0.8, "fullscreen": false, "screen_shake": true, "flashes": true},
 	}
 
 
@@ -114,6 +114,7 @@ func _sanitize(raw: Dictionary) -> Dictionary:
 		clean["settings"]["sfx"] = clampf(float(s.get("sfx", 0.8)), 0.0, 1.0)
 		clean["settings"]["fullscreen"] = bool(s.get("fullscreen", false))
 		clean["settings"]["screen_shake"] = bool(s.get("screen_shake", true))
+		clean["settings"]["flashes"] = bool(s.get("flashes", true))
 	return clean
 
 
@@ -123,7 +124,10 @@ func get_value(key: String) -> int:
 
 
 func get_setting(key: String) -> Variant:
-	return data["settings"].get(key)
+	var v: Variant = data["settings"].get(key)
+	if v == null and key == "flashes":
+		return true
+	return v
 
 
 func set_setting(key: String, value: Variant) -> void:

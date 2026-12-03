@@ -110,6 +110,8 @@ static func plasma_explosion(hero: Node2D, world: Node, pos: Vector2, weapon_dam
 	AudioManager.play("explosion", 0.8)
 	GameManager.hitstop(0.05)
 	EventBus.emit_signal("screen_shake_requested", 7.0)
+	if hero != null and hero.has_method("punch_zoom"):
+		hero.punch_zoom(0.04)
 	for e in hero.get_tree().get_nodes_in_group("enemy"):
 		if e.dead:
 			continue

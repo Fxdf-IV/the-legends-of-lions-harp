@@ -54,6 +54,8 @@ var _flash_t: float = 0.0
 var _height: float = 80.0
 var _squash: Vector2 = Vector2.ONE
 var _was_drawing_status: bool = false
+var _hit_jitter: float = 0.0
+var _embers: CPUParticles2D = null
 
 # Status
 var _burn_time: float = 0.0
@@ -201,6 +203,11 @@ func _animate(delta: float) -> void:
 	_squash = _squash.lerp(Vector2.ONE, 1.0 - exp(-14.0 * delta))
 	if _sprite != null:
 		_sprite.rotation = sin(_bob_t) * 0.065 if moving else 0.0
+		if _hit_jitter > 0.0:
+			_hit_jitter = maxf(0.0, _hit_jitter - delta)
+			_sprite.position.x = randf_range(-2.5, 2.5) * (_hit_jitter / 0.12)
+		else:
+			_sprite.position.x = 0.0
 		_sprite.position.y = -absf(sin(_bob_t)) * 3.0 if moving else lerpf(_sprite.position.y, 0.0, 0.2)
 		var breath: float = 1.0 + sin(_bob_t * 0.6) * 0.02 if not moving else 1.0
 		_sprite.scale = Vector2(_scale * _squash.x / breath, _scale * _squash.y * breath)
@@ -242,6 +249,13 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 	var kb: Vector2 = info.get("knockback", Vector2.ZERO)
 	_knock += kb * knockback_resist
 	var crit: bool = bool(info.get("crit", false))
+	# Golpes diretos (com empurrão) tremem o alvo e soltam faíscas no ponto de contato;
+	# ticks de queimadura e saltos de raio têm a própria leitura (brasas / arco elétrico)
+	if info.has("knockback"):
+		_hit_jitter = 0.12
+		var from_dir: Vector2 = kb.normalized() if kb.length() > 1.0 else Vector2.ZERO
+		var spark_pos: Vector2 = global_position + Vector2(0, -_height * 0.5) - from_dir * radius * 0.6
+		BurstFX.spawn(get_parent(), spark_pos, Color(1.0, 0.82, 0.35) if crit else Color(1.0, 0.95, 0.85), 30.0 if crit else 20.0, 7 if crit else 4, false, 0.16)
 	var col: Color = Color(1.0, 0.85, 0.3) if crit else Color(1, 1, 1)
 	if info.has("color"):
 		col = info["color"]
@@ -255,6 +269,13 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 func apply_burn(damage_per_tick: float, duration: float) -> void:
 	_burn_damage = maxf(_burn_damage, damage_per_tick)
 	_burn_time = maxf(_burn_time, duration)
+	# Fogo se lê por brasas subindo (forma e movimento, não só cor)
+	if _embers == null:
+		_embers = EnvUtil.make_embers(Color(1.0, 0.72, 0.3, 0.95), Color(1.0, 0.25, 0.08, 0.7), 10, Vector2(radius * 0.7, 6.0), 52.0, 0.6)
+		_embers.preprocess = 0.0
+		_embers.position = Vector2(0, -_height * 0.35)
+		add_child(_embers)
+	_embers.emitting = true
 
 
 func apply_vulnerable(duration: float) -> void:
@@ -286,12 +307,16 @@ func _update_status(delta: float) -> void:
 			take_hit(_burn_damage, {"color": Color(1.0, 0.55, 0.2)})
 		if _burn_time <= 0.0:
 			_burn_damage = 0.0
+			if _embers != null:
+				_embers.emitting = false
 
 
 func die() -> void:
 	if dead:
 		return
 	dead = true
+	if _embers != null:
+		_embers.emitting = false
 	remove_from_group("enemy")
 	set_deferred("collision_layer", 0)
 	set_deferred("collision_mask", 0)
@@ -306,12 +331,30 @@ func die() -> void:
 			"z_index": 5,
 		})
 	_on_death()
+	if is_elite and type_id != "boss":
+		GameManager.hitstop(0.05)
+		EventBus.emit_signal("screen_shake_requested", 6.0)
+		BurstFX.spawn(get_parent(), global_position + Vector2(0, -_height * 0.5), Color(1.0, 0.72, 0.3), radius * 3.2, 16, true, 0.4)
+	# Pop de morte: flash branco e achatamento antes de dissolver
+	if _sprite != null:
+		var base_s: Vector2 = Vector2(_scale, _scale)
+		_sprite.scale = base_s * Vector2(1.28, 0.78)
+		var pop: Tween = create_tween()
+		pop.tween_property(_sprite, "scale", base_s * Vector2(0.92, 1.08), 0.08)
+		pop.tween_property(_sprite, "scale", base_s, 0.1)
+	if _mat != null:
+		_mat.set_shader_parameter("flash_amount", 1.0)
+		_mat.set_shader_parameter("flash_color", Color(1.0, 1.0, 1.0, 1.0))
 	var tw: Tween = create_tween()
 	if _mat != null:
 		tw.tween_method(func(v: float):
 			if _mat != null:
 				_mat.set_shader_parameter("dissolve_amount", v)
 		, 0.0, 1.0, 0.35)
+		tw.parallel().tween_method(func(v: float):
+			if _mat != null:
+				_mat.set_shader_parameter("flash_amount", v)
+		, 1.0, 0.0, 0.16)
 	else:
 		tw.tween_property(self, "modulate:a", 0.0, 0.35)
 	tw.tween_callback(queue_free)
@@ -324,9 +367,18 @@ func _on_death() -> void:
 # ─── Desenho: marcas e barra de vida (sombra usa Sprite2D dedicado) ──────────
 func _draw() -> void:
 	if _plasma_time > 0.0:
+		# Marca de Plasma: anel tracejado girando + núcleo pulsando (lê como "carga" prestes a detonar)
+		var pulse: float = 0.5 + 0.5 * sin(_bob_t * 5.0)
+		var spin: float = _bob_t * 1.6
+		var pc := Color(0.85, 0.35, 1.0, 0.9)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.38))
-		draw_arc(Vector2.ZERO, radius * 1.6, 0.0, TAU, 32, Color(0.85, 0.35, 1.0, 0.9), 4.0)
+		for i in range(6):
+			var a0: float = spin + i * TAU / 6.0
+			draw_arc(Vector2.ZERO, radius * 1.6, a0, a0 + TAU / 6.0 * 0.62, 8, pc, 4.0)
+		draw_arc(Vector2.ZERO, radius * (1.05 + 0.15 * pulse), 0.0, TAU, 24, Color(1.0, 0.6, 1.0, 0.25 + 0.35 * pulse), 2.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var top_p: float = -_height - 10.0 - 3.0 * pulse
+		draw_colored_polygon(PackedVector2Array([Vector2(0, top_p - 7), Vector2(5, top_p), Vector2(0, top_p + 7), Vector2(-5, top_p)]), Color(0.95, 0.55, 1.0, 0.75 + 0.25 * pulse))
 	if _vuln_time > 0.0:
 		var top: float = -_height - 14.0
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, top), Vector2(6, top), Vector2(0, top + 9)]), Color(1.0, 0.3, 0.3, 0.9))

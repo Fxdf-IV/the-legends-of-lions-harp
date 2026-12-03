@@ -30,6 +30,15 @@ func _setup(text: String, color: Color, size: int) -> void:
 	_label.position = Vector2(-60, -15)
 	add_child(_label)
 	_vel.x = randf_range(-20, 20)
+	# Pop de entrada (escala com rebote); críticos maiores, inclinados e mais demorados
+	var big: bool = size >= 22
+	scale = Vector2.ONE * (1.8 if big else 1.35)
+	if big:
+		rotation = randf_range(-0.14, 0.14)
+		_life = 0.9
+		_vel.y = -85.0
+	var tw: Tween = create_tween()
+	tw.tween_property(self, "scale", Vector2.ONE * (1.12 if big else 1.0), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _process(delta: float) -> void:

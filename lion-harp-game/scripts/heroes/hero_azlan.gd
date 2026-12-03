@@ -37,6 +37,16 @@ const ULT_CHARGE_PER_SWITCH: float = 8.0
 const ULT_HEAL_PER_HIT: float = 3.0
 const ULT_HEAL_CAP_PER_SWING: float = 12.0
 const BACKPEDAL_SPEED_MULT: float = 0.65
+const ACTIVE_TIME: float = 0.24
+const GHOST_INTERVAL: float = 0.026
+# Quadro de contato de cada folha 2.5D (calibrado nas spritesheets). O golpe segura a pose de
+# antecipação, passa rápido pelo intermediário e chega ao quadro de contato no instante exato do dano.
+const IMPACT_FRAME: Dictionary = {
+	"sword_atk_h": 1, "sword_atk_v": 3, "sword_atk_thrust": 2,
+	"axe_atk_h": 1, "axe_atk_v": 2,
+	"spear_atk_thrust": 1, "spear_atk_rapid": 2, "spear_atk_lunge": 2,
+	"raged_atk_claw": 1, "raged_atk_cross": 2, "raged_atk_pounce": 2,
+}
 
 enum HeroState {IDLE, MOVING, DASHING, ATTACKING, SKILL, DEAD}
 
@@ -68,6 +78,21 @@ var _facing_dir: String = "down"
 var _facing_left: bool = false
 var _mat: ShaderMaterial = null
 var _weapon_mat: ShaderMaterial = null
+# Atuação procedural sobre os quadros 2.5D (peso, inclinação, recuo, flashes)
+var _lean_kick: float = 0.0
+var _recoil: Vector2 = Vector2.ZERO
+var _white_flash: float = 0.0
+var _switch_flash: float = 0.0
+var _last_step: int = -1
+var _was_moving: bool = false
+var _prev_facing_key: String = ""
+var _ghost_t: float = 0.0
+var _shadow: Sprite2D
+# Câmera: tremor suave (ruído senoidal), empurrão direcional e "punch" de zoom
+var _shake_t: float = 0.0
+var _cam_kick: Vector2 = Vector2.ZERO
+var _zoom_punch: float = 0.0
+var _base_zoom: Vector2 = Vector2.ONE
 
 # Golpe em andamento (capturado no início do golpe)
 var _atk_move: ComboMove = null
@@ -122,9 +147,10 @@ func _build_nodes() -> void:
 	_tex_ult = sprite_ultimate if sprite_ultimate != null else load(SPRITE_DIR + "azlan_raged.png")
 	_beast_claws = _build_beast_claws()
 
+	_shadow = EnvUtil.make_shadow(24.0, 0.52)
+	add_child(_shadow)
 	_body_pivot = Node2D.new()
 	add_child(_body_pivot)
-	_body_pivot.add_child(EnvUtil.make_shadow(24.0, 0.52))
 	_sprite = AnimatedSprite2D.new()
 	_sprite.scale = Vector2(SPRITE_SCALE, SPRITE_SCALE)
 	_sprite.centered = true
@@ -170,6 +196,7 @@ func _build_nodes() -> void:
 	_camera.position_smoothing_speed = 7.0
 	add_child(_camera)
 	_camera.make_current()
+	_base_zoom = _camera.zoom
 
 	_light = LightUtil.make_light(Color(1.0, 0.85, 0.65), 1.0, 2.9, true)
 	_light.position = Vector2(0, -40)
@@ -428,12 +455,17 @@ func _physics_process(delta: float) -> void:
 			_dash_time -= delta
 			if _dash_time <= 0.0:
 				state = HeroState.IDLE
+				# Aterrissagem do dash: assenta o peso e levanta poeira na frente
+				_squash = Vector2(1.14, 0.88)
+				_lean_kick = -_dash_dir.x * 0.08
+				EnvUtil.make_dust_burst(get_parent(), global_position, _dash_dir, Color(0.85, 0.78, 0.66, 0.6), 6)
 		HeroState.SKILL:
 			is_backpedaling = false
 			velocity = _skill_dir * 620.0
 			_skill_time -= delta
 			if _skill_time <= 0.0:
 				state = HeroState.IDLE
+				_squash = Vector2(1.1, 0.92)
 		_:
 			is_backpedaling = false
 			var speed: float = move_speed * RunData.get_move_speed_mult()
@@ -464,12 +496,32 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_animate(delta)
+	_update_camera(delta)
+
+
+func _update_camera(delta: float) -> void:
+	var shake_on: bool = bool(SaveManager.get_setting("screen_shake"))
+	_shake_t += delta
+	var off: Vector2 = Vector2.ZERO
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 30.0)
-		var amount: float = _shake if bool(SaveManager.get_setting("screen_shake")) else 0.0
-		_camera.offset = Vector2(randf_range(-amount, amount), randf_range(-amount, amount))
-	else:
-		_camera.offset = Vector2.ZERO
+		if shake_on:
+			var n := Vector2(sin(_shake_t * 61.0) + 0.5 * sin(_shake_t * 23.0 + 1.3), cos(_shake_t * 57.0) + 0.5 * cos(_shake_t * 17.0 + 0.7)) / 1.5
+			off += n * _shake
+	_cam_kick = _cam_kick.lerp(Vector2.ZERO, 1.0 - exp(-14.0 * delta))
+	_zoom_punch = lerpf(_zoom_punch, 0.0, 1.0 - exp(-9.0 * delta))
+	if shake_on:
+		off += _cam_kick
+	_camera.offset = off
+	_camera.zoom = _base_zoom * (1.0 + (_zoom_punch if shake_on else 0.0))
+
+
+func kick_camera(v: Vector2) -> void:
+	_cam_kick += v
+
+
+func punch_zoom(amount: float) -> void:
+	_zoom_punch = maxf(_zoom_punch, amount)
 
 
 func _tick_timers(delta: float) -> void:
@@ -478,6 +530,8 @@ func _tick_timers(delta: float) -> void:
 	_switch_cd = maxf(0.0, _switch_cd - delta)
 	_iframes = maxf(0.0, _iframes - delta)
 	_hurt_flash = maxf(0.0, _hurt_flash - delta)
+	_white_flash = maxf(0.0, _white_flash - delta)
+	_switch_flash = maxf(0.0, _switch_flash - delta)
 	if _ult_active:
 		_ult_time -= delta
 		if _ult_time <= 0.0:
@@ -602,6 +656,8 @@ func _sync_sprite_offset() -> void:
 
 
 func _animate(delta: float) -> void:
+	if state == HeroState.DEAD:
+		return
 	if _atk_move != null:
 		_update_direction_25d(Vector2.from_angle(_atk_facing), true)
 	elif state == HeroState.SKILL:
@@ -623,34 +679,38 @@ func _animate(delta: float) -> void:
 			effective_flip = not _facing_left
 	_sprite.flip_h = effective_flip
 	var moving: bool = state == HeroState.MOVING
-	if moving:
-		var walk_cadence: float = (11.5 if _ult_active else 8.5) if is_backpedaling else (16.0 if _ult_active else 12.0)
-		_walk_t += delta * walk_cadence
-		_body_pivot.position.y = -absf(sin(_walk_t)) * (2.6 if is_backpedaling else (3.6 if _ult_active else 2.5))
-		if _ult_active:
-			_body_pivot.rotation = (-sin(_walk_t) * 0.05 if is_backpedaling else sin(_walk_t) * 0.08) + (-0.06 if _facing_left else 0.06)
-		else:
-			_body_pivot.rotation = -sin(_walk_t) * 0.025 if is_backpedaling else sin(_walk_t) * 0.03
-		_step_dust_t -= delta
-		if _step_dust_t <= 0.0:
-			_step_dust_t = 0.28 if is_backpedaling else (0.13 if _ult_active else 0.22)
-			var step_col := Color(1.0, 0.35, 0.14, 0.68) if _ult_active else Color(0.75, 0.72, 0.68, 0.45)
-			EnvUtil.make_dust_burst(get_parent(), global_position, -velocity, step_col, 5 if _ult_active else 4)
-	else:
-		_walk_t += delta * (4.2 if _ult_active else 2.6)
-		_step_dust_t = 0.05
-		_body_pivot.position.y = lerpf(_body_pivot.position.y, 0.0, 0.25)
-		_body_pivot.rotation = lerpf(_body_pivot.rotation, 0.0, 0.25)
+	var dashing: bool = state == HeroState.DASHING
+	# Transições de locomoção: arranque estica, parada assenta o peso
+	if _atk_move == null and not dashing:
+		if moving and not _was_moving:
+			_squash = Vector2(0.95, 1.06)
+		elif not moving and _was_moving:
+			_squash = Vector2(1.07, 0.94)
+	_was_moving = moving
+	# Virada de direção: pequeno "pop" para a troca de folha não parecer um corte seco
+	var facing_key: String = _facing_dir + ("L" if _facing_left else "R")
+	if facing_key != _prev_facing_key:
+		if _prev_facing_key != "" and _atk_move == null and not dashing:
+			_squash *= Vector2(0.94, 1.05)
+		_prev_facing_key = facing_key
 
-	# Reprodução do AnimatedSprite2D (Taverna, Espada/Machado/Lança por golpe ou Forma Bestial)
+	# Reprodução do AnimatedSprite2D. Golpes, Ativa e dash controlam o quadro manualmente
+	# (pose-chave sincronizada com o dano); andar/idle tocam livres.
 	var target_anim: String = anim_prefix + "idle_" + _facing_dir
 	var target_spd: float = 1.0
+	var manual_frame: int = -1
 	if _atk_move != null:
 		target_anim = _attack_anim_for_move(anim_prefix, _atk_move, _facing_dir)
-		target_spd = 0.4 / maxf(_atk_dur, 0.12)
+		target_spd = 0.0
+		manual_frame = _attack_frame(target_anim, _atk_t / maxf(_atk_dur, 0.01), _atk_hit_frac)
 	elif state == HeroState.SKILL:
 		target_anim = _skill_anim_for_active(anim_prefix, _facing_dir)
-		target_spd = 1.65
+		target_spd = 0.0
+		manual_frame = _attack_frame(target_anim, 1.0 - _skill_time / ACTIVE_TIME, 0.3)
+	elif dashing:
+		target_anim = anim_prefix + "walk_" + _facing_dir
+		target_spd = 0.0
+		manual_frame = 1
 	elif moving:
 		target_anim = anim_prefix + "walk_" + _facing_dir
 		var spd_ratio: float = clampf(velocity.length() / maxf(move_speed, 1.0), 0.55 if is_backpedaling else 0.75, 1.55)
@@ -658,13 +718,65 @@ func _animate(delta: float) -> void:
 	if _sprite.animation != target_anim:
 		_sprite.play(target_anim)
 	_sprite.speed_scale = target_spd
+	if manual_frame >= 0:
+		var fc: int = _sprite.sprite_frames.get_frame_count(_sprite.animation)
+		var mf: int = clampi(manual_frame, 0, maxi(fc - 1, 0))
+		if _sprite.frame != mf:
+			_sprite.frame = mf
 	_sync_sprite_offset()
+
+	# Passada sincronizada com os quadros: contato (0 e 2) no chão, passagem (1 e 3) no alto
+	var lift: float = 0.0
+	var lean: float = 0.0
+	if moving:
+		var n_frames: float = float(maxi(_sprite.sprite_frames.get_frame_count(_sprite.animation), 1))
+		var cyc: float = fposmod((float(_sprite.frame) + _sprite.frame_progress) / n_frames, 1.0)
+		var amp: float = 2.6 if is_backpedaling else (3.8 if _ult_active else 2.8)
+		lift = absf(sin(cyc * TAU)) * amp
+		_walk_t += delta * (16.0 if _ult_active else 12.0)
+		var step: int = int(floor(cyc * 2.0)) % 2
+		if step != _last_step:
+			_last_step = step
+			_squash *= Vector2(1.03, 0.97)
+			var step_col := Color(1.0, 0.35, 0.14, 0.68) if _ult_active else Color(0.75, 0.72, 0.68, 0.42)
+			EnvUtil.make_dust_burst(get_parent(), global_position, -velocity, step_col, 5 if _ult_active else 3)
+		# Inclinação na direção do movimento (no recuo o corpo pende para a mira)
+		var vx: float = clampf(velocity.x / maxf(move_speed, 1.0), -1.0, 1.0)
+		lean = vx * (-0.045 if is_backpedaling else (0.12 if _ult_active else 0.085))
+		lean += sin(cyc * TAU) * 0.018
+	else:
+		_last_step = -1
+		_walk_t += delta * (4.2 if _ult_active else 2.6)
+		# Idle: troca de peso lenta (a respiração fica na escala)
+		lean = sin(_walk_t * 0.55) * (0.022 if _ult_active else 0.012)
+	if dashing:
+		lean = _dash_dir.x * 0.2
+		lift = 3.0
+		_ghost_t -= delta
+		if _ghost_t <= 0.0:
+			_ghost_t = GHOST_INTERVAL
+			_spawn_ghost()
+	elif _atk_move != null:
+		lean = cos(_atk_facing) * 0.05
+
+	_lean_kick = lerpf(_lean_kick, 0.0, 1.0 - exp(-10.0 * delta))
+	_recoil = _recoil.lerp(Vector2.ZERO, 1.0 - exp(-16.0 * delta))
+	_body_pivot.rotation = 0.0
+	_body_pivot.skew = lerpf(_body_pivot.skew, clampf(lean + _lean_kick, -0.32, 0.32), 1.0 - exp(-14.0 * delta))
+	_body_pivot.position = Vector2(_recoil.x, lerpf(_body_pivot.position.y - _recoil.y * 0.5, -lift, 1.0 - exp(-22.0 * delta)) + _recoil.y * 0.5)
+	if _shadow != null:
+		var sh: float = 1.0 - clampf(-_body_pivot.position.y / 40.0, 0.0, 0.35)
+		_shadow.scale = Vector2(sh, sh) * (1.12 if _ult_active else 1.0)
 
 	# Squash & stretch elástico + respiração/postura bestial
 	_squash = _squash.lerp(Vector2.ONE, 1.0 - exp(-15.0 * delta))
-	var breath: float = 1.0 + sin(_walk_t * 1.1) * (0.024 if _ult_active else 0.016) if not moving and _atk_move == null else 1.0
+	var breath: float = 1.0 + sin(_walk_t * 1.1) * (0.024 if _ult_active else 0.016) if not moving and _atk_move == null and not dashing else 1.0
 	var beast_scale: float = 1.06 if _ult_active else 1.0
-	_body_pivot.scale = Vector2((_squash.x / breath) * beast_scale, (_squash.y * breath) * beast_scale)
+	var dash_stretch: Vector2 = Vector2.ONE
+	if dashing:
+		var ax: float = absf(_dash_dir.x)
+		dash_stretch = Vector2(lerpf(0.9, 1.16, ax), lerpf(1.14, 0.9, ax))
+	_body_pivot.scale = Vector2((_squash.x / breath) * beast_scale * dash_stretch.x, (_squash.y * breath) * beast_scale * dash_stretch.y)
 
 	# Shader do corpo: flash de dano, dash, i-frames, aura elemental/crítico e Forma Bestial
 	var tint := Color(1, 1, 1, 1)
@@ -674,8 +786,12 @@ func _animate(delta: float) -> void:
 		tint = Color(1, 1, 1, 0.55)
 	if _mat != null:
 		_mat.set_shader_parameter("tint_color", tint)
-		_mat.set_shader_parameter("flash_amount", clampf(_hurt_flash / 0.12, 0.0, 1.0))
-		_mat.set_shader_parameter("flash_color", Color(1.0, 0.35, 0.35, 1.0))
+		if _white_flash > 0.0:
+			_mat.set_shader_parameter("flash_amount", 1.0 if bool(SaveManager.get_setting("flashes")) else 0.45)
+			_mat.set_shader_parameter("flash_color", Color(1.0, 0.97, 0.9, 1.0))
+		else:
+			_mat.set_shader_parameter("flash_amount", clampf(_hurt_flash / 0.16, 0.0, 1.0) * 0.85)
+			_mat.set_shader_parameter("flash_color", Color(1.0, 0.3, 0.28, 1.0))
 		if _ult_active:
 			_mat.set_shader_parameter("outline_width", 1.5)
 			_mat.set_shader_parameter("outline_color", Color(1.0, 0.32, 0.14, 0.92))
@@ -688,6 +804,11 @@ func _animate(delta: float) -> void:
 				_mat.set_shader_parameter("outline_width", 1.1)
 				_mat.set_shader_parameter("outline_color", Color(pc2.r, pc2.g, pc2.b, 0.8))
 				_mat.set_shader_parameter("rim_color", Color(pc2.r, pc2.g, pc2.b, 0.32 + 0.12 * sin(_walk_t * 3.0)))
+			elif _switch_flash > 0.0:
+				var sk: float = _switch_flash / 0.24
+				_mat.set_shader_parameter("outline_width", 1.6)
+				_mat.set_shader_parameter("outline_color", Color(1.0, 0.95, 0.75, 0.95))
+				_mat.set_shader_parameter("rim_color", Color(1.0, 0.92, 0.6, 0.35 + 0.55 * sk))
 			elif crit_ready:
 				_mat.set_shader_parameter("outline_width", 1.2)
 				_mat.set_shader_parameter("outline_color", Color(1.0, 0.85, 0.32, 0.88))
@@ -752,6 +873,60 @@ func _animate(delta: float) -> void:
 			_weapon_pivot.position = _weapon_pivot.position.lerp(hand_pos, 0.42)
 	if _ult_active or combat_enabled:
 		queue_redraw()
+
+
+func _impact_frame_for(anim: String, n: int) -> int:
+	for key in IMPACT_FRAME:
+		if anim.begins_with(key):
+			return clampi(int(IMPACT_FRAME[key]), 1, n - 1)
+	return clampi(n / 2, 1, n - 1)
+
+
+# Converte o progresso do golpe (0..1) no quadro da folha: antecipação segurada (ease-in),
+# contato exatamente no instante do dano, pose de contato sustentada e recuperação no restante.
+func _attack_frame(anim: String, p: float, hit_frac: float) -> int:
+	if _sprite == null or not _sprite.sprite_frames.has_animation(anim):
+		return 0
+	var n: int = _sprite.sprite_frames.get_frame_count(anim)
+	if n <= 1:
+		return 0
+	p = clampf(p, 0.0, 1.0)
+	if anim.ends_with("spin"):
+		return clampi(int(p * n), 0, n - 1)
+	var k: int = _impact_frame_for(anim, n)
+	var h: float = clampf(hit_frac, 0.08, 0.92)
+	if p < h:
+		var q: float = p / h
+		return clampi(int(q * q * k), 0, k - 1)
+	var hold_end: float = h + (1.0 - h) * 0.45
+	if p < hold_end or k >= n - 1:
+		return k
+	var r: float = (p - hold_end) / maxf(1.0 - hold_end, 0.01)
+	return clampi(k + 1 + int(r * float(n - 1 - k)), k + 1, n - 1)
+
+
+# Rastro do dash: cópias do quadro atual que ficam no lugar e somem (lidas como velocidade)
+func _spawn_ghost() -> void:
+	if _sprite == null or _sprite.sprite_frames == null:
+		return
+	var ftex: Texture2D = _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
+	if ftex == null:
+		return
+	var ghost := Sprite2D.new()
+	ghost.texture = ftex
+	ghost.flip_h = _sprite.flip_h
+	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ghost.scale = _sprite.scale * _body_pivot.scale
+	ghost.skew = _body_pivot.skew
+	ghost.offset = _sprite.offset
+	ghost.modulate = Color(1.0, 0.36, 0.2, 0.5) if _ult_active else Color(1.0, 0.7, 0.38, 0.42)
+	ghost.material = EnvUtil.additive_material()
+	get_parent().add_child(ghost)
+	# 1 px acima no Y-sort para ficar atrás do herói
+	ghost.global_position = global_position + _body_pivot.position + Vector2(0, -1)
+	var tw: Tween = ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.2).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(ghost.queue_free)
 
 
 func _pose_attack(hand_pos: Vector2) -> void:
@@ -848,6 +1023,9 @@ func _on_move_started(move: ComboMove, weapon: WeaponData, index: int, duration:
 	_atk_hit_frac = clampf((move.damage_frame / 60.0) / maxf(move.duration, 0.01), 0.1, 0.95)
 	_atk_facing = facing_angle
 	_update_direction_25d(Vector2.from_angle(_atk_facing), true)
+	# Antecipação: o corpo recolhe e puxa para trás antes do golpe
+	_squash = Vector2(1.07, 0.93)
+	_recoil = -Vector2.from_angle(_atk_facing) * 3.0
 	var pref: String = _anim_prefix()
 	if _sprite != null and _sprite.sprite_frames != null:
 		_sprite.play(_attack_anim_for_move(pref, move, _facing_dir))
@@ -888,6 +1066,10 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 			fx_col = fx_col.lerp(RunData.ELEMENT_COLORS.get(inf["element"], fx_col), 0.72)
 	var style_tag: String = "axe" if (not is_claws and weapon.weapon_type == WeaponData.WeaponType.AXE) else ""
 	_squash = Vector2(1.22, 0.82) if is_claws else Vector2(1.16, 0.86)
+	# Contato: o corpo avança junto com a pose de impacto
+	var hit_dir: Vector2 = Vector2.from_angle(_atk_facing)
+	_recoil = hit_dir * (9.0 if shape in ["thrust_long", "claw_pounce", "spin"] else 6.0)
+	_lean_kick = hit_dir.x * 0.1
 	match shape:
 		"claw_left", "claw_right", "claw_cross":
 			var arc: float = _move_arc(move, weapon)
@@ -938,6 +1120,9 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 			healed += ULT_HEAL_PER_HIT
 	_dealt_since_switch = true
 	AudioManager.play("crit" if any_crit else "hit", 0.75)
+	kick_camera(hit_dir * (4.5 if any_crit else 2.5))
+	if any_crit:
+		punch_zoom(0.025)
 	add_shake(5.5 if (any_crit or shape == "claw_pounce") else (3.4 if is_claws else 2.2))
 	if any_crit or shape == "claw_cross" or shape == "claw_pounce" or shape == "thrust_long" or (not is_claws and weapon.weapon_type == WeaponData.WeaponType.AXE):
 		var hs: float = 0.045 if (any_crit or shape == "claw_pounce") else (0.032 if (shape == "thrust_long" or (not is_claws and weapon.weapon_type == WeaponData.WeaponType.AXE and shape == "swing_vertical")) else 0.028)
@@ -974,28 +1159,8 @@ func _try_dash() -> void:
 	_squash = Vector2(1.26, 0.78)
 	AudioManager.play("dash", 0.7)
 	EnvUtil.make_dust_burst(get_parent(), global_position, -_dash_dir, Color(0.95, 0.8, 0.55, 0.75), 10)
-	_spawn_afterimages()
-
-
-func _spawn_afterimages() -> void:
-	var ftex: Texture2D = null
-	if _sprite != null and _sprite.sprite_frames != null:
-		ftex = _sprite.sprite_frames.get_frame_texture(_sprite.animation, _sprite.frame)
-	for i in range(3):
-		var ghost := Sprite2D.new()
-		ghost.texture = ftex
-		ghost.flip_h = _sprite.flip_h
-		ghost.scale = _sprite.scale
-		ghost.offset = _sprite.offset
-		ghost.modulate = Color(1.0, 0.72, 0.35, 0.55)
-		ghost.material = EnvUtil.additive_material()
-		get_parent().add_child(ghost)
-		ghost.global_position = global_position + _body_pivot.position
-		var tw: Tween = ghost.create_tween()
-		tw.tween_interval(i * 0.05)
-		tw.tween_property(ghost, "global_position", global_position + _dash_dir * (40.0 + i * 50.0), 0.05)
-		tw.tween_property(ghost, "modulate:a", 0.0, 0.25)
-		tw.tween_callback(ghost.queue_free)
+	_ghost_t = 0.0
+	_lean_kick = _dash_dir.x * 0.12
 
 
 # ─── Ativa: Ponteiro de Ferro ────────────────────────────────────────────────
@@ -1006,8 +1171,10 @@ func _try_active() -> void:
 	var lvl: int = int(RunData.kit_levels["active"])
 	active_cd = get_active_cooldown_max()
 	_skill_dir = Vector2.from_angle(facing_angle)
-	_skill_time = 0.24
+	_skill_time = ACTIVE_TIME
 	state = HeroState.SKILL
+	_squash = Vector2(1.12, 0.9)
+	_recoil = _skill_dir * 8.0
 	_update_direction_25d(_skill_dir, true)
 	if _sprite != null and _sprite.sprite_frames != null:
 		_sprite.play(_skill_anim_for_active(_anim_prefix(), _facing_dir))
@@ -1062,6 +1229,12 @@ func _on_weapon_switched(_from_slot: int, _to_slot: int) -> void:
 	_dealt_since_switch = false
 	AudioManager.play("switch", 0.6)
 	_update_weapon_visual()
+	# Floreio da troca: pop de postura + contorno dourado (lê como "crítico carregado")
+	_squash = Vector2(0.9, 1.1)
+	_switch_flash = 0.24
+	var nw: WeaponData = RunData.get_active_weapon()
+	var acc: Color = nw.accent_color if nw != null else Color(1.0, 0.85, 0.4)
+	BurstFX.spawn(get_parent(), global_position + Vector2(0, -46), acc.lerp(Color(1.0, 0.9, 0.55), 0.5), 36.0, 8, true, 0.22)
 
 
 func _on_weapon_equipped(slot: int, _weapon: WeaponData) -> void:
@@ -1140,10 +1313,12 @@ func _try_ultimate() -> void:
 	RunData.ultimate_charge = 0.0
 	EventBus.emit_signal("ultimate_charge_changed", 0.0)
 	AudioManager.play("ultimate", 0.95, 0.0)
+	punch_zoom(0.09)
 	GameManager.hitstop(0.055)
 	add_shake(11.0)
 	BurstFX.spawn(get_parent(), global_position + Vector2(0, -40), Color(1.0, 0.38, 0.16), 150.0, 26, true, 0.65, "fire-ring")
 	_squash = Vector2(1.32, 0.74)
+	_white_flash = 0.12
 	if _sprite != null and _sprite.sprite_frames != null:
 		_sprite.play("raged_idle_" + _facing_dir)
 		_sprite.frame = 0
@@ -1160,6 +1335,10 @@ func _end_ultimate() -> void:
 	_ult_active = false
 	_ult_time = 0.0
 	_update_weapon_visual()
+	_squash = Vector2(0.9, 1.08)
+	_white_flash = 0.06
+	if state != HeroState.DEAD:
+		BurstFX.spawn(get_parent(), global_position + Vector2(0, -40), Color(1.0, 0.5, 0.25), 50.0, 10, false, 0.35)
 	if _sprite != null and _sprite.sprite_frames != null:
 		_sprite.play(_anim_prefix() + "idle_" + _facing_dir)
 		_sprite.frame = 0
@@ -1178,7 +1357,16 @@ func take_damage(amount: int, source: Node = null) -> void:
 	else:
 		RunData.hp -= amount
 	_iframes = HIT_IFRAMES
-	_hurt_flash = 0.12
+	_hurt_flash = 0.16
+	_white_flash = 0.045
+	var away: Vector2 = Vector2.from_angle(randf() * TAU)
+	if source is Node2D and is_instance_valid(source):
+		away = (global_position - (source as Node2D).global_position).normalized()
+	_recoil = away * 8.0
+	_lean_kick = away.x * 0.14
+	_squash = Vector2(0.88, 1.1)
+	kick_camera(away * 4.0)
+	GameManager.hitstop(0.04, 0.12)
 	add_shake(6.0)
 	AudioManager.play("hero_hurt", 0.8)
 	FloatText.spawn(get_parent(), global_position + Vector2(0, -100), "-%d" % amount, Color(1.0, 0.35, 0.35), 20)
@@ -1210,9 +1398,43 @@ func _die() -> void:
 	if _weapon_pivot != null:
 		_weapon_pivot.visible = false
 	_weapon_sprite.visible = false
+	# Queda: flash branco, congelamento, pequeno solavanco, tombo para trás com quique e poeira
+	_white_flash = 0.12
+	if _mat != null:
+		_mat.set_shader_parameter("flash_amount", 1.0)
+		_mat.set_shader_parameter("flash_color", Color(1.0, 0.97, 0.9, 1.0))
+		_mat.set_shader_parameter("outline_width", 0.0)
+		_mat.set_shader_parameter("rim_color", Color(1, 1, 1, 0))
+	GameManager.hitstop(0.09, 0.05)
+	add_shake(10.0)
+	_sprite.speed_scale = 0.0
+	_body_pivot.skew = 0.0
+	var side: float = -1.0 if _sprite.flip_h else 1.0
+	var fall_rot: float = -PI * 0.5 * side
 	var tw: Tween = create_tween()
-	tw.tween_property(_body_pivot, "rotation", PI * 0.5 * (-1.0 if _sprite.flip_h else 1.0), 0.4)
-	tw.parallel().tween_property(_sprite, "modulate", Color(0.6, 0.3, 0.3, 0.8), 0.4)
+	tw.tween_interval(0.06)
+	tw.tween_callback(func():
+		if _mat != null:
+			_mat.set_shader_parameter("flash_color", Color(1.0, 0.3, 0.28, 1.0))
+			_mat.set_shader_parameter("flash_amount", 0.6)
+	)
+	tw.tween_property(_body_pivot, "position", Vector2(-side * 6.0, -12.0), 0.14).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(_body_pivot, "rotation", fall_rot * 0.25, 0.14)
+	tw.tween_property(_body_pivot, "position", Vector2(-side * 16.0, 0.0), 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(_body_pivot, "rotation", fall_rot, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		add_shake(5.0)
+		EnvUtil.make_dust_burst(get_parent(), global_position + Vector2(-side * 40.0, 0.0), Vector2.UP, Color(0.75, 0.72, 0.68, 0.7), 12)
+	)
+	tw.tween_property(_body_pivot, "rotation", fall_rot * 0.9, 0.07).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_body_pivot, "rotation", fall_rot, 0.1).set_ease(Tween.EASE_IN)
+	tw.tween_method(func(v: float):
+		if _mat != null:
+			_mat.set_shader_parameter("flash_amount", v)
+	, 0.6, 0.0, 0.3)
+	tw.parallel().tween_property(_sprite, "modulate", Color(0.62, 0.5, 0.5, 0.92), 0.7)
+	if _shadow != null:
+		tw.parallel().tween_property(_shadow, "scale", Vector2(1.6, 0.8), 0.4)
 	EventBus.emit_signal("hero_died")
 
 

@@ -40,6 +40,8 @@ static func make_light(color: Color, energy: float, scale: float, shadows: bool 
 static func flash_light(parent: Node, pos: Vector2, color: Color, energy: float = 1.4, scale: float = 2.2, duration: float = 0.24) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
+	if not bool(SaveManager.get_setting("flashes")):
+		energy *= 0.35
 	var l: PointLight2D = make_light(color, energy, scale, false)
 	l.position = pos
 	parent.add_child(l)
