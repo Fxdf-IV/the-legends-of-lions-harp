@@ -82,6 +82,7 @@ var meal_damage_mult: float = 1.0
 var meal_move_mult: float = 1.0
 var meal_hp_bonus: int = 0
 var merchant_damage_bonus: float = 0.0
+var curse_time_left: float = 0.0
 var has_escape_crystal: bool = false
 var extracted: bool = false
 var lore_found_in_run: String = ""
@@ -150,6 +151,7 @@ func reset() -> void:
 	meal_move_mult = 1.0
 	meal_hp_bonus = 0
 	merchant_damage_bonus = 0.0
+	curse_time_left = 0.0
 	has_escape_crystal = false
 	extracted = false
 	lore_found_in_run = ""
@@ -288,7 +290,10 @@ func get_regen_per_second() -> float:
 
 
 func get_damage_reduction_mult() -> float:
-	return 0.85 if has_attr_infusion("juggernaut") else 1.0
+	var m: float = 0.85 if has_attr_infusion("juggernaut") else 1.0
+	if is_cursed():
+		m *= 1.35
+	return m
 
 
 func get_attr_damage_mult() -> float:
@@ -307,7 +312,19 @@ func get_ult_charge_mult() -> float:
 
 
 func get_gold_mult() -> float:
-	return 1.0 + float(get_attribute("CHA")) * 0.03
+	return (1.0 + float(get_attribute("CHA")) * 0.03) * (2.0 if is_cursed() else 1.0)
+
+
+func get_xp_mult() -> float:
+	return 2.0 if is_cursed() else 1.0
+
+
+func is_cursed() -> bool:
+	return curse_time_left > 0.0
+
+
+func activate_curse(duration: float = 45.0) -> void:
+	curse_time_left = maxf(curse_time_left, duration)
 
 
 func get_pickup_radius() -> float:

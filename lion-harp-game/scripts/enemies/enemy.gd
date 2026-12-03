@@ -140,7 +140,7 @@ static func _build_anim_profile(p_type: String, p_scale: float, p_radius: float)
 			p.walk_sway_px = 1.5
 			p.spring_stiffness = 230.0
 			p.spring_damping = 20.0
-		"elite", "boss":
+		"elite", "boss", "armored_knight", "plague_lord":
 			p.walk_bob_amp = 2.2
 			p.walk_lean_amp = 0.05
 			p.idle_breath_amp = 0.018
@@ -149,6 +149,24 @@ static func _build_anim_profile(p_type: String, p_scale: float, p_radius: float)
 			p.walk_sway_px = 0.85
 			p.spring_stiffness = 210.0
 			p.spring_damping = 23.0
+		"shielded":
+			p.walk_bob_amp = 2.0
+			p.walk_lean_amp = 0.04
+			p.idle_breath_amp = 0.016
+			p.idle_breath_speed = 2.4
+			p.idle_sway_px = 0.6
+			p.walk_sway_px = 0.75
+			p.spring_stiffness = 220.0
+			p.spring_damping = 24.0
+		"charger":
+			p.walk_bob_amp = 3.4
+			p.walk_lean_amp = 0.11
+			p.idle_breath_amp = 0.022
+			p.idle_breath_speed = 3.2
+			p.idle_sway_px = 1.0
+			p.walk_sway_px = 1.3
+			p.spring_stiffness = 265.0
+			p.spring_damping = 20.0
 		_:
 			p.walk_bob_amp = 2.6
 			p.walk_lean_amp = 0.08
@@ -191,7 +209,7 @@ func _ready() -> void:
 		_rig.sync_frame_anchor()
 	if _mat != null:
 		_mat.set_shader_parameter("tint_color", _tint)
-		if is_elite and type_id != "boss":
+		if is_elite and not (self is BossZombieElite):
 			_mat.set_shader_parameter("outline_width", 1.5)
 			_mat.set_shader_parameter("outline_color", Color(1.0, 0.72, 0.25, 0.95))
 	_frame_offset = randi() % 4
@@ -411,7 +429,7 @@ func _contact_damage_check(delta: float) -> void:
 
 # Hook sobrescrito pelo BossZombieElite para injetar escala/contorno por fase
 func _get_visual_state() -> Dictionary:
-	var outline_w: float = 1.5 if ((is_elite or is_shielded) and type_id != "boss") else 0.0
+	var outline_w: float = 1.5 if ((is_elite or is_shielded) and not (self is BossZombieElite)) else 0.0
 	var outline_col := Color(0.55, 0.85, 1.0, 0.95) if is_shielded else Color(1.0, 0.72, 0.25, 0.95)
 	var rim_col := Color(1.0, 0.5, 0.2, 0.35 if _burn_time > 0.0 else 0.0)
 	if _stun_time > 0.0:
@@ -468,7 +486,7 @@ func _animate(delta: float) -> void:
 			flashes_on,
 			1.0
 		)
-	var needs_draw: bool = _plasma_time > 0.0 or _vuln_time > 0.0 or (is_elite and type_id != "boss" and hp < max_hp)
+	var needs_draw: bool = _plasma_time > 0.0 or _vuln_time > 0.0 or _frost_mark_time > 0.0 or _acid_mark_time > 0.0 or _stun_time > 0.0 or _front_shield_mult() < 1.0 or (hp < max_hp and not (self is BossZombieElite))
 	if needs_draw or _was_drawing_status:
 		_was_drawing_status = needs_draw
 		queue_redraw()
@@ -494,6 +512,7 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 		if (-kb.normalized()).dot(_facing_vec) > 0.25:
 			dmg *= shield_m
 			blocked = true
+			AudioManager.play("shield_block", 0.72, 0.08)
 	hp -= dmg
 	_knock += kb * (knockback_resist * (0.35 if blocked else 1.0))
 	var crit: bool = bool(info.get("crit", false)) and not blocked
@@ -679,6 +698,14 @@ func _on_death() -> void:
 
 # ─── Desenho: marcas e barra de vida (sombra usa Sprite2D dedicado) ──────────
 func _draw() -> void:
+	if _front_shield_mult() < 1.0:
+		var f_ang: float = _facing_vec.angle()
+		var span: float = deg_to_rad(58.0)
+		var sh_center := Vector2(0, -_height * 0.22)
+		var sh_r: float = radius + 9.0
+		draw_arc(sh_center, sh_r, f_ang - span, f_ang + span, 16, Color(0.48, 0.88, 1.0, 0.88), 4.0)
+		draw_circle(sh_center + Vector2.from_angle(f_ang - span) * sh_r, 3.0, Color(0.85, 0.96, 1.0, 0.95))
+		draw_circle(sh_center + Vector2.from_angle(f_ang + span) * sh_r, 3.0, Color(0.85, 0.96, 1.0, 0.95))
 	if _plasma_time > 0.0:
 		var pulse: float = 0.5 + 0.5 * sin(_bob_t * 5.0)
 		var spin: float = _bob_t * 1.6
@@ -691,11 +718,31 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var top_p: float = -_height - 10.0 - 3.0 * pulse
 		draw_colored_polygon(PackedVector2Array([Vector2(0, top_p - 7), Vector2(5, top_p), Vector2(0, top_p + 7), Vector2(-5, top_p)]), Color(0.95, 0.55, 1.0, 0.75 + 0.25 * pulse))
+	if _frost_mark_time > 0.0:
+		var pulse_f: float = 0.5 + 0.5 * sin(_bob_t * 4.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
+		draw_arc(Vector2.ZERO, radius * 1.45, 0.0, TAU, 18, Color(0.42, 0.95, 1.0, 0.55 + 0.3 * pulse_f), 2.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var tf: float = -_height - 12.0 - 2.0 * pulse_f
+		draw_colored_polygon(PackedVector2Array([Vector2(0, tf - 6), Vector2(5, tf), Vector2(0, tf + 6), Vector2(-5, tf)]), Color(0.48, 0.96, 1.0, 0.9))
+	if _acid_mark_time > 0.0:
+		var pulse_a: float = 0.5 + 0.5 * sin(_bob_t * 4.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.4))
+		draw_arc(Vector2.ZERO, radius * 1.45, 0.0, TAU, 18, Color(0.55, 0.96, 0.24, 0.55 + 0.3 * pulse_a), 2.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var ta: float = -_height - 12.0 - 2.0 * pulse_a
+		draw_circle(Vector2(0, ta), 4.5, Color(0.65, 0.98, 0.28, 0.92))
+	if _stun_time > 0.0:
+		var st_spin: float = _bob_t * 2.4
+		draw_set_transform(Vector2(0, -_height - 18.0), 0.0, Vector2(1.0, 0.38))
+		draw_arc(Vector2.ZERO, radius * 0.95, st_spin, st_spin + PI * 1.4, 14, Color(0.55, 0.96, 1.0, 0.95), 3.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _vuln_time > 0.0:
 		var top: float = -_height - 14.0
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, top), Vector2(6, top), Vector2(0, top + 9)]), Color(1.0, 0.3, 0.3, 0.9))
-	if is_elite and type_id != "boss" and hp < max_hp:
-		var w: float = radius * 2.6
+	if not (self is BossZombieElite) and hp < max_hp:
+		var w: float = radius * (2.4 if is_elite else 2.0)
+		var bh: float = 5.0 if is_elite else 3.5
 		var y: float = -_height - 8.0
-		draw_rect(Rect2(-w * 0.5, y, w, 5), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(-w * 0.5, y, w * clampf(hp / max_hp, 0.0, 1.0), 5), Color(0.9, 0.25, 0.25))
+		draw_rect(Rect2(-w * 0.5, y, w, bh), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(-w * 0.5, y, w * clampf(hp / max_hp, 0.0, 1.0), bh), Color(0.95, 0.62, 0.22) if is_elite else Color(0.9, 0.25, 0.25))

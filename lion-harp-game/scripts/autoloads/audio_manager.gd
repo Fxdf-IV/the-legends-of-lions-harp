@@ -12,7 +12,7 @@ const BOSS_PITCH: float = 1.06
 
 # Sons longos/importantes que nunca podem ser cortados pelo round-robin da horda.
 const PRIORITY_SFX: Array[String] = [
-	"boss_roar", "level_up", "explosion", "victory", "defeat", "purchase", "ui_confirm", "chest",
+	"boss_roar", "level_up", "explosion", "victory", "defeat", "purchase", "ui_confirm", "chest", "portal_open",
 ]
 const UI_SFX: Array[String] = ["ui_click", "ui_confirm", "purchase", "level_up"]
 

@@ -101,6 +101,12 @@ func _run() -> void:
 	check(AudioServer.get_bus_index("Music") >= 0 and AudioServer.get_bus_index("SFX") >= 0 and AudioServer.get_bus_index("UI") >= 0, "default_bus_layout cria buses Music, SFX e UI")
 	AudioManager.set_music_muffled(true)
 	AudioManager.set_music_muffled(false)
+	var audio_ok: bool = AudioManager.PRIORITY_SFX.has("portal_open")
+	for an in ["music_boss", "shield_block", "ice_hit", "poison_hit", "dodge", "portal_open"]:
+		if AudioManager._get_stream(an) == null:
+			audio_ok = false
+			break
+	check(audio_ok, "music_boss.wav e 5 novos SFX carregam via AudioManager")
 
 	print("== Dungeon (vitória modo curto)")
 	SaveManager.data["preferred_mode"] = "short"
@@ -438,6 +444,47 @@ func _demo_04_and_stress_run() -> void:
 	check(d._choice_mode == "lore" and d._current_offers.size() == 2, "Fragmento de Lore abre escolha com 2 caminhos")
 	_pick_choice(d, 0)
 	check(not (SaveManager.data.get("lore_fragments", []) as Array).is_empty(), "Preservar Lore salva fragmento na Crônica")
+
+	# Demo 0.5: Altar de Maldição, Armadilhas Rúnicas, HazardZone, Chefes distintos, Mira & Gamepad Focus
+	check(d.hud != null and d.hud._reticle != null, "HUD instancia mira customizada AimReticle")
+	check(d._cursed_altar != null and is_instance_valid(d._cursed_altar), "Dungeon possui Altar de Maldição")
+	var dmg_mult_before: float = RunData.get_damage_reduction_mult()
+	d._on_cursed_altar(hero)
+	check(RunData.is_cursed() and is_equal_approx(RunData.get_xp_mult(), 2.0) and RunData.get_damage_reduction_mult() > dmg_mult_before, "Maldição dobra XP/Ouro e eleva dano recebido")
+	check(d._traps.size() == 3, "Dungeon cria 3 Armadilhas Rúnicas em áreas livres")
+
+	var hz: HazardZone = HazardZone.spawn(d.world, hero.global_position, 60.0, 1.5, 10.0, 0.2, Color(0.5, 0.95, 0.3), true)
+	check(hz != null and is_instance_valid(hz), "HazardZone instancia corretamente")
+	var hp_invuln: float = RunData.hp
+	hero._iframes = 2.0
+	hz._apply_tick()
+	check(is_equal_approx(RunData.hp, hp_invuln), "HazardZone respeita i-frames do herói")
+	hero._iframes = 0.0
+	RunData.attributes["DEX"] = 0
+	var hp_vuln: float = RunData.hp
+	hz._apply_tick()
+	check(RunData.hp < hp_vuln, "HazardZone aplica dano quando herói vulnerável")
+	hero._iframes = 30.0
+	hz.queue_free()
+
+	var k_boss := BossZombieElite.new()
+	k_boss.setup("armored_knight", 1.0, hero)
+	d.world.add_child(k_boss)
+	var p_boss := BossZombieElite.new()
+	p_boss.setup("plague_lord", 1.0, hero)
+	d.world.add_child(p_boss)
+	await frames(2)
+	k_boss._seismic_shockwave()
+	p_boss._slam(hero.global_position + Vector2(180, 0))
+	check(k_boss._front_shield_mult() < 1.0 and p_boss.boss_id == "plague_lord", "Cavaleiro Couraçado e Lorde da Peste têm mecânicas distintas")
+	k_boss.queue_free()
+	p_boss.queue_free()
+	await frames(2)
+
+	d._open_chest_choice()
+	await frames(2)
+	check(d._choice.visible and d._choice._cards_box.get_child_count() == 3 and d._choice._cards_box.get_child(0).get_meta("choose_btn").has_focus(), "ChoiceScreen exibe 3 cartas com ícones e foco para Gamepad")
+	_pick_choice(d, 0)
 
 	# Benchmark de Estresse (60 inimigos variados + 120 pickups + Plasma)
 	var etypes := ["common", "runner", "ranged", "shielded", "charger"]

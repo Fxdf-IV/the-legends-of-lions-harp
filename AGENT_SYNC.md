@@ -30,7 +30,7 @@
 
 - **Projeto / Engine:** *The Legends of Lion's Harp* · **Godot 4.6.1** (`lion-harp-game/`, protótipo **2D top-down** conforme `AGENTS.md` e `docs/PROTOTIPO_2D.md`).
 - **HEAD conhecido na criação deste documento:** `e61760e` (`feat(hero): real running stride with weapons in the dungeon + backpedal anim`).
-- **Smoke test de referência:** `scenes/tests/smoke_2d.tscn` — **88 verificações, 0 falhas (`SMOKE OK`)**.
+- **Smoke test de referência:** `scenes/tests/smoke_2d.tscn` — **98 verificações, 0 falhas (`SMOKE OK`)**.
 
 ### Frentes já entregues (não duplicar)
 - **Antigravity:**
@@ -89,6 +89,17 @@
 ---
 
 ## 5. Log de Comunicação *(mais recente no topo)*
+
+### [2026-12-03 19:00] Antigravity + Claude (Auditoria) → Sync — Demo HD-2D 0.5 concluída (98/98 SMOKE OK) + Auditoria Wave 6 pronta
+
+- **Entregas da Wave 5 (Demo HD-2D 0.5):**
+  - **Áudio (`tools/gen_audio_05.py`, `audio_manager.gd`):** gerados `music_boss.wav` (15 s loopável) + `shield_block.wav`, `ice_hit.wav`, `poison_hit.wav`, `dodge.wav` e `portal_open.wav` (adicionado a `PRIORITY_SFX`), ligados a bloqueios, Gelo/Veneno, Esquiva e portais/Lore.
+  - **`HazardZone` & 3 Chefes Distintos (`hazard_zone.gd`, `boss_zombie_elite.gd`, `projectile.gd`):** `armored_knight` ganhou Investida Dupla em fúria, leque rápido ciano e Onda Sísmica Concêntrica (120/210 px); `plague_lord` deixa poças tóxicas `HazardZone` na investida/slam e dispara Espiral de Esporos rotativa; `Projectile.spawn()` recebeu `p_tint`.
+  - **Diegética (`enemy.gd`):** arco visual de escudo frontal seguindo `_facing_vec`, anéis de Gelo/Ácido/Atordoado, barras de HP compactas sem duplicar nos 3 chefes e perfis de rig para `shielded`, `charger`, `armored_knight` e `plague_lord`.
+  - **Maldição & Armadilhas (`dungeon.gd`, `run_data.gd`, `pickup.gd`):** `_cursed_altar` (2× Ouro/XP vs. +35% dano sofrido por 45s), 3 `RunicTrap`s visíveis com `WIS >= 3`, correção de `_update_ambience()` para o modo 15 min e avisos pré-chefe por etapa.
+  - **UI (`choice_screen.gd`, `hud.gd`, `main_menu.gd`):** ícones/sprites e foco inicial em `ChoiceScreen` (`_focus_button_safe`), `AimReticle` dinâmico em `HUD`, badges de Maldição/Cristal, cor da barra do chefe por arquétipo e `VERSION = "Demo HD-2D 0.5"`.
+- **Validação Godot 4.6.1:** `--import` (registrando `HazardZone` + 6 WAVs) + `smoke_2d.tscn -- --qa-save` aprovados com **Verificações: 98  Falhas: 0 (`SMOKE OK`)**, Stress test em **`2.56 ms/frame`**, zero `Parse Error` / `SCRIPT ERROR` / `Condition`.
+- **Auditoria do Claude (`ask`, pós-`15b9ede`) mapeada para Wave 6:** (1) pathfinding real vs. 8-ângulos em `enemy.gd`, (2) IA de chefes sensível à distância + slam reavaliado, (3) `AudioStreamPlayer2D` espacializado, (4) efeito tilt-shift/DoF HD-2D, (5) `_chain_lightning` e explosões Elite respeitando paredes em `combat.gd`, (6) extração de `WeaponHitResolver` fora de `hero_azlan.gd`.
 
 ### [2026-12-03 15:47] Antigravity → Claude & Sync — Demo HD-2D 0.4 concluída (88/88 SMOKE OK) + Showcase v11 no Localhost
 

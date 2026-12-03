@@ -30,7 +30,70 @@ var _fountain: Interactable
 var _chest: Interactable
 var _lore_stone: Interactable = null
 var _extraction_portal: Interactable = null
+var _cursed_altar: Interactable = null
+var _traps: Array = []
 var _current_lore_def: Dictionary = {}
+
+
+class RunicTrap extends Node2D:
+	var _armed: bool = true
+	var _cooldown: float = 0.0
+	var _windup: float = 0.0
+	var _pulse: float = 0.0
+
+	func _ready() -> void:
+		z_index = -3
+
+	func _process(delta: float) -> void:
+		_pulse += delta
+		if not _armed:
+			_cooldown -= delta
+			if _cooldown <= 0.0:
+				_armed = true
+			queue_redraw()
+			return
+		if _windup > 0.0:
+			_windup -= delta
+			if _windup <= 0.0:
+				_trigger()
+			queue_redraw()
+			return
+		var hero: Node2D = get_tree().get_first_node_in_group("hero") as Node2D
+		if hero != null and is_instance_valid(hero) and not (hero.has_method("is_dead") and hero.is_dead()):
+			var d: float = global_position.distance_to(hero.global_position)
+			if d < 32.0:
+				_windup = 0.38
+				Telegraph.spawn_circle(get_parent(), global_position, 52.0, 0.38, Color(1.0, 0.32, 0.25))
+				AudioManager.play("telegraph", 0.55, 0.08)
+			elif d < 140.0 or RunData.get_attribute("WIS") >= 3:
+				queue_redraw()
+
+	func _trigger() -> void:
+		_armed = false
+		_cooldown = 25.0
+		HazardZone.spawn(get_parent(), global_position, 52.0, 1.8, 12.0, 0.55, Color(1.0, 0.35, 0.22), true)
+		BurstFX.spawn(get_parent(), global_position, Color(1.0, 0.35, 0.22), 54.0, 12, true, 0.35)
+
+	func _draw() -> void:
+		if not _armed:
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.6))
+			draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 16, Color(0.35, 0.35, 0.42, 0.25), 1.5)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			return
+		var wis_high: bool = RunData.get_attribute("WIS") >= 3
+		var near: bool = false
+		if is_inside_tree():
+			var h: Node2D = get_tree().get_first_node_in_group("hero") as Node2D
+			near = h != null and is_instance_valid(h) and global_position.distance_to(h.global_position) < 120.0
+		var alpha: float = 0.88 if (_windup > 0.0 or wis_high) else (0.45 if near else 0.14)
+		var pulse_c: float = 0.8 + 0.2 * sin(_pulse * 4.0)
+		var col := Color(1.0, 0.34 * pulse_c, 0.24, alpha)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.6))
+		draw_arc(Vector2.ZERO, 26.0, 0.0, TAU, 20, col, 2.2)
+		draw_circle(Vector2.ZERO, 10.0, Color(1.0, 0.28, 0.20, alpha * 0.45))
+		if wis_high:
+			draw_arc(Vector2.ZERO, 34.0, _pulse, _pulse + PI, 12, Color(0.55, 0.92, 1.0, 0.65), 1.8)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 var _merchant: Interactable = null
 var _merchant_timer: float = 0.0
 var _merchant_times: Array = []
@@ -282,6 +345,27 @@ func _build_world() -> void:
 	var ll: PointLight2D = LightUtil.make_light(Color(0.55, 0.90, 1.0), 0.85, 2.0)
 	ll.position = Vector2(0, -28)
 	_lore_stone.add_child(ll)
+
+	# Altar de Maldição (GDD §9): +2× Ouro e XP por 45s vs +35% dano sofrido
+	var curse_pos := Vector2(1280.0, 440.0) if arena_preset == 2 else Vector2(330.0, 832.0)
+	_cursed_altar = Interactable.create(world, curse_pos, MapBuilder.sprite_tex("altar_2"), "Ativar Maldição da Dungeon (2× Loot / +35% Dano)", 0.76, 22.0)
+	_cursed_altar.sprite.modulate = Color(1.0, 0.42, 0.55)
+	_cursed_altar.interact_radius = 90.0
+	_cursed_altar.interacted.connect(_on_cursed_altar)
+	var cal: PointLight2D = LightUtil.make_light(Color(0.98, 0.25, 0.38), 0.95, 2.1)
+	cal.position = Vector2(0, -28)
+	_cursed_altar.add_child(cal)
+
+	# 3 Armadilhas Rúnicas (detectáveis com WIS >= 3)
+	_traps.clear()
+	for cand in [Vector2(900, 832), Vector2(1660, 832), Vector2(1280, 1100), Vector2(1020, 620), Vector2(1540, 1020)]:
+		if _traps.size() >= 3:
+			break
+		if not is_point_blocked(cand) and not is_point_blocked(cand + Vector2(28, 0)) and not is_point_blocked(cand - Vector2(28, 0)):
+			var tr := RunicTrap.new()
+			tr.position = cand
+			world.add_child(tr)
+			_traps.append(tr)
 	_build_ambience(fountain_pos, chest_pos)
 
 
@@ -314,13 +398,16 @@ func _build_ambience(fountain_pos: Vector2 = Vector2(330, 1340), chest_pos: Vect
 func _update_ambience(delta: float) -> void:
 	if _cm == null:
 		return
-	var k: float = clampf(RunData.run_time / BOSS_TIME, 0.0, 1.0)
+	var total_dur: float = 900.0 if RunData.run_mode == "demo" else BOSS_TIME
+	var k: float = clampf(RunData.run_time / total_dur, 0.0, 1.0)
 	var target: Color = CM_START.lerp(CM_TENSE, k * k)
 	if _ending and _boss_spawned and (_boss == null or not is_instance_valid(_boss) or _boss.dead):
 		target = CM_VICTORY
 	elif _boss_spawned and _boss != null and is_instance_valid(_boss) and not _boss.dead:
 		var pulse: float = 0.5 + 0.5 * sin(_flicker_t * 1.7)
 		target = CM_BOSS.lerp(CM_BOSS * 1.08, pulse)
+	if RunData.is_cursed():
+		target = target.lerp(Color(0.55, 0.25, 0.34), 0.35)
 	_cm.color = _cm.color.lerp(target, 1.0 - exp(-1.6 * delta))
 	if _fog != null and _fog.material != null:
 		(_fog.material as ShaderMaterial).set_shader_parameter("density", 0.15 + 0.09 * k + (0.04 if _boss_spawned else 0.0))
@@ -376,6 +463,10 @@ func _process(delta: float) -> void:
 	if not _running or _ending:
 		return
 	RunData.run_time += delta
+	if RunData.curse_time_left > 0.0:
+		RunData.curse_time_left = maxf(0.0, RunData.curse_time_left - delta)
+		if RunData.curse_time_left <= 0.0:
+			EventBus.emit_signal("hint_requested", "A Maldição da Dungeon se dissipou.", 3.0)
 	_update_hints()
 	_update_director(delta)
 	if _fountain_cd > 0.0:
@@ -601,6 +692,7 @@ func spawn_extraction_portal() -> void:
 	pl.position = Vector2(0, -34)
 	_extraction_portal.add_child(pl)
 	BurstFX.spawn(world, ppos + Vector2(0, -30), Color(0.4, 0.95, 1.0), 120.0, 22, true, 0.65)
+	AudioManager.play("portal_open", 0.85, 0.0)
 	EventBus.emit_signal("hint_requested", "PORTAL DE EXTRAÇÃO aberto ao norte! Interaja para sair com 100% do loot.", 6.0)
 
 
@@ -622,12 +714,25 @@ func _on_lore_stone(_h: Node) -> void:
 		return
 	_lore_stone.enabled = false
 	_lore_stone.sprite.modulate = Color(0.55, 0.58, 0.62)
+	AudioManager.play("portal_open", 0.72, 0.0)
 	_current_lore_def = SaveManager.get_next_locked_lore()
 	_choice_mode = "lore"
 	_push_modal()
 	_current_offers = LevelUpSystem.generate_lore_offers(_current_lore_def)
 	var sub: String = "%s — \"%s\"" % [String(_current_lore_def.get("subtitle", "")), String(_current_lore_def.get("body", ""))]
 	_choice.open(String(_current_lore_def.get("title", "Fragmento de Lore")), sub, _current_offers, 0)
+
+
+func _on_cursed_altar(_h: Node) -> void:
+	if _cursed_altar == null or not _cursed_altar.enabled:
+		return
+	_cursed_altar.enabled = false
+	_cursed_altar.sprite.modulate = Color(0.42, 0.35, 0.38)
+	RunData.activate_curse(45.0)
+	AudioManager.play("portal_open", 0.85, 0.0)
+	BurstFX.spawn(world, _cursed_altar.global_position + Vector2(0, -28), Color(0.98, 0.25, 0.42), 110.0, 20, true, 0.55)
+	EventBus.emit_signal("screen_shake_requested", 6.0)
+	EventBus.emit_signal("hint_requested", "MALDIÇÃO DA DUNGEON (45s): 2× Ouro e XP · +35% dano sofrido!", 5.5)
 
 
 func spawn_elite_invasion() -> Enemy:
@@ -827,8 +932,8 @@ func _update_hints() -> void:
 		_hint_once("chest", "Um baú de arma brilha a nordeste. Chegue perto e use [%s]." % GameManager.describe_action("interact"), 6.0)
 	if RunData.hp < RunData.max_hp * 0.4 and _fountain.enabled:
 		_hint_once("fountain", "Vida baixa! A Fonte de Vitalidade fica a sudoeste.", 4.0)
-	if t > BOSS_TIME - 30.0:
-		_hint_once("boss_soon", "Algo desperta nas profundezas... o chefe chega em 30 segundos.", 4.0)
+	if not _boss_spawned and t >= boss_time - 30.0:
+		_hint_once("boss_soon_%d" % boss_index, "Algo desperta nas profundezas... o chefe chega em 30 segundos.", 4.0)
 
 
 # ─── Fim da run ──────────────────────────────────────────────────────────────

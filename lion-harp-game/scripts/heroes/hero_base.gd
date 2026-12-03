@@ -190,7 +190,7 @@ func take_damage(amount: int, source: Node = null) -> void:
 		return
 	if not is_ultimate_active() and randf() < RunData.get_evasion_chance():
 		_iframes = maxf(_iframes, 0.25)
-		AudioManager.play("dash", 0.45, 0.12)
+		AudioManager.play("dodge", 0.75, 0.1)
 		if _rig != null:
 			_rig.impulse_squash(Vector2(0.86, 1.14))
 		if get_parent() != null:

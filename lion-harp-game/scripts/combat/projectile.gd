@@ -36,7 +36,7 @@ static func clear_cache() -> void:
 	_tex_cache.clear()
 
 
-static func spawn(parent: Node, pos: Vector2, vel: Vector2, dmg: int, tex_name: String, p_radius: float) -> Projectile:
+static func spawn(parent: Node, pos: Vector2, vel: Vector2, dmg: int, tex_name: String, p_radius: float, p_tint: Color = Color(-1, 0, 0)) -> Projectile:
 	var p: Projectile = null
 	while not _pool.is_empty():
 		var cand: Projectile = _pool.pop_back()
@@ -66,9 +66,10 @@ static func spawn(parent: Node, pos: Vector2, vel: Vector2, dmg: int, tex_name: 
 	p.radius = p_radius
 	p.life = 4.5
 	p.z_index = 8
-	p._glow = Color(0.85, 0.4, 1.0) if tex_name == "boss_orb" else Color(0.4, 1.0, 0.9)
+	p._glow = p_tint if p_tint.r >= 0.0 else (Color(0.85, 0.4, 1.0) if tex_name == "boss_orb" else Color(0.4, 1.0, 0.9))
 	p._spin = 4.5 if tex_name == "boss_orb" else 0.0
 	p._sprite.texture = _get_tex(tex_name)
+	p._sprite.modulate = Color(0.9 + p._glow.r * 1.0, 0.9 + p._glow.g * 1.0, 0.9 + p._glow.b * 1.0) if p_tint.r >= 0.0 else Color(1.9, 1.9, 1.9)
 	p._sprite.rotation = 0.0
 	p._halo.scale = Vector2.ONE * (p_radius / 52.0)
 	p._halo.modulate = Color(p._glow.r, p._glow.g, p._glow.b, 0.55)

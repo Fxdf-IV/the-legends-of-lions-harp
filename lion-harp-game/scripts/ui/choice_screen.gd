@@ -50,19 +50,31 @@ func _ready() -> void:
 
 func open(title: String, subtitle: String, options: Array, rerolls_left: int = 0) -> void:
 	for c in _cards_box.get_children():
+		_cards_box.remove_child(c)
 		c.queue_free()
 	_title.text = title
 	_subtitle.text = subtitle
 	_build_strip.text = _build_strip_text()
 	_count = options.size()
+	var first_btn: Button = null
 	for i in range(options.size()):
-		_cards_box.add_child(_make_card(i, options[i]))
+		var card: Control = _make_card(i, options[i])
+		_cards_box.add_child(card)
+		if first_btn == null and card.has_meta("choose_btn"):
+			first_btn = card.get_meta("choose_btn") as Button
 	_reroll_button.visible = rerolls_left > 0
 	_reroll_button.text = "Reroll (%d)" % rerolls_left
 	visible = true
 	_open = true
 	_opened_at = Time.get_ticks_msec() / 1000.0
 	UIKit.pop_in(_root, 0.98)
+	if first_btn != null:
+		_focus_button_safe.call_deferred(first_btn)
+
+
+func _focus_button_safe(b: Button) -> void:
+	if _open and is_instance_valid(b) and b.is_inside_tree():
+		b.grab_focus()
 	# Cartas entram uma a uma, subindo com rebote
 	var i: int = 0
 	for card in _cards_box.get_children():
@@ -140,6 +152,7 @@ func _make_card(index: int, opt: Dictionary) -> Control:
 	stripe.custom_minimum_size = Vector2(0, 5)
 	stripe.color = accent
 	vb.add_child(stripe)
+	vb.add_child(_make_icon_badge(opt, accent))
 	vb.add_child(UIKit.label(String(opt.get("tag", "")), 14, accent, HORIZONTAL_ALIGNMENT_CENTER))
 	var t := UIKit.label(String(opt.get("title", "")), 22, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 5)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -153,17 +166,57 @@ func _make_card(index: int, opt: Dictionary) -> Control:
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(d)
 	var b := UIKit.button("Escolher  [%d]" % (index + 1), 18, 200)
-	b.mouse_entered.connect(func():
+	var on_focus := func():
 		card.add_theme_stylebox_override("panel", hover_sb)
 		_tween_scale(card, 1.035)
-	)
-	b.mouse_exited.connect(func():
+	var on_blur := func():
 		card.add_theme_stylebox_override("panel", normal_sb)
 		_tween_scale(card, 1.0)
-	)
+	b.mouse_entered.connect(on_focus)
+	b.mouse_exited.connect(on_blur)
+	b.focus_entered.connect(on_focus)
+	b.focus_exited.connect(on_blur)
 	b.pressed.connect(_choose.bind(index))
+	card.set_meta("choose_btn", b)
 	vb.add_child(b)
 	return card
+
+
+func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
+	var kind: String = String(opt.get("kind", ""))
+	if kind == "weapon":
+		var path_s: String = String(opt.get("path", ""))
+		var tex_name: String = "weapon_sword"
+		if "axe" in path_s:
+			tex_name = "weapon_axe"
+		elif "spear" in path_s:
+			tex_name = "weapon_spear"
+		var tr := TextureRect.new()
+		tr.texture = load(HeroAzlan.SPRITE_DIR + tex_name + ".png")
+		tr.custom_minimum_size = Vector2(36, 36)
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		return tr
+	var glyph: String = "◆"
+	var el: String = String(opt.get("element", ""))
+	if el == "fire":
+		glyph = "🔥"
+	elif el == "lightning":
+		glyph = "⚡"
+	elif el == "ice":
+		glyph = "❄"
+	elif el == "poison":
+		glyph = "☠"
+	elif kind in ["attribute", "attribute_split"]:
+		glyph = "✦"
+	elif kind == "kit_upgrade":
+		glyph = "★"
+	elif kind == "merchant_crystal":
+		glyph = "❖"
+	elif kind.begins_with("lore"):
+		glyph = "📜"
+	return UIKit.label(glyph, 24, accent, HORIZONTAL_ALIGNMENT_CENTER, 3)
 
 
 func _unhandled_input(event: InputEvent) -> void:

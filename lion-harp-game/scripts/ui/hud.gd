@@ -27,6 +27,9 @@ var _ult_bar: ProgressBar
 var _ult_label: Label
 var _crit_pill: PanelContainer
 var _back_pill: PanelContainer
+var _curse_pill: PanelContainer
+var _curse_label: Label
+var _crystal_pill: PanelContainer
 var _plasma_label: Label
 var _beast_label: Label
 var _boss_box: VBoxContainer
@@ -43,9 +46,12 @@ var _boss: Node = null
 var _weapon_tex_cache: Dictionary = {}
 var _radar: MiniRadar = null
 var _offscreen: OffscreenIndicators = null
+var _reticle: AimReticle = null
 var _pulse_t: float = 0.0
 var _last_ult_on: int = -1
 var _hp_bar_mode: int = -1
+var _ult_bar_mode: int = -1
+var _boss_bar_mode: String = ""
 var _radar_accum: float = 0.0
 var _radar_frame: int = 0
 var _frame_style_normal: StyleBoxFlat
@@ -108,6 +114,10 @@ class MiniRadar extends Control:
 				var pulse_r: float = 4.2 + 0.8 * sin(Time.get_ticks_msec() * 0.008)
 				var dpts := PackedVector2Array([pp + Vector2(0, -pulse_r), pp + Vector2(pulse_r, 0), pp + Vector2(0, pulse_r), pp + Vector2(-pulse_r, 0)])
 				draw_colored_polygon(dpts, Color(0.35, 0.95, 1.0, 1.0))
+
+			var ca_v: Variant = dungeon_ref.get("_cursed_altar")
+			if is_instance_valid(ca_v) and ca_v is Node2D and bool(ca_v.get("enabled")):
+				draw_circle((ca_v as Node2D).position * sc, 3.0, Color(0.98, 0.28, 0.45, 0.95))
 
 		if is_inside_tree():
 			for e in get_tree().get_nodes_in_group("enemy"):
@@ -184,6 +194,38 @@ class OffscreenIndicators extends Control:
 		var side: Vector2 = dir.orthogonal()
 		var pts := PackedVector2Array([pos + dir * 10.0, pos - dir * 7.0 + side * 7.0, pos - dir * 7.0 - side * 7.0])
 		draw_colored_polygon(pts, color)
+
+
+# Mira customizada de alto contraste que reage ao Crítico Garantido e ao recuo -35%.
+class AimReticle extends Control:
+	var hero_ref: HeroAzlan = null
+
+	func _draw() -> void:
+		if not is_inside_tree() or DisplayServer.get_name() == "headless":
+			return
+		if get_tree().paused or hero_ref == null or not is_instance_valid(hero_ref):
+			return
+		if not hero_ref.combat_enabled or hero_ref.input_locked:
+			return
+		var vp: Viewport = get_viewport()
+		if vp == null:
+			return
+		var mp: Vector2 = vp.get_mouse_position()
+		var crit_on: bool = bool(RunData.peek_attack_flag("guaranteed_crit", false)) and not hero_ref.is_ultimate_active()
+		var back_on: bool = hero_ref.is_backpedaling
+		var ring_col: Color = UIKit.C_GOLD if crit_on else (Color(1.0, 0.58, 0.28) if back_on else Color(0.95, 0.92, 0.82, 0.92))
+		var r: float = 11.0 if crit_on else 8.5
+		draw_arc(mp, r, 0.0, TAU, 24, Color(0.05, 0.06, 0.08, 0.85), 4.0)
+		draw_arc(mp, r, 0.0, TAU, 24, ring_col, 2.0)
+		draw_circle(mp, 2.2, ring_col)
+		var gap: float = r + 3.0
+		var tick: float = 6.0 if crit_on else 4.5
+		for dir in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			draw_line(mp + dir * gap, mp + dir * (gap + tick), Color(0.05, 0.06, 0.08, 0.85), 3.5)
+			draw_line(mp + dir * gap, mp + dir * (gap + tick), ring_col, 1.8)
+		if back_on:
+			var aim_ang: float = hero_ref.facing_angle
+			draw_arc(mp, r + 6.0, aim_ang + PI - 0.75, aim_ang + PI + 0.75, 12, Color(1.0, 0.62, 0.28, 0.9), 2.2)
 
 
 func _ready() -> void:
@@ -275,6 +317,17 @@ func _build() -> void:
 	_back_pill.add_child(UIKit.label("◀ RECUANDO (-35%)", 12, Color(1.0, 0.72, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 2))
 	_back_pill.visible = false
 	pills_row.add_child(_back_pill)
+	_curse_pill = PanelContainer.new()
+	_curse_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.24, 0.06, 0.10, 0.92), Color(0.98, 0.28, 0.45)))
+	_curse_label = UIKit.label("☠ MALDIÇÃO 2×", 12, Color(1.0, 0.45, 0.58), HORIZONTAL_ALIGNMENT_CENTER, 2)
+	_curse_pill.add_child(_curse_label)
+	_curse_pill.visible = false
+	pills_row.add_child(_curse_pill)
+	_crystal_pill = PanelContainer.new()
+	_crystal_pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.06, 0.18, 0.22, 0.92), Color(0.4, 0.95, 1.0)))
+	_crystal_pill.add_child(UIKit.label("❖ CRISTAL PRONTO", 12, Color(0.45, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 2))
+	_crystal_pill.visible = false
+	pills_row.add_child(_crystal_pill)
 
 	# Medalhão do Relógio & Chefe (centro superior)
 	var t_panel := UIKit.panel(UIKit.bg(0.84), Color(0.35, 0.38, 0.32, 0.85))
@@ -405,6 +458,12 @@ func _build() -> void:
 	_offscreen.dungeon_ref = dungeon
 	root.add_child(_offscreen)
 
+	_reticle = AimReticle.new()
+	_reticle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_reticle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reticle.hero_ref = hero
+	root.add_child(_reticle)
+
 
 func _place(c: Control, preset: Control.LayoutPreset, offset: Vector2) -> void:
 	c.set_anchors_preset(preset)
@@ -456,6 +515,13 @@ func _process(delta: float) -> void:
 
 	_crit_pill.visible = bool(RunData.peek_attack_flag("guaranteed_crit", false)) and not ult_on
 	_back_pill.visible = hero != null and is_instance_valid(hero) and hero.is_backpedaling
+	if _curse_pill != null:
+		var cursed: bool = RunData.is_cursed()
+		_curse_pill.visible = cursed
+		if cursed:
+			_curse_label.text = "☠ MALDIÇÃO 2× · %ds" % int(ceil(RunData.curse_time_left))
+	if _crystal_pill != null:
+		_crystal_pill.visible = RunData.has_escape_crystal
 
 	# Relógio
 	_timer_label.text = UIKit.format_time(RunData.run_time)
@@ -463,6 +529,19 @@ func _process(delta: float) -> void:
 		var boss_t: float = float(dungeon.get("boss_time"))
 		if _boss != null and is_instance_valid(_boss) and not _boss.dead:
 			var bname: String = String(_boss.display_name) if String(_boss.display_name) != "" else "Zumbi Elite"
+			var bid: String = String(_boss.get("boss_id")) if _boss.get("boss_id") != null else "zombie_elite"
+			if _boss_bar_mode != bid:
+				_boss_bar_mode = bid
+				var bcol := Color(0.65, 0.22, 0.8)
+				var tcol := Color(0.92, 0.62, 1.0)
+				if bid == "armored_knight":
+					bcol = Color(0.28, 0.62, 0.92)
+					tcol = Color(0.58, 0.88, 1.0)
+				elif bid == "plague_lord":
+					bcol = Color(0.32, 0.78, 0.26)
+					tcol = Color(0.62, 0.96, 0.45)
+				UIKit.set_bar_color(_boss_bar, bcol)
+				_boss_name.add_theme_color_override("font_color", tcol)
 			_timer_sub.text = "Derrote: %s" % bname
 			_boss_box.visible = true
 			_boss_bar.value = clampf(_boss.hp / _boss.max_hp, 0.0, 1.0)
@@ -536,12 +615,17 @@ func _process(delta: float) -> void:
 		_active_bar.value = 1.0 - hero.active_cd / maxf(0.01, hero.get_active_cooldown_max())
 		if hero.is_ultimate_active():
 			_ult_bar.value = hero.get_ult_time_left() / HeroAzlan.ULT_DURATION
-			UIKit.set_bar_color(_ult_bar, Color(1.0, 0.85, 0.3))
+			if _ult_bar_mode != 0:
+				_ult_bar_mode = 0
+				UIKit.set_bar_color(_ult_bar, Color(1.0, 0.85, 0.3))
 			_ult_label.text = "DESAFIANDO A MORTE  %.1fs" % hero.get_ult_time_left()
 		else:
 			_ult_bar.value = RunData.ultimate_charge / 100.0
 			var is_ready: bool = RunData.ultimate_charge >= 100.0
-			UIKit.set_bar_color(_ult_bar, Color(1.0, 0.55, 0.2) if is_ready else Color(0.9, 0.3, 0.2))
+			var next_mode: int = 1 if is_ready else 2
+			if _ult_bar_mode != next_mode:
+				_ult_bar_mode = next_mode
+				UIKit.set_bar_color(_ult_bar, Color(1.0, 0.55, 0.2) if is_ready else Color(0.9, 0.3, 0.2))
 			_ult_label.text = "Desafiando a Morte  [%s]%s" % [GameManager.describe_action("ultimate"), "  PRONTA!" if is_ready else ""]
 		if hero.current_interactable != null and is_instance_valid(hero.current_interactable):
 			_prompt_label.text = "[%s] %s" % [GameManager.describe_action("interact"), hero.current_interactable.get_prompt()]
@@ -557,6 +641,9 @@ func _process(delta: float) -> void:
 	else:
 		_hint_panel.visible = false
 
+	if _reticle != null:
+		_reticle.hero_ref = hero
+		_reticle.queue_redraw()
 	_radar_accum += delta
 	if _radar_accum >= 0.055:
 		_radar_accum = 0.0
