@@ -53,6 +53,7 @@ var _skill_time: float = 0.0
 var _skill_dir: Vector2 = Vector2.RIGHT
 var _switch_flash: float = 0.0
 var _ghost_t: float = 0.0
+var _dash_trail_t: float = 0.0
 
 # Golpe em andamento (capturado no início do golpe)
 var _atk_move: ComboMove = null
@@ -361,6 +362,11 @@ func _physics_process(delta: float) -> void:
 			velocity = dash_vel
 			_move_vel = dash_vel * 0.45
 			_dash_time -= delta
+			if int(RunData.kit_levels.get("dash", 1)) >= 3:
+				_dash_trail_t -= delta
+				if _dash_trail_t <= 0.0:
+					_dash_trail_t = 0.06
+					_spawn_dash_flame_patch()
 			if _dash_time <= 0.0:
 				state = HeroState.IDLE
 				if _rig != null:
@@ -884,6 +890,9 @@ func _try_dash() -> void:
 		"z_index": 3,
 	})
 	_ghost_t = 0.0
+	_dash_trail_t = 0.0
+	if lvl >= 3:
+		_spawn_dash_flame_patch()
 	if _rig != null:
 		_rig.impulse_squash(Vector2(1.26, 0.78))
 		_rig.impulse_lean(_dash_dir.x * 0.14)
@@ -915,6 +924,7 @@ func _try_active() -> void:
 
 	var width: float = 26.0 if lvl < 3 else 38.0
 	var dmg_mult: float = [1.0, 1.5, 2.0][clampi(lvl - 1, 0, 2)]
+	var vul_dur: float = 5.0 if lvl >= 3 else 4.0
 	var dmg: float = (16.0 + RunData.get_attribute("DEX") * 2.0 + RunData.get_attribute("FOR") * 0.8) * dmg_mult * RunData.get_forge_damage_mult()
 	var targets: Array = Combat.enemies_in_line(get_tree(), global_position, _skill_dir, ACTIVE_LENGTH, width)
 	if _ult_active:
@@ -922,14 +932,32 @@ func _try_active() -> void:
 		SlashFX.spawn(get_parent(), tip_pos, "active_thrust", facing_angle, 0.0, ACTIVE_LENGTH, Color(1.0, 0.28, 0.16))
 	else:
 		SlashFX.spawn(get_parent(), tip_pos, "active_thrust", facing_angle, 0.0, ACTIVE_LENGTH, Color(1.0, 0.45, 0.3))
+	if lvl >= 3:
+		BurstFX.spawn(get_parent(), global_position + _skill_dir * (ACTIVE_LENGTH * 0.55) + Vector2(0, -34), Color(1.0, 0.58, 0.24), 72.0, 12, true, 0.32)
 	AudioManager.play("active", 0.8)
 	for e in targets:
-		e.apply_vulnerable(4.0)
+		e.apply_vulnerable(vul_dur)
 		e.take_hit(dmg, {"knockback": _skill_dir * 240.0, "color": Color(1.0, 0.5, 0.4)})
+	RunData.active_skill_hits += targets.size()
 	if not targets.is_empty():
 		_dealt_since_switch = true
 		add_shake(4.0)
 		kick_camera(_skill_dir * 4.0)
+
+
+func _spawn_dash_flame_patch() -> void:
+	if get_parent() == null:
+		return
+	PixelFX.spawn(get_parent(), "fire-ring", global_position, {
+		"scale": Vector2(0.55, 0.42),
+		"modulate": Color(1.35, 0.65, 0.22, 0.9),
+		"speed_scale": 1.8,
+		"z_index": 2,
+	})
+	var patch_dmg: float = (10.0 + RunData.get_attribute("DEX") * 1.2) * RunData.get_forge_damage_mult()
+	for e in Combat.enemies_in_arc(get_tree(), global_position, 0.0, TAU, 58.0):
+		e.apply_burn(6.0 * RunData.get_elemental_damage_mult(), 2.5)
+		e.take_hit(patch_dmg, {"color": Color(1.0, 0.52, 0.18)})
 
 
 # ─── Troca de arma e Passiva ─────────────────────────────────────────────────
@@ -971,6 +999,14 @@ func _on_weapon_switched(_from_slot: int, _to_slot: int) -> void:
 		"speed_scale": 1.6,
 		"z_index": 7,
 	})
+	if lvl >= 3:
+		BurstFX.spawn(get_parent(), global_position + Vector2(0, -24), Color(1.0, 0.85, 0.32), 115.0, 18, true, 0.32)
+		var wave_dmg: float = (14.0 + RunData.get_attribute("FOR") * 1.4) * RunData.get_forge_damage_mult()
+		for e in Combat.enemies_in_arc(get_tree(), global_position, 0.0, TAU, 115.0):
+			var away: Vector2 = (e.global_position - global_position).normalized()
+			if away == Vector2.ZERO:
+				away = Vector2.RIGHT
+			e.take_hit(wave_dmg, {"crit": true, "knockback": away * 240.0, "color": Color(1.0, 0.86, 0.32)})
 
 
 # ─── Ultimate: Desafiando a Morte ────────────────────────────────────────────

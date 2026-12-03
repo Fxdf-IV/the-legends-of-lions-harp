@@ -59,6 +59,16 @@ void fragment() {
 		float swirl = sin(u * 18.0 - progress * 14.0 + v * 6.0) * 0.5 + 0.5;
 		radial_v += (swirl - 0.5) * 0.22;
 		elem_detail = 0.85 + 0.55 * swirl;
+	} else if (element_mode == 4) {
+		// Gelo / Gelo-Trovão: facetas cristalinas angulares
+		float shard = abs(fract(u * 7.0 - v * 2.0 + progress * 2.0) - 0.5) * 2.0;
+		radial_v += (shard - 0.5) * 0.18;
+		elem_detail = 0.85 + 0.5 * step(0.45, shard);
+	} else if (element_mode == 5) {
+		// Veneno / Veneno Ácido: gotículas e bolhas orgânicas
+		float drip = noise(vec2(u * 14.0 + progress * 3.0, v * 7.0 + progress * 6.0));
+		radial_v += (drip - 0.5) * 0.26;
+		elem_detail = 0.78 + 0.6 * smoothstep(0.35, 0.85, drip);
 	}
 
 	float blade_band = smoothstep(0.18, 0.78, radial_v) * (1.0 - smoothstep(0.90, 1.0, radial_v));

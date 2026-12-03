@@ -32,13 +32,23 @@ var _rage_embers: CPUParticles2D = null
 
 func _ready() -> void:
 	super._ready()
+	boss_id = type_id if type_id != "boss" else "zombie_elite"
 	knockback_resist = 0.08
 	_pattern_order.shuffle()
 	_phase_t = 1.5
 	if _mat != null:
+		var out_c := Color(0.55, 0.35, 0.95, 0.9)
+		if boss_id == "armored_knight":
+			out_c = Color(0.45, 0.82, 1.0, 0.95)
+		elif boss_id == "plague_lord":
+			out_c = Color(0.45, 0.95, 0.35, 0.95)
 		_mat.set_shader_parameter("outline_width", 1.8)
-		_mat.set_shader_parameter("outline_color", Color(0.55, 0.35, 0.95, 0.9))
-		_mat.set_shader_parameter("dissolve_edge_color", Color(0.75, 0.3, 1.0, 1.0))
+		_mat.set_shader_parameter("outline_color", out_c)
+		_mat.set_shader_parameter("dissolve_edge_color", out_c)
+
+
+func _front_shield_mult() -> float:
+	return 0.50 if (boss_id == "armored_knight" and _phase != Phase.RECOVER) else 1.0
 
 
 func _think(delta: float) -> void:
@@ -115,12 +125,13 @@ func _start_pattern() -> void:
 			Telegraph.spawn_circle(world, global_position, RING_RADIUS, tele_time, Color(0.75, 0.3, 1.0))
 		2:
 			_slam_points.clear()
-			var count: int = 3 if enraged else 1
+			var count: int = (4 if boss_id == "plague_lord" else 3) if (enraged or boss_id != "zombie_elite") else 1
+			var tele_col: Color = Color(0.52, 0.95, 0.32) if boss_id == "plague_lord" else Color(1.0, 0.2, 0.15)
 			for i in range(count):
-				var off: Vector2 = Vector2.ZERO if i == 0 else Vector2.from_angle(randf() * TAU) * randf_range(90.0, 170.0)
+				var off: Vector2 = Vector2.ZERO if i == 0 else Vector2.from_angle(randf() * TAU) * randf_range(90.0, 175.0)
 				var p: Vector2 = _target.global_position + off
 				_slam_points.append(p)
-				Telegraph.spawn_circle(world, p, SLAM_RADIUS, tele_time + 0.1)
+				Telegraph.spawn_circle(world, p, SLAM_RADIUS, tele_time + 0.1, tele_col)
 			tele_time += 0.1
 	_phase_t = tele_time
 	if _rig != null:
@@ -153,22 +164,33 @@ func _execute_pattern() -> void:
 
 
 func _fire_ring(offset: bool) -> void:
-	var count: int = 18 if enraged else 14
+	var count: int = (20 if boss_id == "plague_lord" else 18) if enraged else (16 if boss_id != "zombie_elite" else 14)
 	var start: float = (PI / count) if offset else 0.0
-	var origin: Vector2 = global_position + Vector2(0, -_height * 0.5)
-	for i in range(count):
-		var dir: Vector2 = Vector2.from_angle(start + TAU * i / count)
-		Projectile.spawn(get_parent(), origin, dir * (210.0 if enraged else 180.0), 10, "boss_orb", 11.0)
+	if boss_id == "armored_knight":
+		# Cavaleiro dispara leque frontal focado e rápido
+		var aim_a: float = (_target.global_position - global_position).angle() if (_target != null and is_instance_valid(_target)) else 0.0
+		var origin_k: Vector2 = global_position + Vector2(0, -_height * 0.5)
+		var fan: int = 9 if enraged else 7
+		for i in range(fan):
+			var a: float = aim_a + lerpf(-0.75, 0.75, float(i) / maxf(1.0, fan - 1.0))
+			Projectile.spawn(get_parent(), origin_k, Vector2.from_angle(a) * 260.0, 12, "boss_orb", 11.0)
+	else:
+		var origin: Vector2 = global_position + Vector2(0, -_height * 0.5)
+		var orb_spd: float = (230.0 if boss_id == "plague_lord" else 210.0) if enraged else 185.0
+		for i in range(count):
+			var dir: Vector2 = Vector2.from_angle(start + TAU * i / count)
+			Projectile.spawn(get_parent(), origin, dir * orb_spd, 11 if boss_id == "plague_lord" else 10, "boss_orb", 11.0)
 	if _rig != null:
 		_rig.impulse_squash(Vector2(1.16, 0.86))
 	AudioManager.play("enemy_shot", 0.9, 0.0)
 
 
 func _slam(p: Vector2) -> void:
-	BurstFX.spawn(get_parent(), p, Color(1.0, 0.3, 0.2), SLAM_RADIUS, 16, true, 0.45, "dark-explosion")
+	var col := Color(0.5, 0.95, 0.3) if boss_id == "plague_lord" else Color(1.0, 0.3, 0.2)
+	BurstFX.spawn(get_parent(), p, col, SLAM_RADIUS, 16, true, 0.45, "dark-explosion")
 	PixelFX.spawn(get_parent(), "ground-slam", p, {
 		"scale": Vector2(0.78, 0.72),
-		"modulate": Color(1.15, 0.42, 1.35, 0.95),
+		"modulate": Color(0.65, 1.35, 0.45, 0.95) if boss_id == "plague_lord" else Color(1.15, 0.42, 1.35, 0.95),
 		"speed_scale": 1.7,
 		"z_index": 5,
 	})
@@ -176,7 +198,7 @@ func _slam(p: Vector2) -> void:
 	GameManager.hitstop(0.038)
 	if _target != null and is_instance_valid(_target) and _target.global_position.distance_to(p) <= SLAM_RADIUS:
 		if _target.has_method("take_damage"):
-			_target.take_damage(24, self)
+			_target.take_damage(26 if boss_id == "plague_lord" else 24, self)
 
 
 func _enrage() -> void:
@@ -193,11 +215,12 @@ func _enrage() -> void:
 		_rig.trigger_shudder(4.2, 0.2, Vector2.UP)
 	AudioManager.play("boss_roar", 1.0, 0.0)
 	EventBus.emit_signal("screen_shake_requested", 12.0)
-	EventBus.emit_signal("hint_requested", "O Zumbi Elite entrou em fúria!", 2.5)
+	EventBus.emit_signal("hint_requested", "%s entrou em fúria!" % display_name, 2.5)
 	var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
 	if dungeon != null and dungeon.has_method("spawn_enemy_near"):
+		var spawn_t: String = "shielded" if boss_id == "armored_knight" else ("runner" if boss_id == "plague_lord" else "common")
 		for i in range(4):
-			dungeon.spawn_enemy_near("common", global_position, 120.0)
+			dungeon.spawn_enemy_near(spawn_t, global_position, 120.0)
 
 
 func take_hit(amount: float, info: Dictionary = {}) -> float:
@@ -271,7 +294,7 @@ func _animate(delta: float) -> void:
 
 
 func _on_death() -> void:
-	RunData.boss_defeated = true
+	RunData.bosses_killed += 1
 	AudioManager.play("boss_roar", 1.0, 0.0)
 	GameManager.hitstop(0.08)
 	EventBus.emit_signal("screen_shake_requested", 14.0)

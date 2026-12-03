@@ -145,8 +145,12 @@ static func spawn(parent: Node, fx_pos: Vector2, p_shape: String, p_facing: floa
 
 
 static func _infer_element_from_color(col: Color) -> String:
+	if col.g > 0.8 and col.r < 0.7 and col.b < 0.45:
+		return "poison"
 	if col.r > 0.8 and col.g > 0.4 and col.b < 0.35:
 		return "fire"
+	if col.g > 0.85 and col.b > 0.9 and col.r < 0.55:
+		return "ice"
 	if col.b > 0.75 and col.r < 0.75:
 		return "lightning"
 	if col.r > 0.7 and col.b > 0.75 and col.g < 0.5:

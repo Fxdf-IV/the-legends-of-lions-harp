@@ -70,6 +70,14 @@ static func spawn(
 			elem_mode = 3
 			core = Color(1.0, 0.85, 1.0, 1.0)
 			edge = Color(0.85, 0.28, 1.0, 1.0)
+		"ice", "frost_thunder":
+			elem_mode = 4
+			core = Color(0.92, 1.0, 1.0, 1.0)
+			edge = Color(0.38, 0.90, 1.0, 1.0)
+		"poison", "acid_venom":
+			elem_mode = 5
+			core = Color(0.88, 1.0, 0.72, 1.0)
+			edge = Color(0.42, 0.92, 0.26, 1.0)
 	if is_crit and element == "":
 		core = Color(1.0, 0.95, 0.65, 1.0)
 		edge = Color(1.0, 0.68, 0.22, 1.0)

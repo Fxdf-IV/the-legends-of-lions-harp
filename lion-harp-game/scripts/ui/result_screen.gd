@@ -38,8 +38,17 @@ func show_result(r: Dictionary, cause: String) -> void:
 	_vb.add_child(HSeparator.new())
 	var stats: String = "Tempo: %s    Nível: %d    Abates: %d" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0))]
 	_vb.add_child(UIKit.label(stats, 18, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
-	if bool(r.get("plasma", false)):
-		_vb.add_child(UIKit.label("◆ Fusão Elite alcançada: PLASMA", 17, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER))
+	var fusions: Array = r.get("fusions", [])
+	if fusions.is_empty() and bool(r.get("plasma", false)):
+		fusions = ["plasma"]
+	if not fusions.is_empty():
+		var fnames: Array = []
+		for fid in fusions:
+			fnames.append(String(RunData.ELEMENT_NAMES.get(String(fid), String(fid))).to_upper())
+		_vb.add_child(UIKit.label("◆ Fusões Elite: %s" % " · ".join(fnames), 17, RunData.ELEMENT_COLORS.get(String(fusions[0]), RunData.ELEMENT_COLORS["plasma"]), HORIZONTAL_ALIGNMENT_CENTER))
+	var completed_c: Array = r.get("completed_contracts", [])
+	if not completed_c.is_empty():
+		_vb.add_child(UIKit.label("★ Contratos concluídos: " + " · ".join(completed_c), 15, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2))
 	_vb.add_child(HSeparator.new())
 	_vb.add_child(UIKit.label("Build da Run", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4))
 	_vb.add_child(UIKit.label(_build_summary_text(), 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 0))

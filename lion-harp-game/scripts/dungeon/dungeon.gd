@@ -9,7 +9,11 @@ const WALL: float = 64.0
 const BOSS_TIME: float = 330.0
 const MAX_PICKUPS: int = 260
 
+var arena_preset: int = -1
 var boss_time: float = BOSS_TIME
+var boss_schedule: Array = []
+var boss_index: int = 0
+var _last_kit_upgraded: String = ""
 
 var world: Node2D
 var hero: HeroAzlan
@@ -24,6 +28,13 @@ var _pillars: Array = []
 var _torches: Array = []
 var _fountain: Interactable
 var _chest: Interactable
+var _merchant: Interactable = null
+var _merchant_timer: float = 0.0
+var _merchant_times: Array = []
+var _merchant_idx: int = 0
+var _invasion_time: float = 210.0
+var _invasion_done: bool = false
+var _invader_ref: Enemy = null
 var _fountain_cd: float = 0.0
 
 var _modal: int = 0
@@ -53,6 +64,22 @@ const CM_VICTORY: Color = Color(0.52, 0.48, 0.52)
 func _ready() -> void:
 	add_to_group("dungeon")
 	GameManager.start_run()
+	if arena_preset < 0:
+		arena_preset = randi() % 3
+	if RunData.run_mode == "demo":
+		boss_schedule = [
+			{"time": 300.0, "type": "boss"},
+			{"time": 600.0, "type": "armored_knight"},
+			{"time": 900.0, "type": "plague_lord"},
+		]
+		_merchant_times = [420.0, 720.0]
+		_invasion_time = 480.0
+	else:
+		boss_schedule = [{"time": BOSS_TIME, "type": "boss"}]
+		_merchant_times = [160.0]
+		_invasion_time = 210.0
+	boss_index = 0
+	boss_time = float(boss_schedule[0]["time"])
 	_inner = ARENA.grow(-WALL)
 	_build_world()
 	_spawn_hero()
@@ -88,16 +115,25 @@ func _build_world() -> void:
 		var t: String = ["floor_stone_grate", "floor_stone_pattern_small", "floor_stone", "floor_tiles_blue_small_damaged"][rng.randi() % 4]
 		MapBuilder.tiled_lit(self, MapBuilder.tex(t), Rect2(p, Vector2(64, 64)), Color(0.56, 0.56, 0.65), -19, 2.8)
 
-	# Zonas arquitetônicas de marco visual: Praça Central, Santuário da Fonte (SO) e Alcova do Baú (NE)
+	# Zonas arquitetônicas de marco visual: Praça Central + Fonte + Baú conforme preset
 	var center: Vector2 = ARENA.get_center()
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(center - Vector2(288, 224), Vector2(576, 448)), Color(0.50, 0.49, 0.60), -19, 2.4)
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(center - Vector2(256, 192), Vector2(512, 384)), Color(0.74, 0.72, 0.84), -18, 2.9)
 
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(190, 1210, 280, 260), Color(0.42, 0.52, 0.66), -19, 2.4)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(204, 1224, 252, 232), Color(0.72, 0.86, 1.0), -18, 2.8)
+	var fountain_pos: Vector2 = Vector2(330, 1340)
+	var chest_pos: Vector2 = Vector2(2240, 260)
+	if arena_preset == 1:
+		fountain_pos = Vector2(330, 320)
+		chest_pos = Vector2(2230, 1340)
+	elif arena_preset == 2:
+		fountain_pos = Vector2(2220, 832)
+		chest_pos = Vector2(340, 832)
 
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_sand_inset"), Rect2(2110, 140, 260, 240), Color(0.76, 0.64, 0.44), -19, 2.4)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_tan_large"), Rect2(2124, 154, 232, 212), Color(0.92, 0.82, 0.64), -18, 2.8)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(fountain_pos - Vector2(140, 130), Vector2(280, 260)), Color(0.42, 0.52, 0.66), -19, 2.4)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(fountain_pos - Vector2(126, 116), Vector2(252, 232)), Color(0.72, 0.86, 1.0), -18, 2.8)
+
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_sand_inset"), Rect2(chest_pos - Vector2(130, 120), Vector2(260, 240)), Color(0.76, 0.64, 0.44), -19, 2.4)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_tan_large"), Rect2(chest_pos - Vector2(116, 106), Vector2(232, 212)), Color(0.92, 0.82, 0.64), -18, 2.8)
 
 	# Sombras de oclusão ao longo das paredes externas
 	for ao_rect in [
@@ -143,18 +179,34 @@ func _build_world() -> void:
 	MapBuilder.solid_rect(self, Rect2(0, ARENA.size.y - WALL, ARENA.size.x, WALL))
 	_inner = Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6)
 
-	# Blocos internos: criam rotas e coberturas sem fechar a arena
-	_block_rects = [
-		Rect2(640, 448, 64, 320), Rect2(640, 448, 256, 64),
-		Rect2(1856, 1088, 64, 320), Rect2(1664, 1344, 256, 64),
-		Rect2(1152, 1216, 256, 64), Rect2(1856, 384, 320, 64),
-	]
+	# Blocos internos e pilares por preset de layout (0=Cripta, 1=Salão das Colunas, 2=Catacumbas Cruzadas)
+	if arena_preset == 1:
+		_block_rects = [
+			Rect2(448, 512, 256, 64), Rect2(1856, 512, 256, 64),
+			Rect2(448, 1088, 256, 64), Rect2(1856, 1088, 256, 64),
+		]
+		_pillars = [
+			Vector2(768, 384), Vector2(1088, 384), Vector2(1472, 384), Vector2(1792, 384),
+			Vector2(768, 1280), Vector2(1088, 1280), Vector2(1472, 1280), Vector2(1792, 1280),
+		]
+	elif arena_preset == 2:
+		_block_rects = [
+			Rect2(768, 448, 192, 64), Rect2(768, 448, 64, 192),
+			Rect2(1600, 448, 192, 64), Rect2(1728, 448, 64, 192),
+			Rect2(768, 1152, 192, 64), Rect2(768, 1024, 64, 192),
+			Rect2(1600, 1152, 192, 64), Rect2(1728, 1024, 64, 192),
+		]
+		_pillars = [Vector2(448, 448), Vector2(2112, 448), Vector2(448, 1216), Vector2(2112, 1216), Vector2(1280, 320), Vector2(1280, 1344)]
+	else:
+		_block_rects = [
+			Rect2(640, 448, 64, 320), Rect2(640, 448, 256, 64),
+			Rect2(1856, 1088, 64, 320), Rect2(1664, 1344, 256, 64),
+			Rect2(1152, 1216, 256, 64), Rect2(1856, 384, 320, 64),
+		]
+		_pillars = [Vector2(448, 1150), Vector2(1088, 512), Vector2(1472, 512), Vector2(2240, 832),
+			Vector2(1024, 1000), Vector2(832, 1408), Vector2(2304, 1408), Vector2(384, 320)]
 	for r in _block_rects:
 		MapBuilder.wall_block(world, r, stone, brick, dark, Color(0.7, 0.7, 0.8))
-
-	# Pilares com oclusor de sombra dinâmica
-	_pillars = [Vector2(448, 1150), Vector2(1088, 512), Vector2(1472, 512), Vector2(2240, 832),
-		Vector2(1024, 1000), Vector2(832, 1408), Vector2(2304, 1408), Vector2(384, 320)]
 	for p in _pillars:
 		MapBuilder.prop(world, p, MapBuilder.sprite_tex("pillar"), 1.0, 22.0, true)
 
@@ -199,8 +251,8 @@ func _build_world() -> void:
 	dust.z_index = 9
 	add_child(dust)
 
-	# Fonte de Vitalidade (sudoeste) e baú de arma (nordeste)
-	_fountain = Interactable.create(world, Vector2(330, 1340), MapBuilder.sprite_tex("fountain_active"), "Beber da Fonte de Vitalidade", 1.0, 30.0)
+	# Fonte de Vitalidade e Baú de Relíquias (posicionados conforme preset)
+	_fountain = Interactable.create(world, fountain_pos, MapBuilder.sprite_tex("fountain_active"), "Beber da Fonte de Vitalidade", 1.0, 30.0)
 	_fountain.interact_radius = 95.0
 	_fountain.interacted.connect(_on_fountain)
 	var fl: PointLight2D = LightUtil.make_light(Color(0.4, 0.85, 1.0), 1.05, 2.4)
@@ -209,7 +261,7 @@ func _build_world() -> void:
 	var f_motes := EnvUtil.make_embers(Color(0.45, 0.95, 1.0, 0.7), Color(0.3, 0.65, 1.0, 0.0), 12, Vector2(26, 8), 26.0, 1.5)
 	f_motes.position = Vector2(0, -28)
 	_fountain.add_child(f_motes)
-	_chest = Interactable.create(world, Vector2(2240, 260), MapBuilder.sprite_tex("chest_closed"), "Abrir baú de arma", 1.0, 26.0)
+	_chest = Interactable.create(world, chest_pos, MapBuilder.sprite_tex("chest_closed"), "Abrir Baú de Relíquias", 1.0, 26.0)
 	_chest.interact_radius = 90.0
 	_chest.interacted.connect(_on_chest)
 	var cl: PointLight2D = LightUtil.make_light(Color(1.0, 0.85, 0.4), 0.95, 1.9)
@@ -218,10 +270,10 @@ func _build_world() -> void:
 	var c_motes := EnvUtil.make_embers(Color(1.0, 0.9, 0.45, 0.65), Color(1.0, 0.6, 0.2, 0.0), 8, Vector2(20, 8), 22.0, 1.4)
 	c_motes.position = Vector2(0, -22)
 	_chest.add_child(c_motes)
-	_build_ambience()
+	_build_ambience(fountain_pos, chest_pos)
 
 
-func _build_ambience() -> void:
+func _build_ambience(fountain_pos: Vector2 = Vector2(330, 1340), chest_pos: Vector2 = Vector2(2240, 260)) -> void:
 	# Feixes de luz fria entrando pelas grades da parede norte
 	var gi: int = 0
 	for gx in [384, 896, 1664, 2176]:
@@ -237,7 +289,7 @@ func _build_ambience() -> void:
 		for c in _pillars:
 			if p.distance_to(c) < 56.0:
 				return true
-		return p.distance_to(Vector2(330, 1340)) < 130.0 or p.distance_to(Vector2(2240, 260)) < 120.0 or p.distance_to(ARENA.get_center()) < 150.0
+		return p.distance_to(fountain_pos) < 130.0 or p.distance_to(chest_pos) < 120.0 or p.distance_to(ARENA.get_center()) < 150.0
 	Ambience.scatter_decals(self, _inner, {"crack": 6, "rubble": 5, "bones": 2, "moss": 3, "puddle": 2}, {"crack": 3, "rubble": 3, "bones": 2, "moss": 2, "puddle": 2}, 95, 4242, avoid, Color(0.92, 0.92, 1.0, 0.85))
 	# Teias nos quatro cantos internos
 	var web_mod := Color(0.8, 0.84, 0.95, 0.55)
@@ -365,8 +417,18 @@ func _pop_modal() -> void:
 # ─── Diretor de encontros ────────────────────────────────────────────────────
 func _update_director(delta: float) -> void:
 	var t: float = RunData.run_time
-	if not _boss_spawned and t >= BOSS_TIME:
-		_spawn_boss()
+	if boss_index < boss_schedule.size() and not _boss_spawned and t >= boss_time:
+		_spawn_boss(String(boss_schedule[boss_index]["type"]))
+	if _merchant_idx < _merchant_times.size() and t >= float(_merchant_times[_merchant_idx]) and _merchant == null:
+		_merchant_idx += 1
+		spawn_merchant_event()
+	if not _invasion_done and t >= _invasion_time and not _boss_spawned:
+		_invasion_done = true
+		spawn_elite_invasion()
+	if _merchant != null and is_instance_valid(_merchant):
+		_merchant_timer -= delta
+		if _merchant_timer <= 0.0:
+			_despawn_merchant()
 	var alive: int = get_tree().get_nodes_in_group("enemy").size()
 	var interval: float
 	var max_alive: int
@@ -386,11 +448,11 @@ func _update_director(delta: float) -> void:
 	elif t < 240.0:
 		interval = 0.62
 		max_alive = 45
-		weights = {"common": 5, "runner": 3, "ranged": 2}
+		weights = {"common": 45, "runner": 28, "ranged": 17, "shielded": 6 if t >= 150.0 else 0, "charger": 4 if t >= 210.0 else 0}
 	else:
 		interval = 0.42
-		max_alive = 62
-		weights = {"common": 45, "runner": 30, "ranged": 25}
+		max_alive = 64
+		weights = {"common": 36, "runner": 26, "ranged": 18, "shielded": 12, "charger": 8}
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
 		_spawn_t = interval
@@ -457,7 +519,7 @@ func spawn_enemy_near(type_id: String, center: Vector2, radius: float) -> void:
 			return
 
 
-func _spawn_boss() -> void:
+func _spawn_boss(boss_type: String = "boss") -> void:
 	_boss_spawned = true
 	var pos: Vector2 = Vector2.INF
 	for attempt in range(20):
@@ -468,7 +530,7 @@ func _spawn_boss() -> void:
 	if pos == Vector2.INF:
 		pos = ARENA.get_center()
 	_boss = BossZombieElite.new()
-	_boss.setup("boss", 1.0, hero)
+	_boss.setup(boss_type, 1.0, hero)
 	_boss.position = pos
 	world.add_child(_boss)
 	BurstFX.spawn(world, pos + Vector2(0, -60), Color(0.7, 0.3, 1.0), 180.0, 30, true, 0.8, "dark-explosion")
@@ -477,13 +539,70 @@ func _spawn_boss() -> void:
 	AudioManager.set_boss_music(true)
 	EventBus.emit_signal("screen_shake_requested", 12.0)
 	EventBus.emit_signal("boss_spawned", _boss)
-	EventBus.emit_signal("hint_requested", "O ZUMBI ELITE despertou! Observe as marcas no chão e puna na recuperação.", 5.0)
+	EventBus.emit_signal("hint_requested", "%s despertou! Observe as marcas no chão e puna na recuperação." % _boss.display_name.to_upper(), 5.0)
+
+
+func spawn_merchant_event() -> void:
+	if _merchant != null and is_instance_valid(_merchant):
+		return
+	var pos: Vector2 = ARENA.get_center() + Vector2(randf_range(-180, 180), randf_range(-120, 120))
+	for attempt in range(12):
+		var cand: Vector2 = ARENA.get_center() + Vector2.from_angle(randf() * TAU) * randf_range(120.0, 320.0)
+		if _inner.grow(-60.0).has_point(cand) and not is_point_blocked(cand):
+			pos = cand
+			break
+	_merchant = Interactable.create(world, pos, MapBuilder.sprite_tex("chest_closed"), "Negociar com Mercador Errante", 0.9, 20.0)
+	_merchant.sprite.modulate = Color(0.55, 1.0, 0.72)
+	_merchant.interact_radius = 95.0
+	_merchant.interacted.connect(_on_merchant)
+	var ml: PointLight2D = LightUtil.make_light(Color(0.4, 1.0, 0.55), 1.0, 2.2)
+	ml.position = Vector2(0, -24)
+	_merchant.add_child(ml)
+	_merchant_timer = 60.0
+	EventBus.emit_signal("hint_requested", "EVENTO: Um Mercador Errante apareceu perto da Praça Central (60 s)!", 5.0)
+
+
+func _despawn_merchant() -> void:
+	if _merchant != null and is_instance_valid(_merchant):
+		_merchant.enabled = false
+		_merchant.queue_free()
+	_merchant = null
+
+
+func _on_merchant(_h: Node) -> void:
+	_despawn_merchant()
+	_choice_mode = "merchant"
+	_push_modal()
+	_current_offers = LevelUpSystem.generate_merchant_offers()
+	_choice.open("Mercador Errante", "Gaste o ouro desta run em reforços imediatos.", _current_offers, 0)
+
+
+func spawn_elite_invasion() -> Enemy:
+	var ep: Vector2 = _find_spawn_point()
+	if ep == Vector2.INF:
+		ep = ARENA.get_center() + Vector2(280, 0)
+	var inv: Enemy = spawn_enemy("elite", ep)
+	inv.display_name = "Invasor de Elite"
+	inv.max_hp *= 1.6
+	inv.hp = inv.max_hp
+	inv.move_speed *= 1.15
+	_invader_ref = inv
+	AudioManager.play("boss_roar", 0.8, 0.1)
+	EventBus.emit_signal("screen_shake_requested", 8.0)
+	EventBus.emit_signal("hint_requested", "EVENTO: Invasão de Elite! Derrote o Invasor para ganhar +35%% Ult e +1 Reroll.", 5.0)
+	return inv
 
 
 # ─── Recompensas ─────────────────────────────────────────────────────────────
 func _on_enemy_killed(enemy: Node) -> void:
 	RunData.kills += 1
 	var pos: Vector2 = enemy.global_position
+	if enemy == _invader_ref:
+		_invader_ref = null
+		RunData.rerolls_left += 1
+		RunData.ultimate_charge = minf(100.0, RunData.ultimate_charge + 35.0)
+		EventBus.emit_signal("ultimate_charge_changed", RunData.ultimate_charge)
+		EventBus.emit_signal("hint_requested", "Invasor derrotado! +35%% Ultimate e +1 Reroll.", 4.0)
 	var too_many: bool = get_tree().get_nodes_in_group("pickup").size() > MAX_PICKUPS
 	if enemy is BossZombieElite:
 		for i in range(8):
@@ -540,6 +659,13 @@ func _open_chest_choice() -> void:
 	_choice.open("Baú de Relíquias", "Escolha a recompensa do baú (1, 2 ou 3).", _current_offers, RunData.rerolls_left)
 
 
+func _open_boss_kit_choice() -> void:
+	_choice_mode = "boss_kit"
+	_push_modal()
+	_current_offers = LevelUpSystem.generate_boss_kit_offers(_last_kit_upgraded)
+	_choice.open("Evolução de Kit!", "Chefe derrotado! Escolha uma evolução de habilidade (até Nv 3).", _current_offers, 0)
+
+
 func _on_reroll_requested() -> void:
 	if RunData.rerolls_left <= 0:
 		return
@@ -559,20 +685,26 @@ func _on_choice(index: int) -> void:
 	_choice_mode = ""
 	if mode == "kit":
 		var keys: Array = ["dash", "passive", "active"]
-		RunData.kit_levels[keys[index]] = 2
+		var chosen_key: String = String(keys[index])
+		RunData.kit_levels[chosen_key] = 2
+		_last_kit_upgraded = chosen_key
 		_pop_modal()
 		_running = true
 		hero.snap_camera()
 		return
-	if mode == "level":
-		LevelUpSystem.apply_offer(_current_offers[index])
-		_pending_levels = maxi(0, _pending_levels - 1)
+	if mode == "boss_kit":
+		var off: Dictionary = _current_offers[index]
+		if String(off.get("kind", "")) == "kit_upgrade":
+			_last_kit_upgraded = String(off.get("key", ""))
+		LevelUpSystem.apply_offer(off)
 		_pop_modal()
 		if _pending_levels > 0:
 			_open_level_up()
 		return
-	if mode == "chest":
+	if mode == "level" or mode == "chest" or mode == "merchant":
 		LevelUpSystem.apply_offer(_current_offers[index])
+		if mode == "level":
+			_pending_levels = maxi(0, _pending_levels - 1)
 		_pop_modal()
 		if _pending_levels > 0:
 			_open_level_up()
@@ -583,6 +715,7 @@ func _on_fountain(h: Node) -> void:
 	if RunData.hp >= RunData.max_hp:
 		EventBus.emit_signal("hint_requested", "Você já está com a vida cheia.", 2.0)
 		return
+	RunData.fountain_used = true
 	h.heal(RunData.max_hp * 0.4)
 	AudioManager.play("heal", 0.8, 0.0)
 	BurstFX.spawn(world, h.global_position + Vector2(0, -40), Color(0.4, 1.0, 0.6), 70.0, 16, true, 0.5, "heal-aoe")
@@ -664,16 +797,30 @@ func _on_hero_died() -> void:
 func _on_boss_defeated(_boss_id: String) -> void:
 	if _ending:
 		return
+	AudioManager.set_boss_music(false)
+	if boss_index < boss_schedule.size() - 1:
+		var defeated_name: String = _boss.display_name if (_boss != null and is_instance_valid(_boss)) else "Chefe"
+		_boss = null
+		_boss_spawned = false
+		boss_index += 1
+		boss_time = float(boss_schedule[boss_index]["time"])
+		if hero != null and is_instance_valid(hero) and not hero.is_dead():
+			hero.heal(RunData.max_hp * 0.30)
+		RunData.rerolls_left += 1
+		EventBus.emit_signal("hint_requested", "%s derrotado! +30%% HP, +1 Reroll e Evolução de Kit!" % defeated_name, 4.0)
+		if _choice_mode == "":
+			_open_boss_kit_choice()
+		return
+	RunData.boss_defeated = true
 	_ending = true
 	_clear_modals_on_end()
-	AudioManager.set_boss_music(false)
-	EventBus.emit_signal("hint_requested", "O Zumbi Elite foi derrotado!", 3.0)
+	EventBus.emit_signal("hint_requested", "Vitória total! Todos os chefes tombaram!", 3.0)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		e.die()
 	for p in get_tree().get_nodes_in_group("pickup"):
 		p.attract()
 	await get_tree().create_timer(2.8, false).timeout
-	_finish(true, "O Zumbi Elite tombou. A taverna celebra seu retorno!")
+	_finish(true, "A masmorra foi purgada. A taverna celebra seu retorno!")
 
 
 func _on_abandon() -> void:
@@ -690,4 +837,20 @@ func _finish(victory: bool, cause: String) -> void:
 	AudioManager.set_music_muffled(false)
 	get_tree().paused = true
 	var r: Dictionary = GameManager.end_run(victory)
+	if SaveManager.has_method("update_contract_progress"):
+		r["completed_contracts"] = SaveManager.update_contract_progress({
+			"kills": RunData.kills,
+			"bosses_killed": RunData.bosses_killed,
+			"active_skill_hits": RunData.active_skill_hits,
+			"fusions_count": RunData.active_fusions.size(),
+			"victory": victory,
+			"fountain_used": RunData.fountain_used,
+			"fire_kills": RunData.fire_kills,
+		})
+	r["fusions"] = RunData.active_fusions.duplicate()
 	_result.show_result(r, cause)
+
+
+func _exit_tree() -> void:
+	Pickup.clear_pool()
+	Projectile.clear_pool()

@@ -8,7 +8,17 @@ var save_dir: String = "user://"
 const SAVE_FILE: String = "lions_harp_save.json"
 const TMP_FILE: String = "lions_harp_save.tmp"
 const BAK_FILE: String = "lions_harp_save.bak"
-const SAVE_VERSION: int = 2
+const SAVE_VERSION: int = 3
+
+# Catálogo de contratos disponíveis no Mural da Taverna (ver update_contract_progress/claim_contract)
+const CONTRACT_POOL: Array = [
+	{"id": "kills_40", "title": "Limpeza da Cripta: abata 40 inimigos", "stat": "kills", "target": 40, "reward_scrap": 15, "reward_gold": 15},
+	{"id": "boss_1", "title": "Caçador de Elite: derrote 1 chefe", "stat": "bosses_killed", "target": 1, "reward_scrap": 20, "reward_gold": 25},
+	{"id": "active_8", "title": "Estocada Precisa: acerte 8 inimigos com Ponteiro de Ferro", "stat": "active_skill_hits", "target": 8, "reward_scrap": 15, "reward_gold": 20},
+	{"id": "fusion_1", "title": "Alquimista Bélico: desperte uma Fusão Elite na run", "stat": "fusions_count", "target": 1, "reward_scrap": 25, "reward_gold": 30},
+	{"id": "no_fountain", "title": "Sangue Frio: vença ou sobreviva sem usar a Fonte", "stat": "no_fountain_win", "target": 1, "reward_scrap": 30, "reward_gold": 35},
+	{"id": "fire_kills_15", "title": "Chama Purificadora: abata 15 inimigos usando arma de Fogo", "stat": "fire_kills", "target": 15, "reward_scrap": 18, "reward_gold": 22},
+]
 
 # Custos das melhorias da taverna (índice = nível que será comprado - 1)
 const FORGE_COSTS: Array = [
@@ -49,6 +59,9 @@ func _default_data() -> Dictionary:
 		"runs": 0,
 		"wins": 0,
 		"best_time": 0.0,
+		"active_meal": "",
+		"preferred_mode": "demo",
+		"contracts": [],
 		"settings": {
 			"music": 0.7,
 			"sfx": 0.8,
@@ -129,26 +142,103 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 		clean["settings"]["auto_pause_unfocus"] = bool(s.get("auto_pause_unfocus", true))
 		var kb: Variant = s.get("keybindings", {})
 		clean["settings"]["keybindings"] = kb if typeof(kb) == TYPE_DICTIONARY else {}
+
+	clean["active_meal"] = String(raw.get("active_meal", ""))
+	if not clean["active_meal"] in ["", "stew", "mead", "bread"]:
+		clean["active_meal"] = ""
+	clean["preferred_mode"] = String(raw.get("preferred_mode", "demo"))
+	if not clean["preferred_mode"] in ["demo", "short"]:
+		clean["preferred_mode"] = "demo"
+	clean["contracts"] = _sanitize_contracts(raw.get("contracts", []))
 	return clean
 
 
-# v1 → v2: adiciona shake_intensity (derivado de screen_shake), auto_pause_unfocus e keybindings
-# sem tocar em nenhum dado pré-existente (gold, scrap, upgrades, etc.).
+func _sanitize_contracts(contracts_in: Variant) -> Array:
+	var contracts: Array = []
+	if typeof(contracts_in) == TYPE_ARRAY:
+		for c in contracts_in:
+			if typeof(c) != TYPE_DICTIONARY:
+				continue
+			var id: String = String(c.get("id", ""))
+			var pool_def: Dictionary = _contract_def(id)
+			if pool_def.is_empty():
+				continue
+			var target: int = int(c.get("target", pool_def["target"]))
+			contracts.append({
+				"id": id,
+				"title": String(c.get("title", pool_def["title"])),
+				"stat": String(c.get("stat", pool_def["stat"])),
+				"target": target,
+				"progress": clampi(int(c.get("progress", 0)), 0, target),
+				"reward_scrap": int(c.get("reward_scrap", pool_def["reward_scrap"])),
+				"reward_gold": int(c.get("reward_gold", pool_def["reward_gold"])),
+				"claimed": bool(c.get("claimed", false)),
+			})
+	if contracts.is_empty():
+		contracts = _initial_contracts()
+	return contracts
+
+
+func _contract_def(id: String) -> Dictionary:
+	for c in CONTRACT_POOL:
+		if String(c["id"]) == id:
+			return c
+	return {}
+
+
+func _make_contract(def: Dictionary) -> Dictionary:
+	return {
+		"id": def["id"],
+		"title": def["title"],
+		"stat": def["stat"],
+		"target": int(def["target"]),
+		"progress": 0,
+		"reward_scrap": int(def["reward_scrap"]),
+		"reward_gold": int(def["reward_gold"]),
+		"claimed": false,
+	}
+
+
+func _initial_contracts() -> Array:
+	var picked: Array = []
+	for i in range(mini(3, CONTRACT_POOL.size())):
+		picked.append(_make_contract(CONTRACT_POOL[i]))
+	return picked
+
+
+func _pick_replacement_contract(active_ids: Array) -> Dictionary:
+	for def in CONTRACT_POOL:
+		if not String(def["id"]) in active_ids:
+			return _make_contract(def)
+	return {}
+
+
+# v1/v2 → v3: adiciona shake_intensity/auto_pause_unfocus/keybindings (v2) e
+# active_meal/preferred_mode/contracts (v3) sem tocar em dados pré-existentes
+# (gold, scrap, xp, forge_level, altar_level, runs, wins, best_time, settings).
 func _migrate(raw: Dictionary) -> Dictionary:
 	var version: int = int(raw.get("version", 1))
 	if version >= SAVE_VERSION:
 		return raw
 	var migrated: Dictionary = raw.duplicate(true)
-	var s: Variant = migrated.get("settings", {})
-	if typeof(s) != TYPE_DICTIONARY:
-		s = {}
-	if not s.has("shake_intensity"):
-		s["shake_intensity"] = 1.0 if bool(s.get("screen_shake", true)) else 0.0
-	if not s.has("auto_pause_unfocus"):
-		s["auto_pause_unfocus"] = true
-	if not s.has("keybindings"):
-		s["keybindings"] = {}
-	migrated["settings"] = s
+	if version < 2:
+		var s: Variant = migrated.get("settings", {})
+		if typeof(s) != TYPE_DICTIONARY:
+			s = {}
+		if not s.has("shake_intensity"):
+			s["shake_intensity"] = 1.0 if bool(s.get("screen_shake", true)) else 0.0
+		if not s.has("auto_pause_unfocus"):
+			s["auto_pause_unfocus"] = true
+		if not s.has("keybindings"):
+			s["keybindings"] = {}
+		migrated["settings"] = s
+	if version < 3:
+		if not migrated.has("active_meal"):
+			migrated["active_meal"] = ""
+		if not migrated.has("preferred_mode"):
+			migrated["preferred_mode"] = "demo"
+		if not migrated.has("contracts"):
+			migrated["contracts"] = []
 	migrated["version"] = SAVE_VERSION
 	return migrated
 
@@ -229,8 +319,82 @@ func purchase_upgrade(station: String) -> bool:
 	return true
 
 
+# ─── Cozinha (refeições) ─────────────────────────────────────────────────────
+func buy_meal(meal_id: String, gold_cost: int) -> bool:
+	if not meal_id in ["stew", "mead", "bread"]:
+		return false
+	if get_value("gold") < gold_cost:
+		return false
+	data["gold"] = get_value("gold") - gold_cost
+	data["active_meal"] = meal_id
+	save_game()
+	return true
+
+
+func consume_active_meal() -> String:
+	var meal: String = String(data.get("active_meal", ""))
+	data["active_meal"] = ""
+	save_game()
+	return meal
+
+
+# ─── Mural de Contratos ──────────────────────────────────────────────────────
+func get_contracts() -> Array:
+	return data.get("contracts", [])
+
+
+func update_contract_progress(stats: Dictionary) -> Array:
+	var completed_titles: Array = []
+	var contracts: Array = data.get("contracts", [])
+	for c in contracts:
+		if bool(c.get("claimed", false)):
+			continue
+		var target: int = int(c.get("target", 0))
+		if int(c.get("progress", 0)) >= target:
+			continue
+		var stat: String = String(c.get("stat", ""))
+		var gained: int = 0
+		if stat == "no_fountain_win":
+			gained = 1 if (bool(stats.get("victory", false)) and not bool(stats.get("fountain_used", false))) else 0
+		else:
+			gained = int(stats.get(stat, 0))
+		c["progress"] = clampi(int(c.get("progress", 0)) + gained, 0, target)
+		if int(c["progress"]) >= target:
+			completed_titles.append(String(c.get("title", "")))
+	data["contracts"] = contracts
+	save_game()
+	return completed_titles
+
+
+func claim_contract(contract_id: String) -> bool:
+	var contracts: Array = data.get("contracts", [])
+	for i in range(contracts.size()):
+		var c: Dictionary = contracts[i]
+		if String(c.get("id", "")) != contract_id:
+			continue
+		if bool(c.get("claimed", false)) or int(c.get("progress", 0)) < int(c.get("target", 0)):
+			return false
+		data["gold"] = get_value("gold") + int(c.get("reward_gold", 0))
+		data["scrap"] = get_value("scrap") + int(c.get("reward_scrap", 0))
+		var active_ids: Array = []
+		for cc in contracts:
+			active_ids.append(String(cc.get("id", "")))
+		var replacement: Dictionary = _pick_replacement_contract(active_ids)
+		contracts[i] = replacement if not replacement.is_empty() else _mark_claimed(c)
+		data["contracts"] = contracts
+		save_game()
+		return true
+	return false
+
+
+func _mark_claimed(c: Dictionary) -> Dictionary:
+	c["claimed"] = true
+	return c
+
+
 func reset_progress() -> void:
 	var settings: Dictionary = data["settings"].duplicate()
 	data = _default_data()
 	data["settings"] = settings
+	data["contracts"] = _initial_contracts()
 	save_game()

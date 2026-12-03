@@ -62,6 +62,15 @@ func _run() -> void:
 	tavern._on_buy()
 	check(SaveManager.get_value("altar_level") == 1, "compra do altar")
 	tavern._close_station_panel()
+	check(tavern._borin != null and tavern._garrett != null, "taverna possui NPCs vivos (Borin e Garrett)")
+	tavern._open_station_panel(tavern.hero, "kitchen")
+	await frames(2)
+	check(SaveManager.buy_meal("stew", 20) and String(SaveManager.data.get("active_meal", "")) == "stew", "Cozinha vende refeição e salva active_meal")
+	tavern._close_station_panel()
+	tavern._open_station_panel(tavern.hero, "board")
+	await frames(2)
+	check(SaveManager.get_contracts().size() == 3, "Mural de Contratos exibe 3 contratos ativos")
+	tavern._close_station_panel()
 	SaveManager.load_game()
 	check(SaveManager.get_value("forge_level") == 1 and SaveManager.get_value("altar_level") == 1, "save recarregado mantém compras")
 	await frames(10)
@@ -71,7 +80,7 @@ func _run() -> void:
 	print("== Sistemas Fase 1")
 	var v1_raw := {"version": 1, "gold": 50, "settings": {"screen_shake": false}}
 	var v2_mig: Dictionary = SaveManager._migrate(v1_raw)
-	check(int(v2_mig.get("version", 0)) == SaveManager.SAVE_VERSION and is_equal_approx(float(v2_mig["settings"]["shake_intensity"]), 0.0), "SaveManager migra v1→v2 mantendo screen_shake→shake_intensity")
+	check(int(v2_mig.get("version", 0)) == SaveManager.SAVE_VERSION and is_equal_approx(float(v2_mig["settings"]["shake_intensity"]), 0.0), "SaveManager migra v1→v2→v3 mantendo screen_shake→shake_intensity")
 	SaveManager.set_keybinding("dash", [{"type": "key", "code": KEY_SHIFT}])
 	check(SaveManager.get_keybindings().has("dash"), "SaveManager persiste remapeamento de teclas")
 	SaveManager.reset_progress()
@@ -79,9 +88,13 @@ func _run() -> void:
 	GameManager.reset_input_bindings()
 	check(AudioManager.PRIORITY_SFX.has("boss_roar") and AudioManager.has_method("set_boss_music"), "AudioManager tem canais prioritários e set_boss_music")
 
-	print("== Dungeon (vitória)")
+	print("== Dungeon (vitória modo curto)")
+	SaveManager.data["preferred_mode"] = "short"
 	await _victory_run()
+	print("== Dungeon (Demo 15 min — Fase 2)")
+	await _demo_mode_run()
 	print("== Dungeon (derrota)")
+	SaveManager.data["preferred_mode"] = "short"
 	await _defeat_run()
 
 	Input.action_release("attack")
@@ -288,6 +301,94 @@ func _defeat_run() -> void:
 	check(not bool(GameManager.last_result.get("victory", true)), "resultado de derrota")
 	check(int(GameManager.last_result.get("gold", -1)) == 0, "derrota perde o ouro da run")
 	check(SaveManager.get_value("gold") == gold_before, "ouro salvo não aumenta na derrota")
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)
+
+
+func _demo_mode_run() -> void:
+	SaveManager.data["gold"] = 120
+	SaveManager.buy_meal("stew", 20)
+	SaveManager.data["preferred_mode"] = "demo"
+	var d_scene: PackedScene = load("res://scenes/dungeon/dungeon.tscn")
+	var d: Node = d_scene.instantiate()
+	d.arena_preset = 1
+	add_child(d)
+	await frames(4)
+	check(RunData.run_mode == "demo" and d.boss_schedule.size() == 3, "modo Demo configura 3 chefes em sequência")
+	check(RunData.meal_hp_bonus == 25 and RunData.active_meal == "stew", "refeição da Cozinha é consumida ao entrar na dungeon")
+	_pick_choice(d, 0) # Dash II
+	var hero: HeroAzlan = d.hero
+	hero._iframes = 20.0
+
+	# Testa Gelo + Raio -> Gelo-Trovão e Veneno + Fogo -> Veneno Ácido + Guarda Couraçado + Bruto Investidor
+	RunData.equip_weapon(load(RunData.WEAPON_AXE), 1)
+	RunData.equip_weapon(load(RunData.WEAPON_SPEAR), 2)
+	for _i in range(3):
+		RunData.apply_infusion(0, "ice")
+		RunData.apply_infusion(1, "lightning")
+		RunData.apply_infusion(2, "fire")
+	check(RunData.has_fusion("frost_thunder") and RunData.has_fusion("plasma"), "Gelo-Trovão e Plasma ativam com infusões III")
+	RunData.infusions[1] = {}
+	for _i in range(3):
+		RunData.apply_infusion(1, "poison")
+	check(RunData.has_fusion("acid_venom"), "Veneno Ácido ativa com Veneno III + Fogo III")
+
+	var sh: Enemy = d.spawn_enemy("shielded", hero.global_position + Vector2(120, 0))
+	var ch: Enemy = d.spawn_enemy("charger", hero.global_position + Vector2(160, 0))
+	await frames(3)
+	sh._facing_vec = Vector2.LEFT
+	var dmg_front: float = sh.take_hit(100.0, {"knockback": Vector2(100, 0)})
+	var dmg_back: float = sh.take_hit(100.0, {"knockback": Vector2(-100, 0)})
+	check(dmg_front < dmg_back, "Guarda Couraçado bloqueia dano frontal (%.1f < %.1f)" % [dmg_front, dmg_back])
+	check(ch.is_charger and ch.has_method("apply_stun"), "Bruto Investidor e novos status ativos")
+
+	# Testa Eventos Aleatórios: Mercador Errante + Invasão de Elite
+	RunData.add_gold(80)
+	d.spawn_merchant_event()
+	check(d._merchant != null and is_instance_valid(d._merchant), "Mercador Errante aparece na dungeon")
+	d._on_merchant(hero)
+	check(d._choice_mode == "merchant", "Mercador abre loja em Ouro da run")
+	_pick_choice(d, 0)
+	var inv: Enemy = d.spawn_elite_invasion()
+	check(inv != null and inv.display_name == "Invasor de Elite", "Invasão de Elite spawna corretamente")
+
+	# Testa progressão dos 3 chefes + Evolução de Kit até Nível 3
+	for b_step in range(3):
+		d._spawn_boss(String(d.boss_schedule[d.boss_index]["type"]))
+		await frames(4)
+		check(d._boss != null and is_instance_valid(d._boss), "chefe %d/3 spawnou (%s)" % [b_step + 1, d._boss.display_name])
+		d._boss.take_hit(999999.0, {})
+		await frames(3)
+		if b_step < 2:
+			check(d._choice_mode == "boss_kit", "chefe intermediário abre Evolução de Kit")
+			_pick_choice(d, 0)
+
+	# Evolui Dash, Passiva e Ativa para testar efeitos Nível 3
+	RunData.kit_levels["dash"] = 3
+	RunData.kit_levels["passive"] = 3
+	RunData.kit_levels["active"] = 3
+	hero.dash_cd = 0.0
+	hero._try_dash()
+	hero.active_cd = 0.0
+	hero.state = HeroBase.HeroState.IDLE
+	hero._try_active()
+	hero._switch_cd = 0.0
+	hero._try_switch_cycle(1)
+	check(RunData.kit_levels["dash"] == 3 and RunData.kit_levels["passive"] == 3 and RunData.kit_levels["active"] == 3, "habilidades do kit alcançam Nível 3")
+
+	for _k in range(200):
+		await get_tree().process_frame
+	check(RunData.boss_defeated and bool(GameManager.last_result.get("victory", false)), "3º chefe encerra Demo 15 min com vitória")
+	var contracts_now: Array = SaveManager.get_contracts()
+	var any_prog: bool = false
+	for c in contracts_now:
+		if int(c.get("progress", 0)) > 0:
+			any_prog = true
+			if int(c.get("progress", 0)) >= int(c.get("target", 1)):
+				SaveManager.claim_contract(String(c["id"]))
+	check(any_prog, "Contratos da Taverna progridem ao concluir a run")
+
 	get_tree().paused = false
 	d.queue_free()
 	await frames(5)

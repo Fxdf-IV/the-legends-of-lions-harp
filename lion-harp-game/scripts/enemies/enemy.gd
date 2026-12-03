@@ -12,8 +12,12 @@ const TYPES: Dictionary = {
 	"common": {"name": "Zumbi", "hp": 24.0, "speed": 72.0, "damage": 8, "xp": 1, "tex": "zombie_common", "scale": 0.42, "radius": 16.0, "tint": Color(1, 1, 1)},
 	"runner": {"name": "Esqueleto Ágil", "hp": 14.0, "speed": 128.0, "damage": 6, "xp": 1, "tex": "zombie_runner", "scale": 0.38, "radius": 14.0, "tint": Color(0.92, 1.0, 0.85)},
 	"ranged": {"name": "Arauto Sombrio", "hp": 18.0, "speed": 64.0, "damage": 7, "xp": 2, "tex": "zombie_common", "scale": 0.42, "radius": 16.0, "tint": Color(0.62, 0.82, 1.35), "ranged": true},
+	"shielded": {"name": "Guarda Couraçado", "hp": 72.0, "speed": 62.0, "damage": 11, "xp": 4, "tex": "zombie_elite", "scale": 0.48, "radius": 19.0, "tint": Color(0.72, 0.88, 1.18), "shielded": true},
+	"charger": {"name": "Bruto Investidor", "hp": 54.0, "speed": 78.0, "damage": 14, "xp": 3, "tex": "zombie_common", "scale": 0.50, "radius": 18.0, "tint": Color(1.25, 0.72, 0.58), "charger": true},
 	"elite": {"name": "Zumbi Couraçado", "hp": 160.0, "speed": 58.0, "damage": 15, "xp": 8, "tex": "zombie_elite", "scale": 0.55, "radius": 22.0, "tint": Color(1, 1, 1), "elite": true},
 	"boss": {"name": "Zumbi Elite", "hp": 2200.0, "speed": 70.0, "damage": 20, "xp": 40, "tex": "boss_zombie_elite", "scale": 0.95, "radius": 34.0, "tint": Color(1, 1, 1), "elite": true},
+	"armored_knight": {"name": "Cavaleiro Couraçado", "hp": 3400.0, "speed": 66.0, "damage": 24, "xp": 60, "tex": "boss_zombie_elite", "scale": 1.05, "radius": 36.0, "tint": Color(0.78, 0.90, 1.20), "elite": true},
+	"plague_lord": {"name": "Lorde da Peste", "hp": 4800.0, "speed": 74.0, "damage": 26, "xp": 90, "tex": "boss_zombie_elite", "scale": 1.12, "radius": 38.0, "tint": Color(0.74, 1.18, 0.68), "elite": true},
 }
 
 const CONTACT_COOLDOWN: float = 0.8
@@ -34,6 +38,8 @@ var xp_value: int = 1
 var radius: float = 16.0
 var is_elite: bool = false
 var is_ranged: bool = false
+var is_shielded: bool = false
+var is_charger: bool = false
 var dead: bool = false
 var knockback_resist: float = 1.0
 
@@ -49,12 +55,18 @@ var _tex_name: String = ""
 var _desired: Vector2 = Vector2.ZERO
 var _knock: Vector2 = Vector2.ZERO
 var _sep: Vector2 = Vector2.ZERO
+var _facing_vec: Vector2 = Vector2.RIGHT
 var _contact_cd: float = 0.0
 var _shot_cd: float = 0.0
 var _windup_t: float = 0.0
 var _windup_dir: Vector2 = Vector2.RIGHT
 var _melee_windup_t: float = 0.0
 var _melee_dir: Vector2 = Vector2.RIGHT
+var _charger_cd: float = 2.5
+var _charger_windup_t: float = 0.0
+var _charger_run_t: float = 0.0
+var _charger_dir: Vector2 = Vector2.RIGHT
+var _charger_hit: bool = false
 var _steer_dir: Vector2 = Vector2.ZERO
 var _frame_offset: int = 0
 var _bob_t: float = 0.0
@@ -68,6 +80,15 @@ var _burn_damage: float = 0.0
 var _burn_tick: float = 0.0
 var _vuln_time: float = 0.0
 var _plasma_time: float = 0.0
+var _chill_time: float = 0.0
+var _chill_mult: float = 1.0
+var _poison_time: float = 0.0
+var _poison_dmg: float = 0.0
+var _poison_tick: float = 0.0
+var _poison_amp: float = 0.0
+var _stun_time: float = 0.0
+var _frost_mark_time: float = 0.0
+var _acid_mark_time: float = 0.0
 
 
 func setup(p_type: String, hp_scale: float, target: Node2D) -> void:
@@ -85,9 +106,12 @@ func setup(p_type: String, hp_scale: float, target: Node2D) -> void:
 	_tint = cfg["tint"]
 	is_elite = bool(cfg.get("elite", false))
 	is_ranged = bool(cfg.get("ranged", false))
-	knockback_resist = 0.35 if is_elite else 1.0
+	is_shielded = bool(cfg.get("shielded", false))
+	is_charger = bool(cfg.get("charger", false))
+	knockback_resist = 0.35 if (is_elite or is_shielded) else 1.0
 	_target = target
 	_shot_cd = randf_range(1.0, SHOT_INTERVAL)
+	_charger_cd = randf_range(2.2, 4.0)
 
 
 static func _build_anim_profile(p_type: String, p_scale: float, p_radius: float) -> CharacterAnimProfile:
@@ -185,7 +209,9 @@ func _physics_process(delta: float) -> void:
 	_update_status(delta)
 	if dead:
 		return
-	if _target != null and is_instance_valid(_target):
+	if _stun_time > 0.0:
+		_desired = Vector2.ZERO
+	elif _target != null and is_instance_valid(_target):
 		_think(delta)
 	else:
 		_desired = Vector2.ZERO
@@ -194,7 +220,8 @@ func _physics_process(delta: float) -> void:
 	velocity = _desired + _sep + _knock
 	move_and_slide()
 	_knock = _knock.lerp(Vector2.ZERO, 1.0 - exp(-7.0 * delta))
-	_contact_damage_check(delta)
+	if _stun_time <= 0.0:
+		_contact_damage_check(delta)
 	_animate(delta)
 
 
@@ -202,6 +229,9 @@ func _think(delta: float) -> void:
 	var to_target: Vector2 = _target.global_position - global_position
 	var dist: float = to_target.length()
 	var dir: Vector2 = to_target / maxf(dist, 0.001)
+	var eff_speed: float = move_speed * _chill_mult
+	if _melee_windup_t <= 0.0 and _charger_windup_t <= 0.0 and _charger_run_t <= 0.0:
+		_facing_vec = dir
 	if is_ranged:
 		if _windup_t > 0.0:
 			_desired = Vector2.ZERO
@@ -210,18 +240,44 @@ func _think(delta: float) -> void:
 				_fire_projectile(_windup_dir)
 			return
 		if dist < RANGED_MIN:
-			_desired = _steer_around_obstacles(-dir) * move_speed
+			_desired = _steer_around_obstacles(-dir) * eff_speed
 		elif dist > RANGED_MAX:
-			_desired = _steer_around_obstacles(dir) * move_speed
+			_desired = _steer_around_obstacles(dir) * eff_speed
 		else:
-			_desired = dir.orthogonal() * move_speed * 0.35
+			_desired = dir.orthogonal() * eff_speed * 0.35
 		_shot_cd -= delta
 		if _shot_cd <= 0.0 and dist < RANGED_MAX + 160.0:
 			_shot_cd = SHOT_INTERVAL * randf_range(0.85, 1.15)
 			_start_shot_windup(dir)
-	else:
+	elif is_charger:
+		if _charger_windup_t > 0.0:
+			_desired = Vector2.ZERO
+			_charger_windup_t -= delta
+			if _charger_windup_t <= 0.0:
+				_charger_run_t = 0.55
+				_charger_hit = false
+				if _rig != null:
+					_rig.impulse_squash(Vector2(1.24, 0.80))
+					_rig.trigger_smear(_charger_dir, 20.0, 0.45, Color(1.0, 0.42, 0.24, 0.9))
+			return
+		if _charger_run_t > 0.0:
+			_desired = _charger_dir * (450.0 * _chill_mult)
+			_charger_run_t -= delta
+			if not _charger_hit and global_position.distance_to(_target.global_position) < radius + 24.0:
+				_charger_hit = true
+				if _target.has_method("take_damage"):
+					_target.take_damage(contact_damage, self)
+			return
+		_charger_cd -= delta
+		if _charger_cd <= 0.0 and dist >= 130.0 and dist <= 320.0:
+			_charger_cd = 4.2
+			_charger_windup_t = 0.65
+			_charger_dir = dir
+			_facing_vec = dir
+			Telegraph.spawn_line(get_parent(), global_position, global_position + dir * 250.0, 44.0, 0.65, Color(1.0, 0.42, 0.2))
+			return
 		if _melee_windup_t > 0.0:
-			_desired = _melee_dir * move_speed * 0.15
+			_desired = _melee_dir * eff_speed * 0.15
 			_melee_windup_t -= delta
 			if _melee_windup_t <= 0.0:
 				_resolve_melee_attack()
@@ -229,7 +285,18 @@ func _think(delta: float) -> void:
 		if dist < radius + 34.0 and _contact_cd <= 0.0:
 			_start_melee_windup(dir)
 			return
-		_desired = _steer_around_obstacles(dir) * move_speed
+		_desired = _steer_around_obstacles(dir) * eff_speed
+	else:
+		if _melee_windup_t > 0.0:
+			_desired = _melee_dir * eff_speed * 0.15
+			_melee_windup_t -= delta
+			if _melee_windup_t <= 0.0:
+				_resolve_melee_attack()
+			return
+		if dist < radius + 34.0 and _contact_cd <= 0.0:
+			_start_melee_windup(dir)
+			return
+		_desired = _steer_around_obstacles(dir) * eff_speed
 
 
 func _start_melee_windup(dir: Vector2) -> void:
@@ -344,34 +411,50 @@ func _contact_damage_check(delta: float) -> void:
 
 # Hook sobrescrito pelo BossZombieElite para injetar escala/contorno por fase
 func _get_visual_state() -> Dictionary:
-	var outline_w: float = 1.5 if (is_elite and type_id != "boss") else 0.0
-	var outline_col := Color(1.0, 0.72, 0.25, 0.95)
+	var outline_w: float = 1.5 if ((is_elite or is_shielded) and type_id != "boss") else 0.0
+	var outline_col := Color(0.55, 0.85, 1.0, 0.95) if is_shielded else Color(1.0, 0.72, 0.25, 0.95)
 	var rim_col := Color(1.0, 0.5, 0.2, 0.35 if _burn_time > 0.0 else 0.0)
-	if _plasma_time > 0.0:
+	if _stun_time > 0.0:
+		outline_w = 2.0
+		outline_col = Color(0.45, 0.95, 1.0, 1.0)
+		rim_col = Color(0.55, 0.96, 1.0, 0.55)
+	elif _plasma_time > 0.0:
 		outline_w = 1.8
 		outline_col = Color(0.88, 0.38, 1.0, 0.95)
 		rim_col = Color(0.9, 0.45, 1.0, 0.35 + 0.15 * sin(_bob_t * 3.0))
+	elif _acid_mark_time > 0.0:
+		outline_w = 1.6
+		outline_col = Color(0.58, 0.96, 0.26, 0.95)
+		rim_col = Color(0.55, 0.95, 0.25, 0.35)
+	elif _frost_mark_time > 0.0 or _chill_time > 0.0:
+		rim_col = Color(0.45, 0.88, 1.0, 0.35)
 	return {
 		"extra_scale": Vector2.ONE,
 		"outline_w": outline_w,
 		"outline_col": outline_col,
 		"rim_col": rim_col,
-		"action_active": _windup_t > 0.0 or _melee_windup_t > 0.0,
+		"action_active": _windup_t > 0.0 or _melee_windup_t > 0.0 or _charger_windup_t > 0.0,
 	}
 
 
 func _animate(delta: float) -> void:
 	_bob_t += delta * (6.0 + move_speed * 0.03)
-	var moving: bool = velocity.length() > 5.0
+	var moving: bool = velocity.length() > 5.0 and _stun_time <= 0.0
 	if _rig != null:
-		if _target != null and is_instance_valid(_target):
+		if _target != null and is_instance_valid(_target) and _stun_time <= 0.0:
 			_rig.update_direction(_target.global_position - global_position, false, false)
 		var vs: Dictionary = _get_visual_state()
 		var action_active: bool = bool(vs.get("action_active", false))
 		_rig.set_locomotion("walk" if moving else "idle", 1.0, moving, false, velocity, maxf(move_speed, 1.0), 1.0, -1)
 		var c: Color = _tint
-		if _burn_time > 0.0 and int(_bob_t * 2.0) % 2 == 0:
+		if _stun_time > 0.0:
+			c = Color(0.75, 1.18, 1.38)
+		elif _poison_time > 0.0 and int(_bob_t * 2.0) % 2 == 0:
+			c = Color(0.75, 1.32, 0.65)
+		elif _burn_time > 0.0 and int(_bob_t * 2.0) % 2 == 0:
 			c = Color(1.5, 0.8, 0.45)
+		elif _chill_time > 0.0:
+			c = c.lerp(Color(0.68, 0.94, 1.25), 0.5)
 		var flashes_on: bool = bool(SaveManager.get_setting("flashes"))
 		_rig.tick(
 			delta,
@@ -392,18 +475,28 @@ func _animate(delta: float) -> void:
 
 
 # ─── Dano e status ───────────────────────────────────────────────────────────
+func _front_shield_mult() -> float:
+	return 0.40 if is_shielded else 1.0
+
+
 func get_damage_taken_mult() -> float:
-	return 1.3 if _vuln_time > 0.0 else 1.0
+	return (1.3 if _vuln_time > 0.0 else 1.0) * (1.0 + _poison_amp)
 
 
 func take_hit(amount: float, info: Dictionary = {}) -> float:
 	if dead:
 		return 0.0
 	var dmg: float = amount * get_damage_taken_mult()
-	hp -= dmg
 	var kb: Vector2 = info.get("knockback", Vector2.ZERO)
-	_knock += kb * knockback_resist
-	var crit: bool = bool(info.get("crit", false))
+	var blocked: bool = false
+	var shield_m: float = _front_shield_mult()
+	if shield_m < 1.0 and info.has("knockback") and kb.length() > 1.0:
+		if (-kb.normalized()).dot(_facing_vec) > 0.25:
+			dmg *= shield_m
+			blocked = true
+	hp -= dmg
+	_knock += kb * (knockback_resist * (0.35 if blocked else 1.0))
+	var crit: bool = bool(info.get("crit", false)) and not blocked
 	var from_dir: Vector2 = kb.normalized() if kb.length() > 1.0 else Vector2.RIGHT
 	if _rig != null:
 		_rig.trigger_white_flash(0.09)
@@ -413,7 +506,8 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 			_rig.impulse_recoil(from_dir * (4.5 * knockback_resist))
 	if info.has("knockback"):
 		var spark_pos: Vector2 = global_position + Vector2(0, -_height * 0.5) - (from_dir if kb.length() > 1.0 else Vector2.ZERO) * radius * 0.6
-		BurstFX.spawn(get_parent(), spark_pos, Color(1.0, 0.82, 0.35) if crit else Color(1.0, 0.95, 0.85), 30.0 if crit else 20.0, 7 if crit else 4, false, 0.16)
+		var scol: Color = Color(0.65, 0.88, 1.0) if blocked else (Color(1.0, 0.82, 0.35) if crit else Color(1.0, 0.95, 0.85))
+		BurstFX.spawn(get_parent(), spark_pos, scol, 30.0 if crit else 20.0, 7 if crit else 4, false, 0.16)
 		if crit:
 			PixelFX.spawn(get_parent(), "crit-hit", spark_pos, {
 				"scale": Vector2(0.85, 0.85),
@@ -425,14 +519,15 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 			PixelFX.spawn(get_parent(), "hit-spark", spark_pos, {
 				"rotation": from_dir.angle(),
 				"scale": Vector2(0.75, 0.75),
-				"modulate": Color(1.3, 1.25, 1.15, 1.0),
+				"modulate": Color(0.75, 1.0, 1.35, 1.0) if blocked else Color(1.3, 1.25, 1.15, 1.0),
 				"speed_scale": 1.75,
 				"z_index": 7,
 			})
-	var col: Color = Color(1.0, 0.85, 0.3) if crit else Color(1, 1, 1)
-	if info.has("color"):
+	var col: Color = Color(0.68, 0.88, 1.0) if blocked else (Color(1.0, 0.85, 0.3) if crit else Color(1, 1, 1))
+	if info.has("color") and not blocked:
 		col = info["color"]
-	FloatText.spawn(get_parent(), global_position + Vector2(0, -_height * 0.8), ("%d!" if crit else "%d") % int(round(dmg)), col, 22 if crit else 16)
+	var txt: String = ("BLOQUEADO %d" % int(round(dmg))) if blocked else (("%d!" if crit else "%d") % int(round(dmg)))
+	FloatText.spawn(get_parent(), global_position + Vector2(0, -_height * 0.8), txt, col, 14 if blocked else (22 if crit else 16))
 	EventBus.emit_signal("enemy_damaged", self, int(dmg))
 	if hp <= 0.0:
 		die()
@@ -466,11 +561,73 @@ func clear_plasma() -> void:
 	_plasma_time = 0.0
 
 
+func apply_chill(slow_frac: float, duration: float) -> void:
+	_chill_mult = minf(_chill_mult, 1.0 - clampf(slow_frac, 0.05, 0.65))
+	_chill_time = maxf(_chill_time, duration)
+
+
+func apply_poison(damage_per_tick: float, amp_frac: float, duration: float) -> void:
+	_poison_dmg = maxf(_poison_dmg, damage_per_tick)
+	_poison_amp = maxf(_poison_amp, amp_frac)
+	_poison_time = maxf(_poison_time, duration)
+
+
+func apply_stun(duration: float) -> void:
+	_stun_time = maxf(_stun_time, duration)
+
+
+func is_stunned() -> bool:
+	return _stun_time > 0.0
+
+
+func mark_frost(duration: float = 6.0) -> void:
+	_frost_mark_time = duration
+
+
+func is_frost_marked() -> bool:
+	return _frost_mark_time > 0.0
+
+
+func clear_frost() -> void:
+	_frost_mark_time = 0.0
+
+
+func mark_acid(duration: float = 6.0) -> void:
+	_acid_mark_time = duration
+
+
+func is_acid_marked() -> bool:
+	return _acid_mark_time > 0.0
+
+
+func clear_acid() -> void:
+	_acid_mark_time = 0.0
+
+
 func _update_status(delta: float) -> void:
 	if _vuln_time > 0.0:
 		_vuln_time -= delta
 	if _plasma_time > 0.0:
 		_plasma_time -= delta
+	if _frost_mark_time > 0.0:
+		_frost_mark_time -= delta
+	if _acid_mark_time > 0.0:
+		_acid_mark_time -= delta
+	if _stun_time > 0.0:
+		_stun_time -= delta
+	if _chill_time > 0.0:
+		_chill_time -= delta
+		if _chill_time <= 0.0:
+			_chill_mult = 1.0
+	if _poison_time > 0.0:
+		_poison_time -= delta
+		_poison_tick -= delta
+		if _poison_tick <= 0.0:
+			_poison_tick = 0.5
+			take_hit(_poison_dmg, {"color": Color(0.5, 0.95, 0.35)})
+		if _poison_time <= 0.0:
+			_poison_dmg = 0.0
+			_poison_amp = 0.0
 	if _burn_time > 0.0:
 		_burn_time -= delta
 		_burn_tick -= delta
@@ -487,6 +644,8 @@ func die() -> void:
 	if dead:
 		return
 	dead = true
+	if _burn_time > 0.0:
+		RunData.fire_kills += 1
 	if _embers != null:
 		_embers.emitting = false
 	remove_from_group("enemy")
@@ -495,7 +654,7 @@ func die() -> void:
 	EventBus.emit_signal("enemy_killed", self)
 	AudioManager.play("enemy_die", 0.55)
 	BurstFX.spawn(get_parent(), global_position + Vector2(0, -radius * 1.5), Color(0.55, 0.9, 0.85), radius * 2.2, 10, false, 0.45)
-	if type_id != "boss":
+	if not (self is BossZombieElite):
 		PixelFX.spawn(get_parent(), "soul-rise", global_position, {
 			"scale": Vector2(0.85, 0.85),
 			"modulate": Color(0.7, 1.15, 1.1, 0.85),
@@ -503,11 +662,11 @@ func die() -> void:
 			"z_index": 5,
 		})
 	_on_death()
-	if is_elite and type_id != "boss":
+	if is_elite and not (self is BossZombieElite):
 		GameManager.hitstop(0.05)
 		EventBus.emit_signal("screen_shake_requested", 6.0)
 		BurstFX.spawn(get_parent(), global_position + Vector2(0, -_height * 0.5), Color(1.0, 0.72, 0.3), radius * 3.2, 16, true, 0.4)
-	var edge_col := Color(0.75, 0.3, 1.0, 1.0) if type_id == "boss" else Color(1.0, 0.45, 0.15, 1.0)
+	var edge_col := Color(0.75, 0.3, 1.0, 1.0) if (self is BossZombieElite) else Color(1.0, 0.45, 0.15, 1.0)
 	if _rig != null:
 		_rig.play_death_dissolve(edge_col, 0.35, queue_free)
 	else:

@@ -97,11 +97,11 @@ static func _infusion_offer() -> Dictionary:
 			continue
 		var inf: Dictionary = RunData.get_infusion(slot)
 		if inf.is_empty():
-			for element in ["fire", "lightning"]:
+			for element in ["fire", "lightning", "ice", "poison"]:
 				if RunData.element_slot(element) < 0:
 					candidates.append({"slot": slot, "element": element, "level": 1})
 		elif int(inf["level"]) < RunData.MAX_INFUSION_LEVEL:
-			# Evoluções pesam o dobro: o caminho até Plasma é perceptível
+			# Evoluções pesam o dobro: o caminho até Fusões Elite é perceptível
 			var up: Dictionary = {"slot": slot, "element": inf["element"], "level": int(inf["level"]) + 1}
 			candidates.append(up)
 			candidates.append(up)
@@ -112,12 +112,23 @@ static func _infusion_offer() -> Dictionary:
 	var element: String = c["element"]
 	var lvl: int = int(c["level"])
 	var desc: String = ""
-	if element == "fire":
-		desc = "Golpes incendeiam o alvo: %d de dano a cada 0,5 s por 2 s." % (2 + lvl * 2)
-	else:
-		desc = "Golpes saltam em raio para %d inimigo(s) próximo(s) com 45%% do dano." % lvl
-	if lvl == RunData.MAX_INFUSION_LEVEL:
-		desc += " Nível máximo: com Fogo III e Raio III em armas diferentes, desperta PLASMA."
+	match element:
+		"fire":
+			desc = "Golpes incendeiam o alvo: %d de dano a cada 0,5 s por 2 s." % (2 + lvl * 2)
+			if lvl == RunData.MAX_INFUSION_LEVEL:
+				desc += " Máx: Fogo III + Raio III = PLASMA · Fogo III + Veneno III = VENENO ÁCIDO."
+		"lightning":
+			desc = "Golpes saltam em raio para %d inimigo(s) próximo(s) com 45%% do dano." % lvl
+			if lvl == RunData.MAX_INFUSION_LEVEL:
+				desc += " Máx: Raio III + Fogo III = PLASMA · Raio III + Gelo III = GELO-TROVÃO."
+		"ice":
+			desc = "Golpes resfriam inimigos (-%d%% vel. por 2,5 s)." % (15 + lvl * 8)
+			if lvl == RunData.MAX_INFUSION_LEVEL:
+				desc += " Máx: Gelo III + Raio III = GELO-TROVÃO (paralisa com crítico garantido)."
+		"poison":
+			desc = "Golpes envenenam e corroem: %d de dano/tick e +%d%% dano sofrido." % [2 + lvl * 2, 6 + lvl * 4]
+			if lvl == RunData.MAX_INFUSION_LEVEL:
+				desc += " Máx: Veneno III + Fogo III = VENENO ÁCIDO (detona corrosão em área)."
 	return {
 		"kind": "infusion", "slot": int(c["slot"]), "element": element,
 		"title": "Infusão de %s %s — %s" % [RunData.ELEMENT_NAMES[element], _roman(lvl), w2.weapon_name],
@@ -145,6 +156,31 @@ static func apply_offer(offer: Dictionary) -> void:
 		"chest_bonus":
 			RunData.add_gold(int(offer.get("gold_amount", 25)))
 			RunData.rerolls_left += int(offer.get("reroll_amount", 1))
+		"kit_upgrade":
+			var key: String = String(offer.get("key", ""))
+			if RunData.kit_levels.has(key):
+				RunData.kit_levels[key] = mini(int(RunData.kit_levels[key]) + 1, RunData.MAX_KIT_LEVEL)
+		"merchant_heal":
+			var cost_h: int = int(offer.get("cost", 0))
+			if RunData.gold >= cost_h:
+				RunData.gold -= cost_h
+				EventBus.emit_signal("gold_changed", RunData.gold)
+				RunData.hp = RunData.max_hp
+				RunData.ultimate_charge = minf(100.0, RunData.ultimate_charge + 35.0)
+				EventBus.emit_signal("hero_hp_changed", int(ceil(RunData.hp)), RunData.max_hp)
+				EventBus.emit_signal("ultimate_charge_changed", RunData.ultimate_charge)
+		"merchant_might":
+			var cost_m: int = int(offer.get("cost", 0))
+			if RunData.gold >= cost_m:
+				RunData.gold -= cost_m
+				EventBus.emit_signal("gold_changed", RunData.gold)
+				RunData.merchant_damage_bonus += 0.15
+		"merchant_reroll":
+			var cost_r: int = int(offer.get("cost", 0))
+			if RunData.gold >= cost_r:
+				RunData.gold -= cost_r
+				EventBus.emit_signal("gold_changed", RunData.gold)
+				RunData.rerolls_left += 2
 
 
 static func generate_chest_offers() -> Array:
@@ -199,6 +235,93 @@ static func generate_chest_offers() -> Array:
 		offers.append({"kind": "heal", "title": "Elixir Antigo", "desc": "Recupera 35% do HP máximo.", "tag": "BAÚ · CURA", "color": Color(0.5, 1.0, 0.6)})
 	if offers.size() < 3:
 		offers.append({"kind": "chest_bonus", "gold_amount": 35, "reroll_amount": 0, "title": "Cofre de Moedas (+35 Ouro)", "desc": "+35 de ouro extra para levar à taverna.", "tag": "BAÚ · OURO", "color": Color(1.0, 0.85, 0.3)})
+	return offers
+
+
+static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
+	# GDD §7: derrota de chefe evolui habilidades do kit até Nível 3, priorizando diversidade.
+	var defs: Dictionary = {
+		"dash": {
+			2: {"title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor."},
+			3: {"title": "Passo do Predador III (Trilha Flamejante)", "desc": "EVOLUÇÃO MÁXIMA: Dash deixa rastro de fogo que queima inimigos atravessados e recarga 45% menor."},
+		},
+		"passive": {
+			2: {"title": "Maestria de Troca II", "desc": "Crítico da troca causa 2,5×, empurrão maior e +50% carga de ultimate."},
+			3: {"title": "Maestria de Troca III (Onda de Impacto)", "desc": "EVOLUÇÃO MÁXIMA: Crítico 3× e trocar de arma libera onda de choque dourada ao redor."},
+		},
+		"active": {
+			2: {"title": "Ponteiro de Ferro II", "desc": "Recarga 4,5 s, +50% de dano e Vulnerabilidade de 4 s."},
+			3: {"title": "Ponteiro de Ferro III (Lança Tempestuosa)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,5 s, golpe mais largo, 2× dano e Vulnerabilidade de 5 s."},
+		},
+	}
+	var colors := {"dash": Color(0.95, 0.8, 0.5), "passive": Color(1.0, 0.7, 0.35), "active": Color(1.0, 0.5, 0.35)}
+	var tags := {"dash": "KIT · DASH", "passive": "KIT · PASSIVA", "active": "KIT · ATIVA"}
+	var candidates: Array = []
+	for k in ["dash", "passive", "active"]:
+		var cur: int = int(RunData.kit_levels.get(k, 1))
+		if cur < RunData.MAX_KIT_LEVEL:
+			if k == last_upgraded_key and candidates.size() > 0:
+				continue
+			var nxt: int = cur + 1
+			var d: Dictionary = defs[k][nxt]
+			candidates.append({
+				"kind": "kit_upgrade", "key": k, "next_level": nxt,
+				"tag": tags[k], "title": d["title"], "desc": d["desc"], "color": colors[k],
+			})
+	# Garante opções se a filtragem de diversidade deixou vazio
+	if candidates.is_empty():
+		for k in ["dash", "passive", "active"]:
+			var cur: int = int(RunData.kit_levels.get(k, 1))
+			if cur < RunData.MAX_KIT_LEVEL:
+				var nxt: int = cur + 1
+				var d: Dictionary = defs[k][nxt]
+				candidates.append({
+					"kind": "kit_upgrade", "key": k, "next_level": nxt,
+					"tag": tags[k], "title": d["title"], "desc": d["desc"], "color": colors[k],
+				})
+	while candidates.size() < 3:
+		candidates.append({
+			"kind": "chest_bonus", "gold_amount": 30, "reroll_amount": 1,
+			"title": "Troféu do Chefe (+30 Ouro · +1 Reroll)",
+			"desc": "+30 de ouro e +1 Reroll para o restante da incursão.",
+			"tag": "RECOMPENSA", "color": Color(1.0, 0.85, 0.35),
+		})
+	return candidates.slice(0, 3)
+
+
+static func generate_merchant_offers() -> Array:
+	var discount: float = 1.0 - clampf(float(RunData.get_attribute("CHA")) * 0.02, 0.0, 0.35)
+	var c1: int = maxi(5, int(round(15.0 * discount)))
+	var c2: int = maxi(8, int(round(25.0 * discount)))
+	var c3: int = maxi(6, int(round(18.0 * discount)))
+	var offers: Array = []
+	if RunData.gold >= c1:
+		offers.append({
+			"kind": "merchant_heal", "cost": c1, "tag": "MERCADOR · %d OURO" % c1,
+			"title": "Elixir da Caravana (%d Ouro)" % c1,
+			"desc": "Restaura 100% do HP e concede +35% de carga na Ultimate.",
+			"color": Color(0.45, 1.0, 0.65),
+		})
+	else:
+		offers.append({"kind": "heal", "tag": "MERCADOR · CORTESIA", "title": "Água Fresca (Grátis)", "desc": "Recupera 35% do HP máximo.", "color": Color(0.5, 0.9, 0.7)})
+	if RunData.gold >= c2:
+		offers.append({
+			"kind": "merchant_might", "cost": c2, "tag": "MERCADOR · %d OURO" % c2,
+			"title": "Pedra de Amolar Rara (%d Ouro)" % c2,
+			"desc": "+15% de dano em todas as armas pelo resto desta run.",
+			"color": Color(1.0, 0.72, 0.32),
+		})
+	else:
+		offers.append({"kind": "gold", "tag": "MERCADOR · TROCA", "title": "Moeda da Sorte (+15 Ouro)", "desc": "+15 de ouro para gastar depois.", "color": Color(1.0, 0.85, 0.3)})
+	if RunData.gold >= c3:
+		offers.append({
+			"kind": "merchant_reroll", "cost": c3, "tag": "MERCADOR · %d OURO" % c3,
+			"title": "Dados do Trapaceiro (%d Ouro)" % c3,
+			"desc": "Concede +2 Rerolls para escolhas de level up.",
+			"color": Color(0.65, 0.85, 1.0),
+		})
+	else:
+		offers.append({"kind": "attribute", "attr": "FOR", "tag": "MERCADOR · TREINO", "title": "Lição Rápida (+2 FOR)", "desc": "+2 de Força imediato.", "color": Color(0.95, 0.8, 0.45)})
 	return offers
 
 

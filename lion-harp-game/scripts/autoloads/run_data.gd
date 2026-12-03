@@ -24,11 +24,23 @@ const PROFICIENCIES: Dictionary = {
 	"regen": {"name": "Sangue Leonino", "desc": "+0,6 HP regenerado por segundo por nível.", "max": 3, "weapon": -1},
 }
 
-const ELEMENT_NAMES: Dictionary = {"fire": "Fogo", "lightning": "Raio"}
+const ELEMENT_NAMES: Dictionary = {
+	"fire": "Fogo",
+	"lightning": "Raio",
+	"ice": "Gelo",
+	"poison": "Veneno",
+	"plasma": "Plasma",
+	"frost_thunder": "Gelo-Trovão",
+	"acid_venom": "Veneno Ácido",
+}
 const ELEMENT_COLORS: Dictionary = {
 	"fire": Color(1.0, 0.55, 0.15),
 	"lightning": Color(0.55, 0.8, 1.0),
+	"ice": Color(0.45, 0.92, 1.0),
+	"poison": Color(0.45, 0.95, 0.32),
 	"plasma": Color(0.85, 0.35, 1.0),
+	"frost_thunder": Color(0.42, 0.95, 1.0),
+	"acid_venom": Color(0.68, 0.95, 0.22),
 }
 
 # ─── Herói ───────────────────────────────────────────────────────────────────
@@ -46,10 +58,19 @@ var kit_levels: Dictionary = {"dash": 1, "passive": 1, "active": 1}
 # ─── Arsenal ─────────────────────────────────────────────────────────────────
 var weapon_slots: Array = [null, null, null]
 var active_slot: int = 0
-# Uma infusão por arma: {"element": "fire"/"lightning", "level": 1..3}
+# Uma infusão por arma: {"element": "fire"/"lightning"/"ice"/"poison", "level": 1..3}
 var infusions: Array = [{}, {}, {}]
 var plasma_active: bool = false
+var active_fusions: Array[String] = []
 var proficiencies: Dictionary = {}
+
+# ─── Modo, Refeição & Contratos ──────────────────────────────────────────────
+var run_mode: String = "short"   # "short" (5:30 · 1 chefe) | "demo" (15:00 · 3 chefes)
+var active_meal: String = ""
+var meal_damage_mult: float = 1.0
+var meal_move_mult: float = 1.0
+var meal_hp_bonus: int = 0
+var merchant_damage_bonus: float = 0.0
 
 # ─── Progressão ──────────────────────────────────────────────────────────────
 var current_level: int = 1
@@ -63,6 +84,10 @@ var gold: int = 0
 var kills: int = 0
 var run_time: float = 0.0
 var boss_defeated: bool = false
+var bosses_killed: int = 0
+var fountain_used: bool = false
+var active_skill_hits: int = 0
+var fire_kills: int = 0
 var ultimate_charge: float = 0.0
 
 # ─── Flags de ataque (Maestria de Troca) ─────────────────────────────────────
@@ -70,12 +95,30 @@ var _next_attack_flags: Dictionary = {}
 
 
 # ─── Ciclo da run ────────────────────────────────────────────────────────────
-func start_new_run() -> void:
+func start_new_run(override_mode: String = "") -> void:
 	reset()
+	if override_mode != "":
+		run_mode = override_mode
+	elif SaveManager.data.has("preferred_mode"):
+		run_mode = String(SaveManager.data.get("preferred_mode", "short"))
+	if SaveManager.has_method("consume_active_meal"):
+		active_meal = String(SaveManager.consume_active_meal())
+		_apply_meal_buffs(active_meal)
 	recalc_max_hp()
 	hp = max_hp
 	equip_weapon(load(WEAPON_SWORD), 0)
 	active_slot = 0
+
+
+func _apply_meal_buffs(meal_id: String) -> void:
+	match meal_id:
+		"stew":
+			meal_hp_bonus = 25
+		"mead":
+			meal_damage_mult = 1.12
+		"bread":
+			meal_move_mult = 1.10
+			rerolls_left += 1
 
 
 func reset() -> void:
@@ -85,6 +128,12 @@ func reset() -> void:
 	proficiencies = {}
 	kit_levels = {"dash": 1, "passive": 1, "active": 1}
 	plasma_active = false
+	active_fusions = []
+	active_meal = ""
+	meal_damage_mult = 1.0
+	meal_move_mult = 1.0
+	meal_hp_bonus = 0
+	merchant_damage_bonus = 0.0
 	active_slot = 0
 	current_level = 1
 	current_xp = 0
@@ -95,6 +144,10 @@ func reset() -> void:
 	kills = 0
 	run_time = 0.0
 	boss_defeated = false
+	bosses_killed = 0
+	fountain_used = false
+	active_skill_hits = 0
+	fire_kills = 0
 	ultimate_charge = 0.0
 	_next_attack_flags = {}
 	can_ignore_proficiency = false
@@ -146,11 +199,11 @@ func get_attribute(attr: String) -> int:
 
 
 func recalc_max_hp() -> void:
-	max_hp = BASE_HP + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15
+	max_hp = BASE_HP + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus
 
 
 func get_move_speed_mult() -> float:
-	return (1.0 + get_attribute("DEX") * 0.01) * (1.0 + get_proficiency("swift") * 0.08)
+	return (1.0 + get_attribute("DEX") * 0.01) * (1.0 + get_proficiency("swift") * 0.08) * meal_move_mult
 
 
 func get_attack_speed_mult() -> float:
@@ -192,7 +245,7 @@ func get_pickup_radius() -> float:
 
 
 func get_forge_damage_mult() -> float:
-	return 1.0 + SaveManager.get_value("forge_level") * 0.1
+	return (1.0 + SaveManager.get_value("forge_level") * 0.1) * (meal_damage_mult + merchant_damage_bonus)
 
 
 func setup_tavern_practice() -> void:
@@ -222,6 +275,8 @@ func get_build_summary() -> Dictionary:
 		"attributes": attributes.duplicate(),
 		"slots": slots_info,
 		"plasma": plasma_active,
+		"active_fusions": active_fusions.duplicate(),
+		"active_meal": active_meal,
 		"kit_levels": kit_levels.duplicate(),
 		"proficiencies": proficiencies.duplicate(),
 		"evasion": get_evasion_chance(),
@@ -354,14 +409,36 @@ func apply_infusion(slot: int, element: String) -> void:
 
 
 func _check_plasma() -> void:
-	if plasma_active:
-		return
+	_check_fusions()
+
+
+func _check_fusions() -> void:
 	var f: int = element_slot("fire")
 	var l: int = element_slot("lightning")
-	if f >= 0 and l >= 0 and f != l:
+	var ic: int = element_slot("ice")
+	var po: int = element_slot("poison")
+
+	if not ("plasma" in active_fusions) and f >= 0 and l >= 0 and f != l:
 		if int(infusions[f]["level"]) >= MAX_INFUSION_LEVEL and int(infusions[l]["level"]) >= MAX_INFUSION_LEVEL:
+			active_fusions.append("plasma")
 			plasma_active = true
 			EventBus.emit_signal("plasma_activated")
+
+	if not ("frost_thunder" in active_fusions) and ic >= 0 and l >= 0 and ic != l:
+		if int(infusions[ic]["level"]) >= MAX_INFUSION_LEVEL and int(infusions[l]["level"]) >= MAX_INFUSION_LEVEL:
+			active_fusions.append("frost_thunder")
+			AudioManager.play("explosion", 0.7, 0.0)
+			EventBus.emit_signal("hint_requested", "FUSÃO ELITE: GELO-TROVÃO! Gelo marca, Raio congela e garante críticos!", 6.0)
+
+	if not ("acid_venom" in active_fusions) and po >= 0 and f >= 0 and po != f:
+		if int(infusions[po]["level"]) >= MAX_INFUSION_LEVEL and int(infusions[f]["level"]) >= MAX_INFUSION_LEVEL:
+			active_fusions.append("acid_venom")
+			AudioManager.play("explosion", 0.7, 0.0)
+			EventBus.emit_signal("hint_requested", "FUSÃO ELITE: VENENO ÁCIDO! Veneno corrói, Fogo detona explosão ácida!", 6.0)
+
+
+func has_fusion(fusion_id: String) -> bool:
+	return fusion_id in active_fusions
 
 
 # ─── XP e nível ──────────────────────────────────────────────────────────────

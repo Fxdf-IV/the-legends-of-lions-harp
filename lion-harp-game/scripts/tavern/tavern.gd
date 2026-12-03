@@ -19,12 +19,25 @@ const STATIONS: Dictionary = {
 	},
 }
 
+const MEALS: Dictionary = {
+	"stew": {"title": "Ensopado de Javali", "desc": "+25 HP máximo na próxima run.", "cost": 20},
+	"mead": {"title": "Hidromel de Fogo", "desc": "+12% de dano na próxima run.", "cost": 25},
+	"bread": {"title": "Pão dos Ventos", "desc": "+10% de velocidade de movimento e +1 Reroll na próxima run.", "cost": 20},
+}
+
 var world: Node2D
 var hero: HeroAzlan
 var _forge: Interactable
 var _altar: Interactable
+var _kitchen: Interactable
+var _board: Interactable
+var _borin: Interactable
+var _garrett: Interactable
+var _borin_rig: CharacterRig2D
+var _garrett_rig: CharacterRig2D
 var _forge_light: PointLight2D
 var _altar_light: PointLight2D
+var _kitchen_light: PointLight2D
 var _forge_fx: AnimatedSprite2D
 var _forge_embers: CPUParticles2D
 var _altar_embers: CPUParticles2D
@@ -186,6 +199,32 @@ func _build_room() -> void:
 	_altar_embers.position = Vector2(0, -44)
 	_altar.add_child(_altar_embers)
 
+	# Cozinha do Taverneiro (perto do balcão noroeste) — refeições pagas em Ouro
+	_kitchen = Interactable.create(world, Vector2(218, 252), MapBuilder.sprite_tex("table"), "Cozinha do Taverneiro", 1.0, 26.0)
+	_kitchen.sprite.modulate = Color(1.0, 0.8, 0.52)
+	_kitchen.interact_radius = 110.0
+	_kitchen.interacted.connect(_open_station_panel.bind("kitchen"))
+	_kitchen_light = LightUtil.make_light(Color(1.0, 0.62, 0.28), 0.5, 2.4)
+	_kitchen_light.position = Vector2(0, -46)
+	_kitchen.add_child(_kitchen_light)
+	PixelFX.spawn(_kitchen, "brazier", Vector2(0, -24), {"loop": true, "scale": Vector2(0.4, 0.4), "modulate": Color(1.2, 1.0, 0.85), "z_index": 2})
+
+	# Mural de Contratos (parede nordeste) — objetivos opcionais por run
+	_board = Interactable.create(world, Vector2(1040, 172), _build_board_texture(), "Mural de Contratos", 1.0, 0.0)
+	_board.interact_radius = 100.0
+	_board.interacted.connect(_open_station_panel.bind("board"))
+
+	# NPCs vivos: Ferreiro Borin (Forja) e Taverneiro Garrett (balcão)
+	_borin = Interactable.create(world, Vector2(385, 445), _build_npc_texture(Color(0.62, 0.46, 0.34), Color(0.18, 0.15, 0.13), Color(0.42, 0.30, 0.22), Color(0.30, 0.20, 0.14)), "Falar com Borin", 1.0, 16.0)
+	_borin.interact_radius = 90.0
+	_borin.interacted.connect(_talk_to_borin)
+	_borin_rig = _attach_npc_rig(_borin)
+
+	_garrett = Interactable.create(world, Vector2(170, 212), _build_npc_texture(Color(0.86, 0.68, 0.56), Color(0.48, 0.30, 0.10), Color(0.24, 0.32, 0.22), Color(0.58, 0.46, 0.28)), "Falar com Garrett", 1.0, 16.0)
+	_garrett.interact_radius = 90.0
+	_garrett.interacted.connect(_talk_to_garrett)
+	_garrett_rig = _attach_npc_rig(_garrett)
+
 	# Mobília
 	for p in [Vector2(640, 640), Vector2(960, 700), Vector2(800, 820)]:
 		MapBuilder.prop(world, p, MapBuilder.sprite_tex("table"), 1.0, 30.0)
@@ -239,6 +278,114 @@ func _build_ambience() -> void:
 	var web_mod := Color(0.95, 0.88, 0.78, 0.4)
 	Ambience.add_cobweb(self, Vector2(0, WALL_H), false, false, web_mod)
 	Ambience.add_cobweb(self, Vector2(ROOM.size.x, WALL_H), true, false, web_mod)
+
+
+func _attach_npc_rig(it: Interactable) -> CharacterRig2D:
+	it.sprite.visible = false
+	var p := CharacterAnimProfile.new()
+	p.sprite_scale = 1.0
+	p.shadow_radius = 16.0
+	p.shadow_alpha = 0.4
+	p.default_cols = 1
+	p.direction_mode = "1dir_flip"
+	p.idle_breath_amp = 0.015
+	p.idle_breath_speed = 1.6
+	p.spring_stiffness = 260.0
+	p.spring_damping = 14.0
+	var rig := CharacterRig2D.new()
+	it.add_child(rig)
+	rig.setup(p)
+	rig.add_static_sprite("idle", it.sprite.texture)
+	if rig.sprite != null:
+		rig.sprite.play("idle")
+		rig.sync_frame_anchor()
+	return rig
+
+
+func _build_npc_texture(skin: Color, hair: Color, shirt: Color, trim: Color) -> ImageTexture:
+	var w: int = 30
+	var h: int = 58
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Botas
+	for y in range(50, 56):
+		for x in range(9, 21):
+			img.set_pixel(x, y, trim)
+	# Pernas
+	for y in range(38, 50):
+		for x in range(10, 14):
+			img.set_pixel(x, y, trim.darkened(0.2))
+		for x in range(16, 20):
+			img.set_pixel(x, y, trim.darkened(0.2))
+	# Torso + braços
+	for y in range(18, 38):
+		for x in range(7, 23):
+			if x < 9 or x > 20:
+				img.set_pixel(x, y, skin if y > 30 else shirt)
+			else:
+				img.set_pixel(x, y, shirt)
+	# Cabeça
+	var cx: float = 15.0
+	var cy: float = 10.0
+	for y in range(3, 18):
+		for x in range(7, 24):
+			if Vector2(x - cx, y - cy).length() <= 7.2:
+				img.set_pixel(x, y, skin)
+	# Cabelo
+	for y in range(3, 9):
+		for x in range(7, 24):
+			if Vector2(x - cx, y - cy).length() <= 7.2 and y < 8:
+				img.set_pixel(x, y, hair)
+	return ImageTexture.create_from_image(img)
+
+
+func _build_board_texture() -> ImageTexture:
+	var w: int = 96
+	var h: int = 72
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var wood := Color(0.42, 0.28, 0.17)
+	var wood_dark := Color(0.28, 0.18, 0.11)
+	var parchment := Color(0.82, 0.74, 0.56)
+	var nail := Color(0.55, 0.52, 0.48)
+	for y in range(4, 68):
+		for x in range(2, 94):
+			img.set_pixel(x, y, wood if (x + y) % 11 != 0 else wood_dark)
+	for i in range(3):
+		var px: int = 10 + i * 28
+		for y in range(12, 56):
+			for x in range(px, px + 22):
+				img.set_pixel(x, y, parchment)
+		img.set_pixel(px + 11, 10, nail)
+	return ImageTexture.create_from_image(img)
+
+
+func _talk_to_borin(_h: Node) -> void:
+	AudioManager.play("ui_click", 0.7, 0.0)
+	var forge_lvl: int = SaveManager.get_value("forge_level")
+	var runs: int = SaveManager.get_value("runs")
+	var line: String
+	if forge_lvl == 0:
+		line = "Borin: Precisa de uma lâmina afiada, Azlan? A Forja está ali atrás."
+	elif runs < 3:
+		line = "Borin: Nv %d na Forja. Ainda aprendendo o peso do aço, hein?" % forge_lvl
+	else:
+		line = "Borin: Já perdi a conta de quantas vezes reforjei esse aço, Azlan."
+	_show_hint(line)
+
+
+func _talk_to_garrett(_h: Node) -> void:
+	AudioManager.play("ui_click", 0.7, 0.0)
+	var active_meal: String = String(SaveManager.data.get("active_meal", ""))
+	var wins: int = SaveManager.get_value("wins")
+	var line: String
+	if active_meal != "" and MEALS.has(active_meal):
+		line = "Garrett: Já separei sua encomenda — %s, pronta para a próxima jornada." % String(MEALS[active_meal]["title"])
+	elif wins == 0:
+		line = "Garrett: Ainda não trouxe nenhuma vitória para casa, hã? A Cozinha está sempre aberta."
+	else:
+		line = "Garrett: %d vitórias e ainda de pé — isso merece um gole de hidromel." % wins
+	_show_hint(line)
 
 
 func _build_ui() -> void:
@@ -327,9 +474,18 @@ func _process(delta: float) -> void:
 	_forge_light.energy = (0.3 + forge_lvl * 0.45) * (0.9 + 0.1 * sin(_flicker * 11.0))
 	var altar_lvl: int = SaveManager.get_value("altar_level")
 	_altar_light.energy = (0.2 + altar_lvl * 0.4) * (0.92 + 0.08 * sin(_flicker * 3.0))
+	if _kitchen_light != null:
+		_kitchen_light.energy = 0.52 * (0.92 + 0.08 * sin(_flicker * 8.5 + 1.2))
+	var flashes_on: bool = bool(SaveManager.get_setting("flashes"))
+	if _borin_rig != null:
+		_borin_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
+	if _garrett_rig != null:
+		_garrett_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
 	_res_label.text = "◆ Ouro %d   ·   ⚙ Sucata %d   ·   ★ XP %d" % [SaveManager.get_value("gold"), SaveManager.get_value("scrap"), SaveManager.get_value("xp")]
 	if _prog_label != null:
-		_prog_label.text = "Forja Nv %d (+%d%% dano)  ·  Altar Nv %d (+%d HP)" % [forge_lvl, forge_lvl * 10, altar_lvl, altar_lvl * 15]
+		var meal_id: String = String(SaveManager.data.get("active_meal", ""))
+		var meal_txt: String = ("  ·  Refeição: " + String(MEALS[meal_id]["title"])) if (meal_id != "" and MEALS.has(meal_id)) else ""
+		_prog_label.text = "Forja Nv %d (+%d%% dano)  ·  Altar Nv %d (+%d HP)%s" % [forge_lvl, forge_lvl * 10, altar_lvl, altar_lvl * 15, meal_txt]
 	if hero.current_interactable != null and is_instance_valid(hero.current_interactable) and _open_station == "" and not _menu_layer.visible:
 		_prompt_label.text = "[%s] %s" % [GameManager.describe_action("interact"), hero.current_interactable.get_prompt()]
 		_prompt_panel.visible = true
@@ -395,6 +551,15 @@ func _rebuild_station_panel() -> void:
 	for c in _panel_box.get_children():
 		c.queue_free()
 	var station: String = _open_station
+	if station == "kitchen":
+		_build_kitchen_panel()
+		return
+	if station == "board":
+		_build_board_panel()
+		return
+	if station == "door":
+		_build_door_panel()
+		return
 	var def: Dictionary = STATIONS[station]
 	var level: int = SaveManager.get_value(station + "_level")
 	_panel_box.add_child(UIKit.label(def["title"], 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
@@ -428,6 +593,76 @@ func _rebuild_station_panel() -> void:
 		buy.grab_focus.call_deferred()
 
 
+func _build_kitchen_panel() -> void:
+	_panel_box.add_child(UIKit.label("Cozinha do Taverneiro", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	_panel_box.add_child(UIKit.label("Compre uma refeição em Ouro para fortalecer a próxima run.", 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var active_meal: String = String(SaveManager.data.get("active_meal", ""))
+	if active_meal != "" and MEALS.has(active_meal):
+		_panel_box.add_child(UIKit.label("Refeição ativa: %s" % String(MEALS[active_meal]["title"]), 17, Color(0.55, 1.0, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 3))
+	var gold_now: int = SaveManager.get_value("gold")
+	for meal_id in ["stew", "mead", "bread"]:
+		var m: Dictionary = MEALS[meal_id]
+		var cost: int = int(m["cost"])
+		var is_active: bool = meal_id == active_meal
+		var b := UIKit.button("%s (%d Ouro)" % [m["title"], cost], 17, 420)
+		b.disabled = is_active or gold_now < cost
+		b.pressed.connect(func():
+			if SaveManager.buy_meal(meal_id, cost):
+				AudioManager.play("purchase", 0.9, 0.0)
+				BurstFX.spawn(world, _kitchen.global_position + Vector2(0, -48), Color(1.0, 0.72, 0.3), 85.0, 18, true, 0.5)
+				_rebuild_station_panel()
+		)
+		_panel_box.add_child(b)
+		_panel_box.add_child(UIKit.label(String(m["desc"]), 14, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var close := UIKit.button("Fechar [Esc]", 18, 200)
+	close.pressed.connect(_close_station_panel)
+	_panel_box.add_child(close)
+
+
+func _build_board_panel() -> void:
+	_panel_box.add_child(UIKit.label("Mural de Contratos", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	_panel_box.add_child(UIKit.label("Cumpra objetivos opcionais na dungeon e resgate recompensas.", 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var contracts: Array = SaveManager.get_contracts()
+	for c in contracts:
+		var cid: String = String(c.get("id", ""))
+		var prog: int = int(c.get("progress", 0))
+		var target: int = int(c.get("target", 1))
+		var claimed: bool = bool(c.get("claimed", false))
+		var done: bool = prog >= target and not claimed
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		_panel_box.add_child(row)
+		var info := UIKit.label("%s\nProgresso: %d/%d  ·  +%d Ouro · +%d Sucata" % [String(c.get("title", "")), prog, target, int(c.get("reward_gold", 0)), int(c.get("reward_scrap", 0))], 14, Color(0.55, 1.0, 0.65) if done else UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		var btn := UIKit.button("Resgatar" if done else ("Pago" if claimed else "Em aberto"), 15, 120)
+		btn.disabled = not done
+		btn.pressed.connect(func():
+			if SaveManager.claim_contract(cid):
+				AudioManager.play("purchase", 0.9, 0.0)
+				_rebuild_station_panel()
+		)
+		row.add_child(btn)
+	var close := UIKit.button("Fechar [Esc]", 18, 200)
+	close.pressed.connect(_close_station_panel)
+	_panel_box.add_child(close)
+
+
+func _build_door_panel() -> void:
+	_panel_box.add_child(UIKit.label("Partir para a Dungeon", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	_panel_box.add_child(UIKit.label("Escolha o formato da incursão:", 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var b_demo := UIKit.button("Demo 15 min (3 Chefes · Kit Nv 3)", 18, 430)
+	b_demo.pressed.connect(func(): enter_dungeon_now("demo"))
+	_panel_box.add_child(b_demo)
+	var b_short := UIKit.button("Run Curta 5:30 (1 Chefe · Treino rápido)", 18, 430)
+	b_short.pressed.connect(func(): enter_dungeon_now("short"))
+	_panel_box.add_child(b_short)
+	var close := UIKit.button("Cancelar [Esc]", 17, 200)
+	close.pressed.connect(_close_station_panel)
+	_panel_box.add_child(close)
+	b_demo.grab_focus.call_deferred()
+
+
 func _on_buy() -> void:
 	var station: String = _open_station
 	if station == "" or not SaveManager.purchase_upgrade(station):
@@ -440,6 +675,14 @@ func _on_buy() -> void:
 
 
 func _on_door(_h: Node) -> void:
+	_open_station_panel(_h, "door")
+
+
+func enter_dungeon_now(mode: String = "") -> void:
+	if mode != "":
+		SaveManager.data["preferred_mode"] = mode
+		SaveManager.save_game()
+	_close_station_panel()
 	AudioManager.play("ui_confirm", 0.8, 0.0)
 	hero.input_locked = true
 	var fade := ColorRect.new()

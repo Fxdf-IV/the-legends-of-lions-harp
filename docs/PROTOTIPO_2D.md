@@ -40,6 +40,13 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **IA e Combate Justo:** inimigos melee com *windup* e `Telegraph` circular antes do ataque e *steering* para contornar obstáculos (`enemy.gd`); `Projectile` com varredura em segmento e travessia limpa em *i-frames*; `DEX` concede Esquiva e `CON` concede Tenacidade (`run_data.gd`).
   - **Controles, Áudio, UI e Taverna:** `SaveManager` v2 com migração, remapeamento de teclas persistente, suporte a Gamepad (`GameManager` + `OptionsBuilder`), pausa automática ao perder foco, `AudioManager` com canais prioritários e crossfade + tensão de chefe, `HUD` otimizado com `OffscreenIndicators` + `MiniRadar` dinâmico, Ficha da Build na Pausa/Level-Up/Resultado, `Reroll` e **Baú com escolha de 3 cartas** (`LevelUpSystem.generate_chest_offers`), além do **Boneco de Treino (`TrainingDummy`)** com medidor de DPS na Taverna.
   - **QA:** `smoke_2d.tscn` ampliado para **54 verificações e 0 falhas (`SMOKE OK`)**, remoção de scripts legados (`enemy_zombie`, `character_body_2d`).
+- **Fase 2 (03/12/2026 — Demo 15 min HD-2D):**
+  - **Modo Demo 15 min vs. Run Curta 5:30:** seleção direta na porta da Taverna (`SaveManager` v3 com `preferred_mode`). No modo Demo, 3 chefes em sequência (`Zumbi Elite` 5:00 → `Cavaleiro Couraçado` 10:00 → `Lorde da Peste` 15:00) com escolha de **Evolução de Kit até Nível 3** entre chefes.
+  - **Kit Nível 3:** `Dash III` deixa trilha flamejante que queima inimigos; `Passiva III` libera onda de choque dourada ao trocar de arma; `Ativa III` amplia largura (`38 px`), dano `2×` e duração de Vulnerabilidade (`5 s`).
+  - **4 Infusões & 3 Fusões Elite:** além de Fogo e Raio (`Plasma`), entram **Gelo** (lentidão) e **Veneno** (corrosão + DoT), despertando **Gelo-Trovão** (`apply_stun` congelado com crítico garantido) e **Veneno Ácido** (explosão ácida em área), com forma dedicada em `blade_trail.gdshader`.
+  - **Novos Arquétipos, Eventos & Layouts:** `Guarda Couraçado` (bloqueio frontal 60%) e `Bruto Investidor` (*telegraph* em linha + investida); **3 presets de arena** em `dungeon.gd`; **NPC Mercador Errante** (loja em Ouro da run) e **Invasão de Elite** (+35% Ult / +1 Reroll); indicadores no `MiniRadar` e `OffscreenIndicators`.
+  - **Taverna Expandida & Pooling:** **Cozinha do Taverneiro** (refeições `stew`, `mead`, `bread`), **Mural de Contratos** (`CONTRACT_POOL` persistente em `SaveManager` v3 com resgate de ouro/sucata), **NPCs vivos** (`Borin` e `Garrett` com `CharacterRig2D`), e Object Pooling leve em `Pickup` e `Projectile`.
+  - **QA:** `smoke_2d.tscn` validado em Godot 4.6.1 com **74 verificações e 0 falhas (`SMOKE OK`)**.
 
 ## Controles padrão
 

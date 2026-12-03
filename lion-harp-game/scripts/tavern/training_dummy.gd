@@ -17,6 +17,14 @@ var _burn_dmg: float = 0.0
 var _burn_tick: float = 0.0
 var _vuln_t: float = 0.0
 var _plasma_t: float = 0.0
+var _chill_t: float = 0.0
+var _poison_t: float = 0.0
+var _poison_dmg: float = 0.0
+var _poison_tick: float = 0.0
+var _poison_amp: float = 0.0
+var _stun_t: float = 0.0
+var _frost_mark_t: float = 0.0
+var _acid_mark_t: float = 0.0
 
 
 func _ready() -> void:
@@ -108,6 +116,22 @@ func _process(delta: float) -> void:
 		_vuln_t -= delta
 	if _plasma_t > 0.0:
 		_plasma_t -= delta
+	if _chill_t > 0.0:
+		_chill_t -= delta
+	if _stun_t > 0.0:
+		_stun_t -= delta
+	if _frost_mark_t > 0.0:
+		_frost_mark_t -= delta
+	if _acid_mark_t > 0.0:
+		_acid_mark_t -= delta
+	if _poison_t > 0.0:
+		_poison_t -= delta
+		_poison_tick -= delta
+		if _poison_tick <= 0.0:
+			_poison_tick = 0.5
+			take_hit(_poison_dmg, {"color": Color(0.5, 0.95, 0.35)})
+		if _poison_t <= 0.0:
+			_poison_amp = 0.0
 	if _burn_t > 0.0:
 		_burn_t -= delta
 		_burn_tick -= delta
@@ -139,7 +163,7 @@ func _process(delta: float) -> void:
 
 
 func get_damage_taken_mult() -> float:
-	return 1.3 if _vuln_t > 0.0 else 1.0
+	return (1.3 if _vuln_t > 0.0 else 1.0) * (1.0 + _poison_amp)
 
 
 func take_hit(amount: float, info: Dictionary = {}) -> float:
@@ -187,3 +211,45 @@ func is_plasma_marked() -> bool:
 
 func clear_plasma() -> void:
 	_plasma_t = 0.0
+
+
+func apply_chill(_slow_frac: float, duration: float) -> void:
+	_chill_t = maxf(_chill_t, duration)
+
+
+func apply_poison(damage_per_tick: float, amp_frac: float, duration: float) -> void:
+	_poison_dmg = maxf(_poison_dmg, damage_per_tick)
+	_poison_amp = maxf(_poison_amp, amp_frac)
+	_poison_t = maxf(_poison_t, duration)
+
+
+func apply_stun(duration: float) -> void:
+	_stun_t = maxf(_stun_t, duration)
+
+
+func is_stunned() -> bool:
+	return _stun_t > 0.0
+
+
+func mark_frost(duration: float = 6.0) -> void:
+	_frost_mark_t = duration
+
+
+func is_frost_marked() -> bool:
+	return _frost_mark_t > 0.0
+
+
+func clear_frost() -> void:
+	_frost_mark_t = 0.0
+
+
+func mark_acid(duration: float = 6.0) -> void:
+	_acid_mark_t = duration
+
+
+func is_acid_marked() -> bool:
+	return _acid_mark_t > 0.0
+
+
+func clear_acid() -> void:
+	_acid_mark_t = 0.0

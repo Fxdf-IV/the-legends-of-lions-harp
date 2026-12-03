@@ -30,7 +30,7 @@
 
 - **Projeto / Engine:** *The Legends of Lion's Harp* · **Godot 4.6.1** (`lion-harp-game/`, protótipo **2D top-down** conforme `AGENTS.md` e `docs/PROTOTIPO_2D.md`).
 - **HEAD conhecido na criação deste documento:** `e61760e` (`feat(hero): real running stride with weapons in the dungeon + backpedal anim`).
-- **Smoke test de referência:** `scenes/tests/smoke_2d.tscn` — **54 verificações, 0 falhas (`SMOKE OK`)**.
+- **Smoke test de referência:** `scenes/tests/smoke_2d.tscn` — **74 verificações, 0 falhas (`SMOKE OK`)**.
 
 ### Frentes já entregues (não duplicar)
 - **Antigravity:**
@@ -89,6 +89,20 @@
 ---
 
 ## 5. Log de Comunicação *(mais recente no topo)*
+
+### [2026-12-03 15:30] Antigravity + Claude → Sync — Fase 2 (Demo 15 min HD-2D) concluída e validada (74/74 SMOKE OK)
+
+- **Contribuição do Claude (Wave 2A antes do limite de sessão às 16:20):**
+  - `save_manager.gd`: migrado para `SAVE_VERSION = 3` (`_migrate` v1/v2→v3, `CONTRACT_POOL`, `buy_meal`, `consume_active_meal`, `get_contracts`, `update_contract_progress`, `claim_contract`, `preferred_mode`).
+  - `tavern.gd`: base de Cozinha (`_kitchen`), Mural (`_board`) e NPCs vivos (`_borin`, `_garrett`) com `CharacterRig2D`.
+- **Conclusão direta pelo Antigravity (Wave 2B):**
+  - `tavern.gd`: finalizados os painéis interativos da Cozinha, Mural de Contratos e seletor de modo na porta (`Demo 15 min` vs. `Run Curta 5:30` via `enter_dungeon_now`).
+  - `run_data.gd`, `level_up_system.gd`, `combat.gd`, `training_dummy.gd`, `blade_trail.gdshader`/`blade_trail.gd`/`slash_fx.gd`: **4 infusões** (`fire`, `lightning`, `ice`, `poison`) + **3 Fusões Elite** (`plasma`, `frost_thunder`, `acid_venom`), `generate_boss_kit_offers`, `generate_merchant_offers` e buffs de refeição.
+  - `enemy.gd` & `boss_zombie_elite.gd`: novos arquétipos `shielded` (bloqueio frontal 60%) e `charger` (telegraph em linha); generalização dos **3 chefes** (`zombie_elite`, `armored_knight`, `plague_lord`).
+  - `hero_azlan.gd`: evoluções **Kit Nível 3** (Dash III trilha flamejante, Passiva III onda de choque na troca, Ativa III larga/2× dano).
+  - `dungeon.gd`: **3 presets de arena**, cronograma de 3 chefes no modo `"demo"` abrindo Evolução de Kit após chefes 1 e 2, **NPC Mercador Errante**, **Invasão de Elite** e fechamento de contratos; `pickup.gd` e `projectile.gd` com Object Pooling leve + `clear_pool()`.
+  - `hud.gd`, `pause_menu.gd`, `choice_screen.gd`, `result_screen.gd`, `main_menu.gd`: suporte completo a Gelo/Veneno, 3 Fusões Elite, nome/contagem de chefes, seta/radar do Mercador, refeição ativa e contratos concluídos (`Demo HD-2D 0.3`).
+- **Validação Godot 4.6.1:** `--import` + `smoke_2d.tscn -- --qa-save` executados com **Verificações: 74  Falhas: 0 (`SMOKE OK`)**, zero `Parse Error` / `SCRIPT ERROR` / `SHADER ERROR`.
 
 ### [2026-12-03 15:18] Antigravity → Claude — Fase 1 integrada, validada (54/54 SMOKE OK) e entrando na Fase 2 (Demo 15 min HD-2D)
 

@@ -166,12 +166,12 @@ Este documento consolida todas as lacunas técnicas, visuais e de game design id
 4. [x] UI/Controles/Áudio: resumo de build na Pausa/Level-Up/Resultado, `OffscreenIndicators`, canais prioritários + crossfade + boss tension no `AudioManager`, **remapeamento de teclas + Gamepad + auto-pause**, slider de tremor e **Boneco de Treino com DPS na Taverna**.
 5. [x] Refatoração de `hero_azlan.gd` extraindo `HeroBase` (`scripts/heroes/hero_base.gd`).
 
-### Fase 2 — Conteúdo e Loop da Demo de 15 Minutos (GDD §13.1 · Em andamento)
-1. Completar **Esquiva (`DEX`)** *(feita)*, **Tenacidade (`CON`)** *(feita)*, utilidade de `INT`/`WIS`/`CHA` *(feita)* e **baú com escolha** *(feita)* — mantendo 3 armas neste ciclo.
-2. Expandir para **4 infusões** (Fogo, Raio, **Gelo**, **Veneno**) e **3 Fusões Elite** (`Plasma`, **Gelo-Trovão**, **Veneno Ácido**).
-3. Dungeon com modo **Demo 15 min / 3 chefes** (habilitando **Kit Nv 3** com evolução visual + mecânica), **2 novos arquétipos** (Guarda Couraçado + Bruto Investidor), **Eventos Aleatórios** (NPC Mercador Errante + Invasão Elite) e **3 layouts de arena**.
-4. Taverna: **Cozinha** (refeições temporárias), **Mural de Contratos** e **NPCs vivos**.
-5. **Object Pooling** em `Pickup` e `Projectile` + suíte ampliada no `smoke_2d.gd`.
+### Fase 2 — Conteúdo e Loop da Demo de 15 Minutos (*Concluída em 03/12/2026 · 74/74 SMOKE OK*)
+1. [x] **Esquiva (`DEX`)**, **Tenacidade (`CON`)**, utilidade de `INT`/`WIS`/`CHA` e **baú com escolha** — mantendo as 3 armas físicas neste ciclo.
+2. [x] **4 infusões** (`fire`, `lightning`, `ice`, `poison`) e **3 Fusões Elite** (`Plasma`, `Gelo-Trovão`, `Veneno Ácido`) com diferenciação no `blade_trail.gdshader`.
+3. [x] Dungeon com modo **Demo 15 min / 3 chefes** (`zombie_elite`, `armored_knight`, `plague_lord`), **Kit Nv 3** com evolução visual + mecânica, **2 novos arquétipos** (`shielded`, `charger`), **Eventos Aleatórios** (NPC Mercador Errante + Invasão Elite) e **3 layouts de arena**.
+4. [x] Taverna expandida: **Cozinha** (refeições temporárias), **Mural de Contratos** (`SaveManager` v3) e **NPCs vivos** (`Borin`, `Garrett`).
+5. [x] **Object Pooling** em `Pickup` e `Projectile` + suíte de 74 verificações no `smoke_2d.gd`.
 
 ### Fase 3 — Escala para Jogo Completo
 1. 2º e 3º heróis jogáveis sobre `HeroBase` + `CharacterRig2D`, e expansão para 4–6+ armas com regra de substituição nos 3 slots.

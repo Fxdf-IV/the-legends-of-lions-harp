@@ -94,6 +94,10 @@ class MiniRadar extends Control:
 				if not bool(bs.get("dead")):
 					draw_circle(bs.position * sc, 4.4, Color(0.88, 0.35, 1.0, 1.0))
 
+			var mr_v: Variant = dungeon_ref.get("_merchant")
+			if is_instance_valid(mr_v) and mr_v is Node2D and bool(mr_v.get("enabled")):
+				draw_circle((mr_v as Node2D).position * sc, 3.6, Color(0.4, 1.0, 0.55, 0.98))
+
 		if is_inside_tree():
 			for e in get_tree().get_nodes_in_group("enemy"):
 				if is_instance_valid(e) and e is Node2D and not bool(e.get("dead")):
@@ -142,6 +146,10 @@ class OffscreenIndicators extends Control:
 		var fnt_v: Variant = dungeon_ref.get("_fountain")
 		if is_instance_valid(fnt_v) and fnt_v is Node2D and bool(fnt_v.get("enabled")) and RunData.hp < RunData.max_hp * 0.5:
 			_draw_arrow_to(xform, rect, center, (fnt_v as Node2D).global_position, Color(0.35, 0.9, 1.0))
+
+		var mr_v: Variant = dungeon_ref.get("_merchant")
+		if is_instance_valid(mr_v) and mr_v is Node2D and bool(mr_v.get("enabled")):
+			_draw_arrow_to(xform, rect, center, (mr_v as Node2D).global_position, Color(0.4, 1.0, 0.55))
 
 	func _draw_arrow_to(xform: Transform2D, rect: Rect2, center: Vector2, world_pos: Vector2, color: Color) -> void:
 		var screen_pos: Vector2 = xform * world_pos
@@ -435,16 +443,22 @@ func _process(delta: float) -> void:
 	if dungeon != null:
 		var boss_t: float = float(dungeon.get("boss_time"))
 		if _boss != null and is_instance_valid(_boss) and not _boss.dead:
-			_timer_sub.text = "Derrote o Zumbi Elite"
+			var bname: String = String(_boss.display_name) if String(_boss.display_name) != "" else "Zumbi Elite"
+			_timer_sub.text = "Derrote: %s" % bname
 			_boss_box.visible = true
 			_boss_bar.value = clampf(_boss.hp / _boss.max_hp, 0.0, 1.0)
-			_boss_name.text = "ZUMBI ELITE" + ("  · FÚRIA" if _boss.enraged else "")
+			_boss_name.text = bname.to_upper() + ("  · FÚRIA" if _boss.enraged else "")
 		else:
 			_boss_box.visible = false
 			if RunData.boss_defeated:
 				_timer_sub.text = "Chefe derrotado!"
 			else:
-				_timer_sub.text = "Chefe em %s" % UIKit.format_time(maxf(0.0, boss_t - RunData.run_time))
+				var sched_v: Variant = dungeon.get("boss_schedule")
+				var bidx: int = int(dungeon.get("boss_index")) if dungeon.get("boss_index") != null else 0
+				if typeof(sched_v) == TYPE_ARRAY and (sched_v as Array).size() > 1:
+					_timer_sub.text = "Chefe %d/%d em %s" % [mini(bidx + 1, (sched_v as Array).size()), (sched_v as Array).size(), UIKit.format_time(maxf(0.0, boss_t - RunData.run_time))]
+				else:
+					_timer_sub.text = "Chefe em %s" % UIKit.format_time(maxf(0.0, boss_t - RunData.run_time))
 
 	# Arsenal
 	for i in range(_slots.size()):
@@ -477,10 +491,25 @@ func _process(delta: float) -> void:
 			s["inf"].text = ""
 		else:
 			var lv: int = int(inf["level"])
-			s["inf"].text = "%s %s" % [RunData.ELEMENT_NAMES[inf["element"]], ["", "I", "II", "III"][lv]]
-			s["inf"].add_theme_color_override("font_color", RunData.ELEMENT_COLORS[inf["element"]])
+			var el: String = String(inf["element"])
+			s["inf"].text = "%s %s" % [RunData.ELEMENT_NAMES.get(el, el.capitalize()), ["", "I", "II", "III"][lv]]
+			s["inf"].add_theme_color_override("font_color", RunData.ELEMENT_COLORS.get(el, UIKit.C_TEXT))
 	_beast_label.visible = ult_on
-	_plasma_label.visible = RunData.plasma_active and not ult_on
+	var fusions_v: Variant = RunData.get("active_fusions")
+	var fusions: Array = fusions_v if typeof(fusions_v) == TYPE_ARRAY else []
+	if not ult_on and (not fusions.is_empty() or RunData.plasma_active):
+		var names: Array = []
+		if fusions.is_empty() and RunData.plasma_active:
+			names.append("PLASMA")
+		else:
+			for fid in fusions:
+				names.append(String(RunData.ELEMENT_NAMES.get(String(fid), String(fid))).to_upper())
+		_plasma_label.text = "◆ FUSÃO ELITE: %s" % " · ".join(names)
+		var fcol: Color = RunData.ELEMENT_COLORS.get(String(fusions[0]) if not fusions.is_empty() else "plasma", RunData.ELEMENT_COLORS["plasma"])
+		_plasma_label.add_theme_color_override("font_color", fcol)
+		_plasma_label.visible = true
+	else:
+		_plasma_label.visible = false
 
 	# Habilidades e Prompt
 	if hero != null and is_instance_valid(hero):

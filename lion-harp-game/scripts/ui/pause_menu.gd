@@ -71,13 +71,23 @@ func _build_sheet_text() -> String:
 	var dex: int = RunData.get_attribute("DEX")
 	var con: int = RunData.get_attribute("CON")
 	lines.append("FOR %d · DEX %d · CON %d" % [RunData.get_attribute("FOR"), dex, con])
-	lines.append("Dano Forja: +%d%%" % int(round((RunData.get_forge_damage_mult() - 1.0) * 100.0)))
+	var extra_attrs: Array = []
+	for ak in ["INT", "WIS", "CHA"]:
+		var av: int = RunData.get_attribute(ak)
+		if av > 0:
+			extra_attrs.append("%s %d" % [ak, av])
+	if not extra_attrs.is_empty():
+		lines.append(" · ".join(extra_attrs))
+	lines.append("Dano Total: +%d%%" % int(round((RunData.get_forge_damage_mult() - 1.0) * 100.0)))
 	lines.append("Vel. Ataque: +%d%%" % int(round((RunData.get_attack_speed_mult() - 1.0) * 100.0)))
 	lines.append("Crítico: %d%%" % int(round(RunData.get_crit_chance() * 100.0)))
 	var evasion: float = RunData.get_evasion_chance() if RunData.has_method("get_evasion_chance") else 0.0
 	lines.append("Esquiva: %d%%" % int(round(evasion * 100.0)))
 	if RunData.has_method("get_tenacity_mult"):
 		lines.append("Tenacidade: %d%%" % int(round((1.0 - RunData.get_tenacity_mult()) * 100.0)))
+	var meal_id: String = String(RunData.get("active_meal"))
+	if meal_id != "":
+		lines.append("Refeição: %s" % meal_id.capitalize())
 	lines.append("")
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var w: WeaponData = RunData.get_weapon(i)
@@ -89,8 +99,13 @@ func _build_sheet_text() -> String:
 		if not inf.is_empty():
 			var lv: int = int(inf["level"])
 			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
-		var plasma_badge: String = "  ★ PLASMA ATIVO" if RunData.plasma_active and inf.get("element", "") in ["fire", "lightning"] else ""
-		lines.append("[%d] %s%s%s" % [i + 1, w.weapon_name, inf_text, plasma_badge])
+		lines.append("[%d] %s%s" % [i + 1, w.weapon_name, inf_text])
+	var fusions_v: Variant = RunData.get("active_fusions")
+	if typeof(fusions_v) == TYPE_ARRAY and not (fusions_v as Array).is_empty():
+		var fnames: Array = []
+		for fid in fusions_v:
+			fnames.append(String(RunData.ELEMENT_NAMES.get(String(fid), String(fid))).to_upper())
+		lines.append("Fusões: %s" % " · ".join(fnames))
 	lines.append("")
 	lines.append("Dash Nv %d · Passiva Nv %d · Ativa Nv %d" % [int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1))])
 	var profs: Array = []

@@ -105,9 +105,16 @@ func _build_strip_text() -> String:
 			var lv: int = int(inf["level"])
 			inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][lv]]
 		weapons.append("[%d] %s%s" % [i + 1, w.weapon_name, inf_text])
-	return "FOR %d · DEX %d · CON %d  |  %s" % [
+	var fusions_v: Variant = RunData.get("active_fusions")
+	var fusion_tag: String = ""
+	if typeof(fusions_v) == TYPE_ARRAY and not (fusions_v as Array).is_empty():
+		var fn: Array = []
+		for fid in fusions_v:
+			fn.append(String(RunData.ELEMENT_NAMES.get(String(fid), String(fid))).to_upper())
+		fusion_tag = "  |  ★ %s" % " · ".join(fn)
+	return "FOR %d · DEX %d · CON %d  |  %s%s" % [
 		RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON"),
-		" · ".join(weapons),
+		" · ".join(weapons), fusion_tag,
 	]
 
 

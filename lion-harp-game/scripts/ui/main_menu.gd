@@ -2,7 +2,7 @@
 # Menu principal: jogar (taverna), opções, controles, apagar progresso e sair.
 extends Control
 
-const VERSION: String = "Protótipo 2D 0.2"
+const VERSION: String = "Demo HD-2D 0.3"
 
 var _main_box: VBoxContainer
 var _sub_panel: PanelContainer
