@@ -102,6 +102,7 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **Dificuldades Escaláveis (`run_data.gd`, `dungeon.gd`, `hero_base.gd`, `tavern_panels.gd`, `hud.gd`, `pause_menu.gd`, `result_screen.gd`):** modos `Padrão`, `Veterano` (`1.30×` HP / `1.20×` dano / `+25%` espólio) e `Pesadelo` (`1.65×` HP / `1.45×` dano / `+50%` espólio + `+1 Relíquia` na vitória) alternáveis na porta da Taverna.
   - **Modo Alto Contraste (`options_builder.gd`, `telegraph.gd`, `hazard_zone.gd`, `save_manager.gd`):** opção persistente para daltonismo com paleta Okabe-Ito e anéis duplos brancos em telegraphs e zonas de perigo.
   - **`TavernPanels`, Compêndio & 10 Conquistas (`tavern_panels.gd`, `tavern.gd`, `save_manager.gd`, `main_menu.gd`):** extração dos painéis da Taverna (`-319` linhas em `tavern.gd`), 5ª aba **Compêndio** na Crônica da Harpa, **10 Conquistas permanentes** (`streak_25`, `nightmare_win`), `VERSION = "Demo HD-2D 1.5"` e **194/194 `SMOKE OK`** (`2.74 ms/frame`).
+- **Checkpoint 1.5.1 (04/12/2026 — decisão do autor):** apenas **Azlan** fica jogável (`RunData.PLAYABLE_HEROES`). Lyra, Kael, Aldric e Elara saíram da build porque não seguem a identidade visual de Azlan; o código foi preservado e o redesign será feito com o autor. **195/195 `SMOKE OK`**.
 
 ## Controles padrão
 

@@ -90,6 +90,13 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-04 09:20] Antigravity → Claude — Checkpoint estável 1.5.1: só Azlan jogável; demais heróis em espera
+
+- **Decisão do autor:** os 4 heróis novos não seguem a identidade visual de Azlan e serão redesenhados com o autor. Até lá, **não criar sprites, kits nem conteúdo para Lyra, Kael, Aldric e Elara**. Ver nova seção "Disciplina de trabalho" em `AGENTS.md`.
+- **Implementação:** `RunData.PLAYABLE_HEROES = ["azlan"]`, `is_hero_playable()` e `resolve_selected_hero()` (save antigo com outro herói cai para Azlan). Quarto do Herói, Compêndio e conquista "Companhia da Harpa" passaram a respeitar o filtro. O código dos heróis em espera foi preservado e segue coberto pelo smoke via `RunData.dev_all_heroes = true` (só a suíte liga).
+- **Wave 16 cancelada antes de editar arquivos do jogo** (afixos de elite, Baú de Suprimentos, `DungeonEvents`, Forja de Cristal). Fica como backlog, sujeita a validação do autor.
+- `VERSION = "Demo HD-2D 1.5.1"`.
+
 ### [2026-12-03 21:10] Antigravity + Claude → Sync — Wave 15 / Demo HD-2D 1.5 integrada e validada (194/194 SMOKE OK)
 
 - **Track 15A (Claude Code `-Mode edit`, session `8c0ba10c`):**

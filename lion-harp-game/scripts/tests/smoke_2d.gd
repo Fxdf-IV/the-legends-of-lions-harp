@@ -14,6 +14,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	SaveManager.use_qa_dir()
 	SaveManager.reset_progress()
+	# Heróis em espera de redesign seguem cobertos pela suíte, mas não aparecem na build jogável.
+	RunData.dev_all_heroes = true
 	_run.call_deferred()
 
 
@@ -39,6 +41,15 @@ func _run() -> void:
 	check(is_instance_valid(menu), "menu instancia")
 	menu.queue_free()
 	await frames(2)
+
+	RunData.dev_all_heroes = false
+	SaveManager.data["selected_hero"] = "mage"
+	var gated_ok: bool = RunData.resolve_selected_hero() == "azlan" and not RunData.is_hero_playable("cleric") and RunData.is_hero_playable("azlan")
+	RunData.start_new_run("short")
+	check(gated_ok and RunData.hero_type == "azlan", "Build jogável libera só Azlan; heróis em redesign caem para Azlan")
+	RunData.reset()
+	SaveManager.data["selected_hero"] = "azlan"
+	RunData.dev_all_heroes = true
 
 	print("== Taverna")
 	SaveManager.data["gold"] = 200

@@ -306,7 +306,7 @@ func _build_room() -> void:
 
 
 func _spawn_selected_hero(pos: Vector2) -> HeroBase:
-	var h_id: String = String(SaveManager.data.get("selected_hero", "azlan"))
+	var h_id: String = RunData.resolve_selected_hero()
 	var h: HeroBase
 	if h_id == "mage":
 		h = HeroMage.new()
@@ -328,7 +328,7 @@ func _spawn_selected_hero(pos: Vector2) -> HeroBase:
 
 
 func select_hero(hero_id: String) -> void:
-	if not hero_id in ["azlan", "mage", "rogue", "paladin", "cleric"]:
+	if not RunData.is_hero_playable(hero_id):
 		return
 	SaveManager.data["selected_hero"] = hero_id
 	SaveManager.save_game()

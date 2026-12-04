@@ -95,6 +95,24 @@ const DIFFICULTY_DEFS: Dictionary = {
 }
 
 
+# Heróis liberados na build jogável. Lyra, Kael, Aldric e Elara ficam em espera
+# (código preservado) até o autor definir design e identidade visual junto com a equipe.
+const PLAYABLE_HEROES: Array = ["azlan"]
+# Ligado só pela suíte de QA, para continuar cobrindo o código dos heróis em espera.
+var dev_all_heroes: bool = false
+
+
+func is_hero_playable(id: String) -> bool:
+	if id in PLAYABLE_HEROES:
+		return true
+	return dev_all_heroes and HERO_META.has(id)
+
+
+func resolve_selected_hero() -> String:
+	var h: String = String(SaveManager.data.get("selected_hero", "azlan"))
+	return h if is_hero_playable(h) else "azlan"
+
+
 static func get_hero_meta(id: String = "") -> Dictionary:
 	var h: String = id if id != "" else RunData.hero_type
 	return HERO_META.get(h, HERO_META["azlan"])
@@ -170,9 +188,7 @@ var _next_attack_flags: Dictionary = {}
 # ─── Ciclo da run ────────────────────────────────────────────────────────────
 func start_new_run(override_mode: String = "") -> void:
 	reset()
-	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
-	if not hero_type in ["azlan", "mage", "rogue", "paladin", "cleric"]:
-		hero_type = "azlan"
+	hero_type = resolve_selected_hero()
 	if SaveManager.has_method("record_hero_played"):
 		SaveManager.record_hero_played(hero_type)
 	if override_mode != "":
@@ -537,9 +553,7 @@ func get_forge_damage_mult() -> float:
 func setup_tavern_practice() -> void:
 	# Inicializa arsenal completo apenas para prática livre na Taverna (resetado em start_new_run)
 	reset()
-	hero_type = String(SaveManager.data.get("selected_hero", "azlan"))
-	if not hero_type in ["azlan", "mage", "rogue", "paladin", "cleric"]:
-		hero_type = "azlan"
+	hero_type = resolve_selected_hero()
 	if SaveManager.has_method("record_hero_played"):
 		SaveManager.record_hero_played(hero_type)
 	recalc_max_hp()

@@ -221,6 +221,9 @@ static func _populate_achievements_tab(list_vb: VBoxContainer) -> void:
 	var achs: Array = SaveManager.data.get("achievements", [])
 	for aentry in SaveManager.ACHIEVEMENTS:
 		var aid: String = String(aentry["id"])
+		# Conquista de elenco completo fica oculta enquanto houver heróis em redesign
+		if aid == "five_heroes" and not RunData.dev_all_heroes and RunData.PLAYABLE_HEROES.size() < 5:
+			continue
 		var done: bool = aid in achs
 		var prefix: String = "✓ " if done else "○ "
 		var acol: Color = UIKit.C_GOLD if done else UIKit.C_MUTED
@@ -239,6 +242,8 @@ static func _populate_compendium_tab(list_vb: VBoxContainer) -> void:
 		"cleric": "WIS/CHA · Chama Sagrada, Raio Guiado, Maça do Oráculo",
 	}
 	for hid in ["azlan", "mage", "rogue", "paladin", "cleric"]:
+		if not RunData.is_hero_playable(hid):
+			continue
 		var hm: Dictionary = RunData.get_hero_meta(hid)
 		var txt: String = "%s (%s): %s · [%s / %s / %s / %s]" % [
 			String(hm.get("name", hid)), String(hm.get("title", "")),
@@ -282,7 +287,7 @@ static func _populate_compendium_tab(list_vb: VBoxContainer) -> void:
 static func _build_hero_room_panel(tavern: Node, box: VBoxContainer) -> void:
 	box.add_child(UIKit.label("Quarto do Herói", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
 	box.add_child(UIKit.label("Escolha qual herói entrará na Dungeon:", 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
-	var cur: String = String(SaveManager.data.get("selected_hero", "azlan"))
+	var cur: String = RunData.resolve_selected_hero()
 	var heroes: Array = [
 		["azlan", "Azlan — Leonino Fighter", "FOR / DEX · Espada, Machado, Lança · Passo do Predador · Forma Bestial"],
 		["mage", "Lyra — Arcanista", "INT / WIS · Cajado, Tomo, Orbe · Blink Arcano · Chuva de Meteoros"],
@@ -290,8 +295,12 @@ static func _build_hero_room_panel(tavern: Node, box: VBoxContainer) -> void:
 		["paladin", "Aldric — Bastião Sagrado", "FOR / CON · Maça, Martelo, Lança · Investida de Escudo · Santuário Inviolável"],
 		["cleric", "Elara — Oráculo de Luz", "WIS / CHA · Chama Sagrada, Raio Guiado, Maça · Passo Etéreo · Intervenção Divina"],
 	]
+	var hidden_count: int = 0
 	for hdef in heroes:
 		var hid: String = String(hdef[0])
+		if not RunData.is_hero_playable(hid):
+			hidden_count += 1
+			continue
 		var active: bool = cur == hid
 		var b := UIKit.button(("%s  [ATIVO]" % String(hdef[1])) if active else String(hdef[1]), 18, 460)
 		b.disabled = active
@@ -305,6 +314,11 @@ static func _build_hero_room_panel(tavern: Node, box: VBoxContainer) -> void:
 		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dl.custom_minimum_size = Vector2(460, 0)
 		box.add_child(dl)
+	if hidden_count > 0:
+		var note := UIKit.label("Outros heróis do elenco estão em fase de design e voltam em breve.", 14, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 4)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.custom_minimum_size = Vector2(460, 0)
+		box.add_child(note)
 	_add_close_button(tavern, box)
 
 
