@@ -109,6 +109,9 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **Sprites Normalizados (`tools/refine_azlan_sprites.py`, `tools/normalize_spritesheets.py`):** escala corporal de Azlan unificada quadro a quadro sem perda visual (corrigindo quadros encolhidos em `spear/attack_side.png` e inflados em `spear/atk_lunge_*`), `anim_anchors.json` regenerado (`69` sheets, `184` pontas) e `smoke_2d.tscn` aprovado em **200/200 (`SMOKE OK`)**.
 - **Demo HD-2D 1.6.1 (06/12/2026 — Projeção Visual Ampliada de Armas via Shader & `SlashFX`):**
   - **`BladeTrailFX.spawn_lance` + Arcos/Slams Ampliados (`blade_trail.gd`, `slash_fx.gd`, `weapon_hit_resolver.gd`, `hero_azlan.gd`):** novo feixe shader simétrico de estocada para Lança/Espada/`[Q]`, rastros e golpes *PixelFX* ampliados (+25–35% de presença nas 3 armas com resposta elemental/crítico completa), `ground-slam` de Machado ampliado e brilho de aço na ponta real da arma durante antecipações pesadas/críticas. **201/201 `SMOKE OK`**.
+- **Demo HD-2D 1.6.2 (06/12/2026 — SFX CC0 Reais de Combate/Foley & Anti-Stacking):**
+  - **51 Gravações CC0 Reais (`tools/install_cc0_sfx.py`, `assets/audio/game2d/CREDITS_CC0.md`):** substituídos os SFX sintéticos por gravações CC0 1.0 (OpenGameArt: *Kenney RPG*, *Swishes*, *Battle Sound Effects*, *RPG Sound Pack*, *rubberduck* e *80 Creature SFX*) masterizadas em 44.1 kHz sem latência inicial, cobrindo swings por peso de arma, impactos secos/pesados/metálicos, `ground_slam` de rocha, passos sutis, saque de arma e rugido bestial.
+  - **Mix Limpo (`audio_manager.gd`, `weapon_hit_resolver.gd`, `combat.gd`, `enemy.gd`):** trava anti-stacking por família em `play_variant` e remoção do disparo duplo entre `HeroAzlan._on_move_hit` e `Enemy.take_hit`. **201/201 `SMOKE OK`**.
 
 ## Controles padrão
 

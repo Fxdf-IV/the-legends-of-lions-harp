@@ -618,14 +618,15 @@ func take_hit(amount: float, info: Dictionary = {}) -> float:
 	var kb: Vector2 = info.get("knockback", Vector2.ZERO)
 	var blocked: bool = false
 	var shield_m: float = _front_shield_mult()
+	var silent_hit_sfx: bool = bool(info.get("silent_hit_sfx", false))
 	if shield_m < 1.0 and info.has("knockback") and kb.length() > 1.0:
 		if (-kb.normalized()).dot(_facing_vec) > 0.25:
 			dmg *= shield_m
 			blocked = true
 			AudioManager.play_at("shield_block", global_position, 0.72, 0.08)
-	elif info.has("knockback") and amount >= 24.0:
+	elif not silent_hit_sfx and info.has("knockback") and amount >= 24.0:
 		AudioManager.play_variant("hit_heavy", 2, 0.42, 0.08, global_position)
-	elif info.has("knockback"):
+	elif not silent_hit_sfx and info.has("knockback"):
 		AudioManager.play_variant("hit", 3, 0.34, 0.09, global_position)
 	hp -= dmg
 	_knock += kb * (knockback_resist * (0.35 if blocked else 1.0))

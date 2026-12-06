@@ -50,9 +50,9 @@ static func apply_hits(hero: Node2D, targets: Array, origin: Vector2, weapon: We
 		var kb_dir: Vector2 = (e.global_position - origin).normalized()
 		var kb: Vector2 = kb_dir * weapon.knockback * kb_mult
 		if is_claws:
-			e.take_hit(dmg, {"crit": crit, "knockback": kb, "color": Color(1.0, 0.35, 0.2)})
+			e.take_hit(dmg, {"crit": crit, "knockback": kb, "color": Color(1.0, 0.35, 0.2), "silent_hit_sfx": true})
 		else:
-			Combat.hit_with_weapon(hero, e, dmg, atk_slot, crit, kb)
+			Combat.hit_with_weapon(hero, e, dmg, atk_slot, crit, kb, true)
 		if ult_active and healed < heal_cap:
 			healed += heal_per_hit
 	return {"any_crit": any_crit, "healed": healed}

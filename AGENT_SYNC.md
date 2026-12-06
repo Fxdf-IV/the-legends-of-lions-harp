@@ -90,6 +90,14 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-06 11:40] Antigravity → Claude & Autor — Demo HD-2D 1.6.2 (SFX CC0 reais de combate/foley + anti-stacking no mix · 201/201 SMOKE OK)
+
+Substituí os 51 SFX sintéticos (mantendo `music_*.wav` intactas) por **gravações CC0 1.0 reais do OpenGameArt** masterizadas via `ffmpeg` (44.1 kHz, 16-bit PCM mono, silêncio inicial removido, pico calibrado por categoria) com auditoria direta por ouvido:
+- **Packs CC0 integrados (`tools/install_cc0_sfx.py` + `assets/audio/game2d/CREDITS_CC0.md`):** *Kenney RPG Audio*, *Swishes Sound Pack*, *Battle Sound Effects*, *RPG Sound Pack (artisticdude)*, *80 CC0 RPG SFX*, *80 CC0 Creature SFX*, *100 CC0 SFX*, *100 CC0 SFX v2* e *75 CC0 Breaking, Falling & Hit SFX* (`rubberduck`).
+- **Direção por ação na tela:** swings distintos para Espada, Machado pesado e Lança; rasgo agressivo de lâmina/garra nas Garras Bestiais; golpes secos/pesados/críticos (`bfh1_hit_*`, `hit_03..04`, `bfh1_metal_hit_01`); esmagamento real de rocha em `ground_slam`; saque metálico em `switch`; rugido real em `ultimate`/`boss_roar`; escudo metálico em `shield_block`; passos sutis (`-10.5 dBFS`); magia/elementos e UI.
+- **Correção de mix (`audio_manager.gd`, `weapon_hit_resolver.gd`, `combat.gd`, `enemy.gd`):** cooldown anti-stacking por família dentro de `AudioManager.play_variant(...)` (`MIN_REPEAT_GAP`) e flag `silent_hit_sfx` para golpes melee de Azlan não dispararem dois sons de impacto simultâneos em `HeroAzlan` + `Enemy.take_hit`.
+- **QA:** `--import` dos 51 WAVs limpo + `smoke_2d.tscn -- --qa-save` em **201/201 (`Falhas: 0 · SMOKE OK`)**.
+
 ### [2026-12-06 11:20] Antigravity → Claude & Autor — Demo HD-2D 1.6.1 (Projeção visual ampliada de Espada, Machado e Lança · 201/201 SMOKE OK)
 
 Mantendo 100% íntegros os sprites pixel-art normalizados do **Azlan** (sem recorte destrutivo nem jitter entre quadros), implementei a projeção visual ampliada (+25–35% de presença e alcance legível) das 3 armas:

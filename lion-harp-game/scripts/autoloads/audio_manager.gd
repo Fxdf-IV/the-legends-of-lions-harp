@@ -137,6 +137,11 @@ func play_at(sfx_name: String, world_pos: Vector2, volume: float = 1.0, pitch_va
 
 
 func play_variant(base_name: String, count: int, volume: float = 1.0, pitch_variation: float = 0.06, world_pos: Variant = null) -> void:
+	var var_key: String = "var:" + base_name
+	var now: float = Time.get_ticks_msec() / 1000.0
+	if now - float(_last_played.get(var_key, -1.0)) < MIN_REPEAT_GAP:
+		return
+	_last_played[var_key] = now
 	if count <= 1:
 		if world_pos is Vector2:
 			play_at("%s_1" % base_name, world_pos as Vector2, volume, pitch_variation)

@@ -71,7 +71,7 @@ static func base_weapon_damage(weapon: WeaponData, multiplier: float) -> float:
 
 
 # Aplica um golpe de arma a um inimigo, incluindo infusões do slot que golpeou e as 3 Fusões Elite.
-static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int, crit: bool, knock: Vector2) -> float:
+static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int, crit: bool, knock: Vector2, silent_hit_sfx: bool = false) -> float:
 	if enemy == null or enemy.dead:
 		return 0.0
 	var world: Node = enemy.get_parent()
@@ -81,7 +81,7 @@ static func hit_with_weapon(hero: Node2D, enemy: Node, damage: float, slot: int,
 		damage *= 1.20
 		if hero != null and hero.has_method("reduce_skill_cooldowns"):
 			hero.reduce_skill_cooldowns(0.5)
-	var dealt: float = enemy.take_hit(damage, {"crit": final_crit, "knockback": knock})
+	var dealt: float = enemy.take_hit(damage, {"crit": final_crit, "knockback": knock, "silent_hit_sfx": silent_hit_sfx})
 	if dealt > 0.0 and RunData.has_method("record_damage"):
 		var w_src: WeaponData = RunData.get_weapon(slot)
 		var src_name: String = w_src.weapon_name if w_src != null else "Arma"
