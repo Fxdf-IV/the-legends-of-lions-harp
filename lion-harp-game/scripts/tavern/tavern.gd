@@ -624,6 +624,8 @@ func _build_ui() -> void:
 	panel.add_child(_panel_box)
 	_panel_layer.visible = false
 
+	add_child(BalanceOverlay.new())
+
 	# Menu da taverna (Esc)
 	_menu_layer = CanvasLayer.new()
 	_menu_layer.layer = 30

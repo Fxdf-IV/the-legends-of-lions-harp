@@ -103,10 +103,14 @@ O save fica em `user://lions_harp_save.json` (no Windows: `%APPDATA%\Godot\app_u
   - **Modo Alto Contraste (`options_builder.gd`, `telegraph.gd`, `hazard_zone.gd`, `save_manager.gd`):** opção persistente para daltonismo com paleta Okabe-Ito e anéis duplos brancos em telegraphs e zonas de perigo.
   - **`TavernPanels`, Compêndio & 10 Conquistas (`tavern_panels.gd`, `tavern.gd`, `save_manager.gd`, `main_menu.gd`):** extração dos painéis da Taverna (`-319` linhas em `tavern.gd`), 5ª aba **Compêndio** na Crônica da Harpa, **10 Conquistas permanentes** (`streak_25`, `nightmare_win`), `VERSION = "Demo HD-2D 1.5"` e **194/194 `SMOKE OK`** (`2.74 ms/frame`).
 - **Checkpoint 1.5.1 (04/12/2026 — decisão do autor):** apenas **Azlan** fica jogável (`RunData.PLAYABLE_HEROES`). Lyra, Kael, Aldric e Elara saíram da build porque não seguem a identidade visual de Azlan; o código foi preservado e o redesign será feito com o autor. **195/195 `SMOKE OK`**.
+- **Demo HD-2D 1.6 (06/12/2026 — Ritmo Cadenciado, `azlan_balance.json` + `[F8]`, SFX 44.1 kHz & Sprites Normalizados):**
+  - **Balanceamento Editável & Progressão DES (`data/azlan_balance.json`, `scripts/systems/azlan_balance.gd`, `scripts/ui/balance_overlay.gd`):** movimento e ataques no nível 1 ficaram mais cadenciados e pesados (`move_speed = 172`, `backpedal_mult = 0.65`, combos ajustados nos `.tres` e JSON), escalando com `DES` até atingir agilidade estilo *Hades* em níveis altos. Tecla **`F8`** abre o painel ao vivo na Taverna e Dungeon com Salvar/Recarregar/Padrão.
+  - **Game Feel & Áudio 44.1 kHz (`tools/build_combat_sfx.py`, `audio_manager.gd`, `hero_azlan.gd`, `enemy.gd`, `azlan_anim_data.gd`):** input buffer (`140 ms`), hitstop apenas em contato real, *squash & stretch* contido e sons em 44.1 kHz em camadas com variação round-robin (`AudioManager.play_variant`).
+  - **Sprites Normalizados (`tools/refine_azlan_sprites.py`, `tools/normalize_spritesheets.py`):** escala corporal de Azlan unificada quadro a quadro sem perda visual (corrigindo quadros encolhidos em `spear/attack_side.png` e inflados em `spear/atk_lunge_*`), `anim_anchors.json` regenerado (`69` sheets, `184` pontas) e `smoke_2d.tscn` aprovado em **200/200 (`SMOKE OK`)**.
 
 ## Controles padrão
 
-WASD/setas mover · Mouse mirar · Clique esquerdo/Z atacar · Espaço dash · Q/botão direito Ponteiro de Ferro · R Ultimate · 1/2/3 ou roda trocar arma · E interagir · Esc pausar · F11 tela cheia.
+WASD/setas mover · Mouse mirar · Clique esquerdo/Z atacar · Espaço dash · Q/botão direito Ponteiro de Ferro · R Ultimate · 1/2/3 ou roda trocar arma · E interagir · F8 Painel de Balanceamento · Esc pausar · F11 tela cheia.
 
 As ações são garantidas em código (`GameManager._ensure_input_actions`), então funcionam mesmo sem o bloco `[input]` no `project.godot`. O mapa antigo com Shift para ultimate e teclas 4–8 de teste foi retirado (o arsenal tem 3 slots).
 

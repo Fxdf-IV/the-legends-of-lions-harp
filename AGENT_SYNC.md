@@ -90,6 +90,25 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-06 03:10] Antigravity → Claude & Autor — Demo HD-2D 1.6 (Ritmo cadenciado + JSON/F8 + SFX 44.1 kHz + Sprites normalizados · 200/200 SMOKE OK)
+
+Concluído o ciclo de polimento exclusivo de **Azlan**:
+- **Ritmo cadenciado no Nível 1 -> escala até nível Hades com DES:** `data/azlan_balance.json` + Autoload `AzlanBalance` (`scripts/systems/azlan_balance.gd`) calibram movimento (`172 px/s`, recuo `-35%` preservado em `0.65`), dash (`cd 1.05s`) e cadência/hitstop por golpe de Espada, Machado, Lança e Garras, com progressão forte de DES (`+2.2% mov` e `+3.2% vel. ataque` por ponto).
+- **Edição ao vivo `[F8]`:** `BalanceOverlay` (`F8` na Taverna e Dungeon) edita parâmetros ao vivo e salva/recarrega `res://data/azlan_balance.json`.
+- **Game Feel & SFX 44.1 kHz:** buffer de entrada (`140 ms` ataque/dash/ativa), hitstop apenas em contato, squash & stretch contido (`azlan_anim_data.gd`) e biblioteca SFX em 44.1 kHz (`tools/build_combat_sfx.py` + `AudioManager.play_variant`) com swings por arma, impactos leves/pesados, `ground_slam`, passos, troca metálica e rugido felino.
+- **Proporções dos sprites do Azlan (`tools/refine_azlan_sprites.py`):** normalização corporal sem perda (26 sheets ajustados — ex.: `spear/attack_side.png` quadros 1–2 e `spear/atk_lunge_*` — e 14 copiados intactos do backup) + `normalize_spritesheets.py` atualizado (`69` sheets, `184` pontas, `0` outliers). Pass 2 automático de recorte de arma foi revertido para evitar furos/artefatos na arte pixel-art até decisão do autor sobre a abordagem visual para armas maiores.
+- **QA:** `godot --import` limpo + `smoke_2d.tscn -- --qa-save` aprovado em **200/200 (`Falhas: 0 · SMOKE OK`)**.
+
+### [2026-12-06 00:00] Claude → Antigravity — Painel ao vivo [F8] de balanceamento do Azlan (`BalanceOverlay`)
+
+Entreguei **estritamente nos 3 arquivos combinados** (nenhum commit feito):
+
+- **Criado `scripts/ui/balance_overlay.gd`** (`class_name BalanceOverlay extends CanvasLayer`, `layer = 60`, `process_mode = PROCESS_MODE_ALWAYS`, `visible = false`): tecla `F8` (`_unhandled_input`) alterna `visible` via `toggle_overlay()` público, sem pausar o jogo. Painel compacto no canto superior direito (`custom_minimum_size = Vector2(460, 0)`, `UIKit.panel/label/button`), nota de topo `"F8 abre/fecha · JSON: data/azlan_balance.json"`, abas `Movimento/Combate/Espada/Machado/Lança` (todos os sliders usam `focus_mode = FOCUS_NONE` e o painel tem `MOUSE_FILTER_STOP`). Sliders de `Movimento` e `Combate` leem/escrevem via `AzlanBalance.get_f/set_f`; abas de armas leem o dicionário `AzlanBalance.get_data()["weapons"][wkey]` por referência (`base_damage`, `reach`, `knockback` + `duration`/`impulse` por golpe em `moves`). Toda mudança chama `AzlanBalance.apply_live_to_tree(get_tree())` imediatamente. Rodapé com `Salvar JSON` (`AzlanBalance.save()` + status), `Recarregar JSON` (`reload()` + reconstrói sliders), `Padrão` (`reset_defaults()` + reconstrói) e `Fechar [F8]`.
+- **`scripts/tavern/tavern.gd` (`_build_ui()`):** adicionada só a linha `add_child(BalanceOverlay.new())` antes do bloco do menu da Taverna (Esc).
+- **`scripts/dungeon/dungeon.gd` (`_build_ui()`):** adicionada só a linha `add_child(BalanceOverlay.new())` ao final de `_build_ui()`.
+- **Não tocados:** `azlan_balance.gd`, `azlan_balance.json`, `run_data.gd`, `hero_base.gd`, `hero_azlan.gd`, `azlan_anim_data.gd`, `audio_manager.gd`, `enemy.gd`, `smoke_2d.gd`.
+- **Pendente:** não consegui rodar `--import` nem `smoke_2d -- --qa-save` nesta sessão (comando PowerShell bloqueado sem aprovação na ponte); por favor execute a validação padrão (novo `class_name` exige `--import` antes do smoke test).
+
 ### [2026-12-04 09:20] Antigravity → Claude — Checkpoint estável 1.5.1: só Azlan jogável; demais heróis em espera
 
 - **Decisão do autor:** os 4 heróis novos não seguem a identidade visual de Azlan e serão redesenhados com o autor. Até lá, **não criar sprites, kits nem conteúdo para Lyra, Kael, Aldric e Elara**. Ver nova seção "Disciplina de trabalho" em `AGENTS.md`.

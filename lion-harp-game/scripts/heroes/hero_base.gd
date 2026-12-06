@@ -49,6 +49,7 @@ var _combo: ComboSystem
 
 
 func _init_common_nodes(body_radius: float = 14.0) -> void:
+	move_speed = AzlanBalance.get_f("movement", "move_speed", 172.0)
 	add_to_group("hero")
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	collision_layer = 2
@@ -63,7 +64,7 @@ func _init_common_nodes(body_radius: float = 14.0) -> void:
 	_camera = Camera2D.new()
 	_camera.position = Vector2(0, -40)
 	_camera.position_smoothing_enabled = true
-	_camera.position_smoothing_speed = 7.5
+	_camera.position_smoothing_speed = AzlanBalance.get_f("combat", "camera_smoothing", 6.2)
 	add_child(_camera)
 	_camera.make_current()
 	_base_zoom = _camera.zoom

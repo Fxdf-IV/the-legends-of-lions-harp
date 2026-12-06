@@ -487,6 +487,7 @@ func _build_ui() -> void:
 	add_child(_result)
 	_result.tavern_requested.connect(func(): GameManager.goto_tavern())
 	_result.retry_requested.connect(func(): GameManager.goto_dungeon())
+	add_child(BalanceOverlay.new())
 
 
 # ─── Colisão lógica (projéteis) ──────────────────────────────────────────────

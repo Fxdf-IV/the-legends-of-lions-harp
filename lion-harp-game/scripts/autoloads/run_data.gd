@@ -419,13 +419,16 @@ func recalc_max_hp() -> void:
 
 func get_move_speed_mult() -> float:
 	var ks: float = 1.18 if killstreak >= 50 else (1.12 if killstreak >= 25 else (1.06 if killstreak >= 10 else 1.0))
-	return (1.0 + get_attribute("DEX") * 0.01) * (1.0 + get_proficiency("swift") * 0.08) * meal_move_mult * ks
+	var per_dex: float = AzlanBalance.get_f("progression", "dex_move_per_pt", 0.022) if hero_type == "azlan" else 0.01
+	return (1.0 + get_attribute("DEX") * per_dex) * (1.0 + get_proficiency("swift") * 0.08) * meal_move_mult * ks
 
 
 func get_attack_speed_mult() -> float:
 	var ks: float = 1.18 if killstreak >= 50 else (1.12 if killstreak >= 25 else (1.06 if killstreak >= 10 else 1.0))
 	var fs: float = 1.25 if (shrine_buff_id == "frost" and shrine_buff_time > 0.0) else 1.0
-	return (1.0 + get_attribute("DEX") * 0.02) * ks * fs
+	var per_dex: float = AzlanBalance.get_f("progression", "dex_atk_speed_per_pt", 0.032) if hero_type == "azlan" else 0.02
+	var base_scale: float = AzlanBalance.get_f("combat", "attack_speed_scale", 1.0) if hero_type == "azlan" else 1.0
+	return (1.0 + get_attribute("DEX") * per_dex) * ks * fs * base_scale
 
 
 func get_crit_chance() -> float:
@@ -663,6 +666,7 @@ func equip_weapon(weapon: WeaponData, slot: int) -> bool:
 		return false
 	if not can_equip_weapon(weapon):
 		return false
+	AzlanBalance.apply_to_weapon(weapon)
 	weapon_slots[slot] = weapon
 	infusions[slot] = {}
 	EventBus.emit_signal("weapon_equipped", slot, weapon)

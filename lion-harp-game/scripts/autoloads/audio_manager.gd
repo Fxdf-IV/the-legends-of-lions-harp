@@ -13,7 +13,7 @@ const BOSS_PITCH: float = 1.06
 
 # Sons longos/importantes que nunca podem ser cortados pelo round-robin da horda.
 const PRIORITY_SFX: Array[String] = [
-	"boss_roar", "level_up", "explosion", "victory", "defeat", "purchase", "ui_confirm", "chest", "portal_open",
+	"boss_roar", "level_up", "explosion", "victory", "defeat", "purchase", "ui_confirm", "chest", "portal_open", "ground_slam", "ultimate",
 ]
 const UI_SFX: Array[String] = ["ui_click", "ui_confirm", "purchase", "level_up"]
 
@@ -24,6 +24,7 @@ var _next_2d: int = 0
 var _priority_pool: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _last_played: Dictionary = {}
+var _variant_idx: Dictionary = {}
 
 var _music_a: AudioStreamPlayer = null
 var _music_b: AudioStreamPlayer = null
@@ -135,7 +136,23 @@ func play_at(sfx_name: String, world_pos: Vector2, volume: float = 1.0, pitch_va
 	p.play()
 
 
-# ─── Música ──────────────────────────────────────────────────────────────────
+func play_variant(base_name: String, count: int, volume: float = 1.0, pitch_variation: float = 0.06, world_pos: Variant = null) -> void:
+	if count <= 1:
+		if world_pos is Vector2:
+			play_at("%s_1" % base_name, world_pos as Vector2, volume, pitch_variation)
+		else:
+			play("%s_1" % base_name, volume, pitch_variation)
+		return
+	var prev: int = int(_variant_idx.get(base_name, 0))
+	var pick: int = randi_range(1, count)
+	if pick == prev:
+		pick = (pick % count) + 1
+	_variant_idx[base_name] = pick
+	var sfx_name: String = "%s_%d" % [base_name, pick]
+	if world_pos is Vector2:
+		play_at(sfx_name, world_pos as Vector2, volume, pitch_variation)
+	else:
+		play(sfx_name, volume, pitch_variation)
 func play_music(music_name: String, fade_sec: float = MUSIC_CROSSFADE_DEFAULT) -> void:
 	if _music_name == music_name and _music_active.playing:
 		return

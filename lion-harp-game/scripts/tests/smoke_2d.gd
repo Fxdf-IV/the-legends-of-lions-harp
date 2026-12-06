@@ -202,6 +202,8 @@ func _run() -> void:
 	await _wave14_biomes_and_killstreak_run()
 	print("== Demo 1.5 (Dificuldades, Alto Contraste, Compêndio, 10 Conquistas & TavernPanels)")
 	await _wave15_difficulty_compendium_accessibility()
+	print("== Demo 1.6 (AzlanBalance JSON + Overlay F8 + Curva DES + SFX 44.1 kHz + Anchors)")
+	await _azlan_polish_checks()
 	_balance_telemetry_check()
 
 	Input.action_release("attack")
@@ -1103,6 +1105,54 @@ func _wave15_difficulty_compendium_accessibility() -> void:
 	SaveManager.data["difficulty"] = "normal"
 	SaveManager.data["best_killstreak"] = 0
 	SaveManager.save_game()
+
+
+func _azlan_polish_checks() -> void:
+	SaveManager.data["selected_hero"] = "azlan"
+	RunData.setup_tavern_practice()
+	var bal: Dictionary = AzlanBalance.reload()
+	var spd: float = AzlanBalance.get_f("movement", "move_speed", 0.0)
+	check(not bal.is_empty() and spd > 100.0 and spd < 200.0, "AzlanBalance carrega data/azlan_balance.json com ritmo cadenciado (spd=%.1f)" % [spd])
+
+	var prev_dex: int = int(RunData.attributes.get("DEX", 0))
+	RunData.attributes["DEX"] = 0
+	var atk_lv1: float = RunData.get_attack_speed_mult()
+	RunData.attributes["DEX"] = 16
+	var atk_hi: float = RunData.get_attack_speed_mult()
+	RunData.attributes["DEX"] = prev_dex
+	check(atk_hi >= atk_lv1 * 1.45, "Escala DES acelera o ritmo ate nivel Hades (lv1=%.2fx -> DES16=%.2fx)" % [atk_lv1, atk_hi])
+
+	var overlay := BalanceOverlay.new()
+	add_child(overlay)
+	await frames(2)
+	var v0: bool = overlay.visible
+	overlay.toggle_overlay()
+	var v1: bool = overlay.visible
+	overlay.queue_free()
+	await frames(2)
+	check(not v0 and v1, "BalanceOverlay [F8] instancia e alterna visibilidade sem erros")
+
+	var sfx_names: Array[String] = [
+		"sword_swing_1", "axe_swing_1", "spear_thrust_1", "claw_swipe_1",
+		"hit_1", "hit_heavy_1", "ground_slam", "step_1",
+	]
+	var sfx_ok: bool = true
+	for sn in sfx_names:
+		if AudioManager._get_stream(sn) == null:
+			sfx_ok = false
+	AudioManager.play_variant("sword_swing", 3, 0.5)
+	check(sfx_ok, "SFX 44.1 kHz em camadas (swings, hits, ground_slam, steps) carregam no AudioManager")
+
+	var anc_ok: bool = false
+	var f_anc := FileAccess.open("res://assets/sprites/game2d/azlan/anim_anchors.json", FileAccess.READ)
+	if f_anc != null:
+		var parsed: Variant = JSON.parse_string(f_anc.get_as_text())
+		f_anc.close()
+		if typeof(parsed) == TYPE_DICTIONARY and (parsed as Dictionary).has("spear/attack_side.png"):
+			var entry: Dictionary = (parsed as Dictionary)["spear/attack_side.png"]
+			var frs: Array = entry.get("frames", [])
+			anc_ok = int(entry.get("cols", 0)) == 4 and frs.size() == 4 and (frs[2] as Dictionary).has("tip")
+	check(anc_ok, "anim_anchors.json atualizado para spear/attack_side.png com 4 colunas e ponta registrada")
 
 
 func _balance_telemetry_check() -> void:

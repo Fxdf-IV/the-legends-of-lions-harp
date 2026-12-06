@@ -54,6 +54,9 @@ var _skill_dir: Vector2 = Vector2.RIGHT
 var _switch_flash: float = 0.0
 var _ghost_t: float = 0.0
 var _dash_trail_t: float = 0.0
+var _buf_attack_t: float = 0.0
+var _buf_dash_t: float = 0.0
+var _buf_active_t: float = 0.0
 
 # Golpe em andamento (capturado no início do golpe)
 var _atk_move: ComboMove = null
@@ -132,6 +135,8 @@ func _on_step_triggered(_step_index: int) -> void:
 		return
 	var step_col := Color(1.0, 0.35, 0.14, 0.68) if _ult_active else _anim_profile.step_dust_color
 	EnvUtil.make_dust_burst(get_parent(), global_position, -velocity, step_col, 5 if _ult_active else 3)
+	if combat_enabled:
+		AudioManager.play_variant("step", 3, 0.24 if _ult_active else 0.16, 0.10)
 
 
 func _anim_prefix() -> String:
@@ -179,11 +184,12 @@ func _build_beast_claws() -> WeaponData:
 	w.accent_color = Color(1.0, 0.32, 0.18)
 	w.proficiency_id = "claws"
 	w.combo_moves = [
-		_make_claw_move("claw_left", 0.24, 5, 28.0, 9, 1.0),
-		_make_claw_move("claw_right", 0.24, 5, 32.0, 9, 1.08),
-		_make_claw_move("claw_cross", 0.32, 7, 58.0, 13, 1.45),
-		_make_claw_move("claw_pounce", 0.44, 10, 115.0, 19, 2.0),
+		_make_claw_move("claw_left", 0.30, 7, 22.0, 13, 1.0),
+		_make_claw_move("claw_right", 0.30, 7, 24.0, 13, 1.08),
+		_make_claw_move("claw_cross", 0.38, 9, 44.0, 17, 1.48),
+		_make_claw_move("claw_pounce", 0.52, 12, 88.0, 24, 2.05),
 	]
+	AzlanBalance.apply_to_weapon(w, "claws")
 	return w
 
 
@@ -202,9 +208,11 @@ func get_ult_duration() -> float:
 
 func get_dash_cooldown_max() -> float:
 	var lvl: int = int(RunData.kit_levels["dash"])
-	var kit_mult: float = [1.0, 0.7, 0.55][clampi(lvl - 1, 0, 2)]
+	var kit_mult: float = [1.0, 0.72, 0.58][clampi(lvl - 1, 0, 2)]
 	var attr_mult: float = 0.85 if RunData.has_attr_infusion("apex_dex") else 1.0
-	return DASH_COOLDOWN_BASE * kit_mult * maxf(0.5, 1.0 - RunData.get_attribute("DEX") * 0.015) * attr_mult
+	var base_cd: float = AzlanBalance.get_f("dash", "cooldown", DASH_COOLDOWN_BASE)
+	var per_dex: float = AzlanBalance.get_f("progression", "dex_dash_cd_per_pt", 0.020)
+	return base_cd * kit_mult * maxf(0.45, 1.0 - RunData.get_attribute("DEX") * per_dex) * attr_mult
 
 
 func reduce_skill_cooldowns(sec: float) -> void:
@@ -226,12 +234,20 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not combat_enabled:
 		return
+	var buf_sec: float = AzlanBalance.get_f("combat", "input_buffer_sec", 0.14)
 	if event.is_action_pressed("attack"):
-		_try_attack()
+		if not _try_attack():
+			_buf_attack_t = buf_sec
 	elif event.is_action_pressed("dash"):
-		_try_dash()
+		if dash_cd > 0.0 or state == HeroState.DASHING:
+			_buf_dash_t = buf_sec
+		else:
+			_try_dash()
 	elif event.is_action_pressed("active_skill"):
-		_try_active()
+		if active_cd > 0.0 or state == HeroState.DASHING or state == HeroState.SKILL:
+			_buf_active_t = buf_sec
+		else:
+			_try_active()
 	elif event.is_action_pressed("ultimate"):
 		_try_ultimate()
 	elif event.is_action_pressed("weapon_next"):
@@ -252,6 +268,13 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	_update_aim()
+	if combat_enabled and not input_locked:
+		if _buf_dash_t > 0.0 and dash_cd <= 0.0 and state != HeroState.DASHING:
+			_buf_dash_t = 0.0
+			_try_dash()
+		elif _buf_active_t > 0.0 and active_cd <= 0.0 and state != HeroState.DASHING and state != HeroState.SKILL:
+			_buf_active_t = 0.0
+			_try_active()
 	var input_dir: Vector2 = Vector2.ZERO
 	if not input_locked:
 		input_dir = Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -259,8 +282,9 @@ func _physics_process(delta: float) -> void:
 		HeroState.DASHING:
 			is_backpedaling = false
 			var dash_p: float = 1.0 - (_dash_time / maxf(_dash_total_time, 0.01))
-			var ease_mult: float = lerpf(1.28, 0.72, dash_p * dash_p)
-			var dash_vel: Vector2 = _dash_dir * DASH_SPEED * (1.0 + RunData.get_attribute("DEX") * 0.01) * ease_mult
+			var ease_mult: float = lerpf(1.24, 0.72, dash_p * dash_p)
+			var dash_spd: float = AzlanBalance.get_f("dash", "speed", DASH_SPEED)
+			var dash_vel: Vector2 = _dash_dir * dash_spd * (1.0 + RunData.get_attribute("DEX") * 0.012) * ease_mult
 			velocity = dash_vel
 			_move_vel = dash_vel * 0.45
 			_dash_time -= delta
@@ -272,8 +296,8 @@ func _physics_process(delta: float) -> void:
 			if _dash_time <= 0.0:
 				state = HeroState.IDLE
 				if _rig != null:
-					_rig.impulse_squash(Vector2(1.15, 0.87))
-					_rig.impulse_lean(-_dash_dir.x * 0.09)
+					_rig.impulse_squash(Vector2(1.08, 0.93))
+					_rig.impulse_lean(-_dash_dir.x * 0.08)
 				EnvUtil.make_dust_burst(get_parent(), global_position, _dash_dir, Color(0.85, 0.78, 0.66, 0.6), 6)
 				PixelFX.spawn(get_parent(), "dash-dust", global_position, {
 					"scale": Vector2(0.55, 0.55),
@@ -284,36 +308,42 @@ func _physics_process(delta: float) -> void:
 				})
 		HeroState.SKILL:
 			is_backpedaling = false
-			velocity = _skill_dir * 620.0
+			velocity = _skill_dir * 540.0
 			_move_vel = Vector2.ZERO
 			_skill_time -= delta
 			if _skill_time <= 0.0:
 				state = HeroState.IDLE
 				if _rig != null:
-					_rig.impulse_squash(Vector2(1.1, 0.92))
+					_rig.impulse_squash(Vector2(1.06, 0.95))
 		_:
 			is_backpedaling = false
-			var speed: float = move_speed * RunData.get_move_speed_mult()
+			var base_spd: float = AzlanBalance.get_f("movement", "move_speed", move_speed)
+			var speed: float = base_spd * RunData.get_move_speed_mult()
 			if _ult_active:
-				speed *= 1.22
+				speed *= AzlanBalance.get_f("movement", "ult_move_mult", 1.22)
 			if combat_enabled and input_dir.length_squared() > 0.01:
 				var aim_dir: Vector2 = Vector2.from_angle(facing_angle)
 				if input_dir.normalized().dot(aim_dir) < -0.25:
 					is_backpedaling = true
 			if _combo.is_attacking():
-				speed *= 0.38 if is_backpedaling else 0.45
+				var atk_bp: float = AzlanBalance.get_f("movement", "attack_backpedal_mult", 0.30)
+				var atk_mv: float = AzlanBalance.get_f("movement", "attack_move_mult", 0.36)
+				speed *= atk_bp if is_backpedaling else atk_mv
 			elif is_backpedaling:
-				speed *= BACKPEDAL_SPEED_MULT
+				speed *= AzlanBalance.get_f("movement", "backpedal_mult", BACKPEDAL_SPEED_MULT)
 			var target_vel: Vector2 = input_dir * speed
-			var rate: float = 28.0 if input_dir != Vector2.ZERO else 22.0
+			var accel_r: float = AzlanBalance.get_f("movement", "accel_rate", 18.0)
+			var decel_r: float = AzlanBalance.get_f("movement", "decel_rate", 16.0)
+			var rate: float = accel_r if input_dir != Vector2.ZERO else decel_r
 			_move_vel = _move_vel.lerp(target_vel, 1.0 - exp(-rate * delta))
 			velocity = _move_vel + _impulse
 			if not _combo.is_attacking():
 				state = HeroState.MOVING if input_dir.length_squared() > 0.01 else HeroState.IDLE
-			# Segurar ataque encadeia fluidamente assim que a janela de cancelamento abre
-			if combat_enabled and not input_locked and Input.is_action_pressed("attack"):
+			# Segurar ataque ou buffer encadeia fluidamente assim que a janela de cancelamento abre
+			if combat_enabled and not input_locked and (Input.is_action_pressed("attack") or _buf_attack_t > 0.0):
 				if not _combo.is_attacking() or _combo.can_cancel():
-					_try_attack()
+					if _try_attack():
+						_buf_attack_t = 0.0
 	_impulse = _impulse.lerp(Vector2.ZERO, 1.0 - exp(-12.0 * delta))
 	move_and_slide()
 	if combat_enabled:
@@ -334,6 +364,9 @@ func _tick_timers(delta: float) -> void:
 	_switch_cd = maxf(0.0, _switch_cd - delta)
 	_iframes = maxf(0.0, _iframes - delta)
 	_switch_flash = maxf(0.0, _switch_flash - delta)
+	_buf_attack_t = maxf(0.0, _buf_attack_t - delta)
+	_buf_dash_t = maxf(0.0, _buf_dash_t - delta)
+	_buf_active_t = maxf(0.0, _buf_active_t - delta)
 	if _ult_active:
 		_ult_time -= delta
 		if _ult_time <= 0.0:
@@ -480,16 +513,15 @@ func _draw() -> void:
 
 
 # ─── Ataque com armas / Garras Bestiais ───────────────────────────────────────
-func _try_attack() -> void:
+func _try_attack() -> bool:
 	if state == HeroState.DASHING or state == HeroState.SKILL or state == HeroState.DEAD:
-		return
+		return false
 	if _ult_active and _beast_claws != null:
-		_combo.request_attack(_beast_claws, RunData.get_attack_speed_mult() * 1.15)
-		return
+		return _combo.request_attack(_beast_claws, RunData.get_attack_speed_mult() * 1.15)
 	var weapon: WeaponData = RunData.get_active_weapon()
 	if weapon == null:
-		return
-	_combo.request_attack(weapon, RunData.get_attack_speed_mult())
+		return false
+	return _combo.request_attack(weapon, RunData.get_attack_speed_mult())
 
 
 func _move_shape(move: ComboMove) -> String:
@@ -538,20 +570,22 @@ func _on_move_started(move: ComboMove, weapon: WeaponData, index: int, _duration
 	_atk_crit_flag = bool(RunData.consume_attack_flag("guaranteed_crit", false))
 	_atk_kb_mult = float(RunData.consume_attack_flag("knockback_multiplier", 1.0))
 	if move.movement_impulse.x != 0.0:
-		_impulse = aim_dir * move.movement_impulse.x * 6.0
+		var imp_scale: float = AzlanBalance.get_f("combat", "combo_impulse_scale", 4.2)
+		_impulse = aim_dir * move.movement_impulse.x * imp_scale
 	match _move_shape(move):
 		"claw_left", "claw_right":
-			AudioManager.play("swing", 0.95, 0.14)
-		"claw_cross":
-			AudioManager.play("swing_heavy", 0.9, 0.1)
-		"claw_pounce":
-			AudioManager.play("swing_heavy", 1.0, 0.08)
+			AudioManager.play_variant("claw_swipe", 2, 0.86, 0.09)
+		"claw_cross", "claw_pounce":
+			AudioManager.play_variant("claw_swipe", 2, 0.96, 0.07)
 		"thrust", "rapid_thrust", "thrust_long":
-			AudioManager.play("thrust", 0.85 if _move_shape(move) == "rapid_thrust" else 0.7)
+			AudioManager.play("spear_thrust_%d" % (3 if _move_shape(move) == "thrust_long" else (2 if _move_shape(move) == "rapid_thrust" else 1)), 0.85, 0.05)
 		"spin":
-			AudioManager.play("swing_heavy", 0.8)
+			AudioManager.play("axe_swing_3", 0.92, 0.04)
 		_:
-			AudioManager.play("swing_heavy" if weapon.weapon_type == WeaponData.WeaponType.AXE else "swing", 0.7)
+			if weapon.weapon_type == WeaponData.WeaponType.AXE:
+				AudioManager.play("axe_swing_%d" % clampi(index + 1, 1, 3), 0.88, 0.05)
+			else:
+				AudioManager.play("sword_swing_%d" % clampi(index + 1, 1, 3), 0.80, 0.06)
 
 
 func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
@@ -601,6 +635,7 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 		if dust_n > 0:
 			EnvUtil.make_dust_burst(fx_parent, fx_pos, hit_dir, Color(0.84, 0.78, 0.68, 0.58), dust_n)
 	if (shape == "swing_vertical" and style_tag == "axe") or shape == "claw_pounce":
+		AudioManager.play("ground_slam", 0.85, 0.05)
 		PixelFX.spawn(fx_parent, "ground-slam", fx_pos, {
 			"pivot_override": Vector2(144, 164),
 			"scale": Vector2(0.68, 0.62),
@@ -619,7 +654,13 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 	var any_crit: bool = bool(hit_result["any_crit"])
 	var healed: float = float(hit_result["healed"])
 	_dealt_since_switch = true
-	AudioManager.play("crit" if any_crit else "hit", 0.75)
+	var is_heavy_hit: bool = (not is_claws and weapon.weapon_type == WeaponData.WeaponType.AXE) or shape in ["claw_cross", "claw_pounce", "thrust_long", "spin"]
+	if any_crit:
+		AudioManager.play("crit", 0.82, 0.05)
+	elif is_heavy_hit:
+		AudioManager.play_variant("hit_heavy", 2, 0.82, 0.07)
+	else:
+		AudioManager.play_variant("hit", 3, 0.78, 0.08)
 
 	var cam_kick: float = float(m_cfg.get("cam_kick", 2.5))
 	kick_camera(hit_dir * (maxf(cam_kick, 4.5) if any_crit else cam_kick))
@@ -634,9 +675,10 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 		_rig.trigger_shudder(maxf(shud, 2.4 if any_crit else 0.0), 0.10, hit_dir)
 
 	add_shake(5.5 if (any_crit or shape == "claw_pounce") else (3.4 if is_claws else 2.2))
-	var hs: float = float(m_cfg.get("hitstop", 0.0))
+	var wkey: String = "claws" if is_claws else AzlanBalance.weapon_key_for(weapon)
+	var hs: float = AzlanBalance.get_move_hitstop(wkey, _atk_index, float(m_cfg.get("hitstop", 0.0)) * AzlanBalance.get_f("combat", "hitstop_scale", 1.0))
 	if any_crit:
-		hs = maxf(hs, 0.045)
+		hs = maxf(hs, 0.042 * AzlanBalance.get_f("combat", "hitstop_scale", 1.0))
 	if hs > 0.0:
 		GameManager.hitstop(hs)
 	if healed > 0.0:
@@ -688,12 +730,12 @@ func _try_dash() -> void:
 	_cancel_attack()
 	var lvl: int = int(RunData.kit_levels["dash"])
 	_dash_dir = dir.normalized()
-	_dash_total_time = DASH_TIME * [1.0, 1.2, 1.35][clampi(lvl - 1, 0, 2)]
+	_dash_total_time = AzlanBalance.get_f("dash", "duration", DASH_TIME) * [1.0, 1.2, 1.35][clampi(lvl - 1, 0, 2)]
 	_dash_time = _dash_total_time
 	_iframes = maxf(_iframes, _dash_time + 0.06)
 	dash_cd = get_dash_cooldown_max()
 	state = HeroState.DASHING
-	AudioManager.play("dash", 0.7)
+	AudioManager.play("dash", 0.72)
 	EnvUtil.make_dust_burst(get_parent(), global_position, -_dash_dir, Color(0.95, 0.8, 0.55, 0.75), 10)
 	PixelFX.spawn(get_parent(), "dash-dust", global_position, {
 		"scale": Vector2(0.72, 0.72),
@@ -707,10 +749,10 @@ func _try_dash() -> void:
 	if lvl >= 3:
 		_spawn_dash_flame_patch()
 	if _rig != null:
-		_rig.impulse_squash(Vector2(1.26, 0.78))
-		_rig.impulse_lean(_dash_dir.x * 0.14)
+		_rig.impulse_squash(Vector2(1.12, 0.89))
+		_rig.impulse_lean(_dash_dir.x * 0.12)
 		var sm_col := Color(1.0, 0.42, 0.2, 1.0) if _ult_active else Color(1.0, 0.82, 0.5, 1.0)
-		_rig.trigger_smear(_dash_dir, 26.0, _dash_total_time, sm_col)
+		_rig.trigger_smear(_dash_dir, 24.0, _dash_total_time, sm_col)
 
 
 # ─── Ativa: Ponteiro de Ferro ────────────────────────────────────────────────

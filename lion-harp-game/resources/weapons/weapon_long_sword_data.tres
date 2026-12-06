@@ -7,31 +7,31 @@
 script = ExtResource("2_combo_move")
 body_animation = "swing_horizontal"
 weapon_animation = "sword/attack_1"
-duration = 0.38
-damage_frame = 7
-movement_impulse = Vector2(12, 0)
-can_cancel_after_frame = 13
+duration = 0.46
+damage_frame = 10
+movement_impulse = Vector2(10, 0)
+can_cancel_after_frame = 19
 damage_multiplier = 1.0
 
 [sub_resource type="Resource" id="move_1"]
 script = ExtResource("2_combo_move")
 body_animation = "swing_vertical"
 weapon_animation = "sword/attack_2"
-duration = 0.38
-damage_frame = 7
-movement_impulse = Vector2(16, 0)
-can_cancel_after_frame = 13
-damage_multiplier = 1.05
+duration = 0.46
+damage_frame = 10
+movement_impulse = Vector2(14, 0)
+can_cancel_after_frame = 19
+damage_multiplier = 1.08
 
 [sub_resource type="Resource" id="move_2"]
 script = ExtResource("2_combo_move")
 body_animation = "thrust"
 weapon_animation = "sword/attack_3"
-duration = 0.48
-damage_frame = 9
-movement_impulse = Vector2(65, 0)
-can_cancel_after_frame = 20
-damage_multiplier = 1.35
+duration = 0.58
+damage_frame = 12
+movement_impulse = Vector2(48, 0)
+can_cancel_after_frame = 26
+damage_multiplier = 1.42
 
 [resource]
 script = ExtResource("1_weapon_data")
@@ -40,10 +40,10 @@ weapon_type = 0
 hand_offset = Vector2(0, 0)
 proficiency_required = ["azlan"]
 combo_moves = [SubResource("move_0"), SubResource("move_1"), SubResource("move_2")]
-base_damage = 12.0
+base_damage = 13.0
 primary_attr = "FOR"
 secondary_attr = "DEX"
-reach = 105.0
-knockback = 150.0
+reach = 112.0
+knockback = 155.0
 accent_color = Color(0.85, 0.9, 1, 1)
 proficiency_id = "blades"

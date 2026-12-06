@@ -34,7 +34,7 @@ AZLAN_WEAPON_TIPS = {
     "axe/atk_v_down.png": {2: [44, -26]},
     "axe/atk_v_up.png": {2: [68, -32]},
     "axe/atk_spin.png": {2: [0, -132]},
-    "spear/attack_side.png": {2: [170, -100]},
+    "spear/attack_side.png": {2: [204, -120]},
     "spear/attack_down.png": {2: [138, -101]},
     "spear/attack_up.png": {2: [132, -200]},
     "spear/atk_rapid_side.png": {2: [118, -142]},

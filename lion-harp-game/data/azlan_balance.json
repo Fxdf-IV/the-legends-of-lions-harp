@@ -1,0 +1,73 @@
+{
+	"movement": {
+		"move_speed": 172.0,
+		"backpedal_mult": 0.65,
+		"accel_rate": 18.0,
+		"decel_rate": 16.0,
+		"ult_move_mult": 1.22,
+		"attack_move_mult": 0.36,
+		"attack_backpedal_mult": 0.30
+	},
+	"dash": {
+		"speed": 640.0,
+		"duration": 0.19,
+		"cooldown": 1.05
+	},
+	"progression": {
+		"dex_move_per_pt": 0.022,
+		"dex_atk_speed_per_pt": 0.032,
+		"dex_dash_cd_per_pt": 0.020
+	},
+	"combat": {
+		"attack_speed_scale": 1.0,
+		"combo_impulse_scale": 4.2,
+		"hitstop_scale": 1.0,
+		"input_buffer_sec": 0.14,
+		"camera_smoothing": 6.2
+	},
+	"weapons": {
+		"sword": {
+			"base_damage": 13.0,
+			"reach": 112.0,
+			"knockback": 155.0,
+			"moves": [
+				{"duration": 0.46, "damage_frame": 10, "cancel_frame": 19, "impulse": 10.0, "damage_mult": 1.0, "hitstop": 0.022},
+				{"duration": 0.46, "damage_frame": 10, "cancel_frame": 19, "impulse": 14.0, "damage_mult": 1.08, "hitstop": 0.024},
+				{"duration": 0.58, "damage_frame": 12, "cancel_frame": 26, "impulse": 48.0, "damage_mult": 1.42, "hitstop": 0.038}
+			]
+		},
+		"axe": {
+			"base_damage": 21.0,
+			"reach": 120.0,
+			"knockback": 280.0,
+			"moves": [
+				{"duration": 0.68, "damage_frame": 16, "cancel_frame": 32, "impulse": 8.0, "damage_mult": 1.0, "hitstop": 0.042},
+				{"duration": 0.72, "damage_frame": 18, "cancel_frame": 34, "impulse": 12.0, "damage_mult": 1.15, "hitstop": 0.052},
+				{"duration": 0.92, "damage_frame": 20, "cancel_frame": 44, "impulse": 18.0, "damage_mult": 1.90, "hitstop": 0.058}
+			]
+		},
+		"spear": {
+			"base_damage": 11.5,
+			"reach": 162.0,
+			"knockback": 125.0,
+			"moves": [
+				{"duration": 0.56, "damage_frame": 12, "cancel_frame": 22, "impulse": 16.0, "damage_mult": 1.0, "hitstop": 0.024},
+				{"duration": 0.30, "damage_frame": 6, "cancel_frame": 12, "impulse": 9.0, "damage_mult": 0.72, "hitstop": 0.018},
+				{"duration": 0.30, "damage_frame": 6, "cancel_frame": 12, "impulse": 9.0, "damage_mult": 0.72, "hitstop": 0.018},
+				{"duration": 0.30, "damage_frame": 6, "cancel_frame": 12, "impulse": 12.0, "damage_mult": 0.75, "hitstop": 0.020},
+				{"duration": 0.74, "damage_frame": 15, "cancel_frame": 32, "impulse": 64.0, "damage_mult": 1.60, "hitstop": 0.046}
+			]
+		},
+		"claws": {
+			"base_damage": 17.0,
+			"reach": 120.0,
+			"knockback": 190.0,
+			"moves": [
+				{"duration": 0.30, "damage_frame": 7, "cancel_frame": 13, "impulse": 22.0, "damage_mult": 1.0, "hitstop": 0.022},
+				{"duration": 0.30, "damage_frame": 7, "cancel_frame": 13, "impulse": 24.0, "damage_mult": 1.08, "hitstop": 0.022},
+				{"duration": 0.38, "damage_frame": 9, "cancel_frame": 17, "impulse": 44.0, "damage_mult": 1.48, "hitstop": 0.036},
+				{"duration": 0.52, "damage_frame": 12, "cancel_frame": 24, "impulse": 88.0, "damage_mult": 2.05, "hitstop": 0.055}
+			]
+		}
+	}
+}
