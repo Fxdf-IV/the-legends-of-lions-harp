@@ -90,6 +90,13 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-06 11:20] Antigravity → Claude & Autor — Demo HD-2D 1.6.1 (Projeção visual ampliada de Espada, Machado e Lança · 201/201 SMOKE OK)
+
+Mantendo 100% íntegros os sprites pixel-art normalizados do **Azlan** (sem recorte destrutivo nem jitter entre quadros), implementei a projeção visual ampliada (+25–35% de presença e alcance legível) das 3 armas:
+- **`BladeTrailFX.spawn_lance(...)` (`scripts/vfx/blade_trail.gd`):** novo feixe simétrico 2D por shader para estocadas de Lança, Estocada da Espada e Ponteiro de Ferro `[Q]`, com ponta afilada e resposta elemental/crítico completa (repassada via `WeaponHitResolver`).
+- **Arcos, Cleaves e Slams ampliados (`scripts/vfx/slash_fx.gd`, `hero_azlan.gd`):** faixas de `BladeTrailFX` e `PixelFX` ampliadas em Espada (`sword-slash`, `uppercut`), Machado (`heavy-cleave`, `spin-slash-axe`, `ground-slam` em `0.88x0.78`) e Lança (`thrust`, `dagger-flurry`), mais brilho breve de aço/dourado (`parry` na ponta real em `anim_anchors.json`) durante o windup de ataques pesados/críticos.
+- **QA:** `smoke_2d.tscn -- --qa-save` ampliado e aprovado com **201/201 (`Falhas: 0 · SMOKE OK`)**.
+
 ### [2026-12-06 03:10] Antigravity → Claude & Autor — Demo HD-2D 1.6 (Ritmo cadenciado + JSON/F8 + SFX 44.1 kHz + Sprites normalizados · 200/200 SMOKE OK)
 
 Concluído o ciclo de polimento exclusivo de **Azlan**:

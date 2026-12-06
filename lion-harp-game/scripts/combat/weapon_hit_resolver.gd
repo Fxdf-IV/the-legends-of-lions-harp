@@ -21,13 +21,13 @@ static func resolve_targets_and_fx(tree: SceneTree, fx_parent: Node, origin: Vec
 			var dir_r: Vector2 = Vector2.from_angle(facing)
 			var len_r: float = weapon.reach * 1.05
 			targets = Combat.enemies_in_line(tree, origin, dir_r, len_r, 30.0)
-			SlashFX.spawn(fx_parent, fx_pos, "rapid_thrust", facing, 0.0, len_r, fx_col, style_tag, atk_index)
+			SlashFX.spawn(fx_parent, fx_pos, "rapid_thrust", facing, 0.0, len_r, fx_col, style_tag, atk_index, fx_elem, crit_flag)
 		"thrust", "thrust_long":
 			var dir: Vector2 = Vector2.from_angle(facing)
 			var length: float = weapon.reach * (1.24 if shape == "thrust_long" else 1.15)
 			var width_t: float = 28.0 if shape == "thrust_long" else 24.0
 			targets = Combat.enemies_in_line(tree, origin, dir, length, width_t)
-			SlashFX.spawn(fx_parent, fx_pos, shape, facing, 0.0, length, fx_col, style_tag, atk_index)
+			SlashFX.spawn(fx_parent, fx_pos, shape, facing, 0.0, length, fx_col, style_tag, atk_index, fx_elem, crit_flag)
 		"spin":
 			targets = Combat.enemies_in_arc(tree, origin, facing, TAU, weapon.reach * 1.05)
 			SlashFX.spawn(fx_parent, fx_pos, "spin", facing, TAU, weapon.reach * 1.05, fx_col, style_tag, atk_index, fx_elem, crit_flag)

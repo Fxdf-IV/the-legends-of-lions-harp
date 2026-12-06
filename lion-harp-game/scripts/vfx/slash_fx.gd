@@ -13,10 +13,11 @@ static func spawn(parent: Node, fx_pos: Vector2, p_shape: String, p_facing: floa
 
 	match p_shape:
 		"rapid_thrust":
-			var sc: float = clampf(maxf(p_radius - 38.0, 56.0) / 76.0, 0.95, 1.55)
+			var sc: float = clampf(maxf(p_radius - 28.0, 68.0) / 64.0, 1.15, 1.85)
 			var fans: Array[float] = [-0.09, 0.09, 0.0]
 			var ang_off: float = fans[p_combo_index % fans.size()]
 			var flip_y: bool = (p_combo_index % 2 == 1) != aim_left
+			BladeTrailFX.spawn_lance(parent, fx_pos, p_facing + ang_off, p_radius * 1.05, 14.0, p_color, elem_id, 0.14, p_crit)
 			return PixelFX.spawn(parent, "dagger-flurry", fx_pos, {
 				"pivot_override": Vector2(44, 62),
 				"rotation": p_facing + ang_off,
@@ -29,7 +30,8 @@ static func spawn(parent: Node, fx_pos: Vector2, p_shape: String, p_facing: floa
 			})
 		"thrust", "thrust_long", "active_thrust":
 			var is_heavy_thrust: bool = p_shape != "thrust"
-			var sc: float = clampf(maxf(p_radius - 22.0, 60.0) / 108.0, 0.85, 1.85)
+			var sc: float = clampf(maxf(p_radius - 14.0, 72.0) / 86.0, 1.08, 2.25)
+			BladeTrailFX.spawn_lance(parent, fx_pos, p_facing, p_radius * (1.16 if is_heavy_thrust else 1.08), 24.0 if is_heavy_thrust else 17.0, p_color, elem_id, 0.25 if is_heavy_thrust else 0.19, p_crit)
 			return PixelFX.spawn(parent, "thrust", fx_pos, {
 				"pivot_override": Vector2(40, 40),
 				"rotation": p_facing,
@@ -40,8 +42,8 @@ static func spawn(parent: Node, fx_pos: Vector2, p_shape: String, p_facing: floa
 				"z_index": 6,
 			})
 		"spin", "spin_360":
-			var sc: float = clampf(p_radius / 82.0, 1.15, 1.8)
-			BladeTrailFX.spawn(parent, fx_pos + Vector2(0, 6), p_facing, TAU * 0.94, p_radius * 0.36, p_radius * 1.02, p_color, elem_id, 1.0, 0.24, p_crit, 0.72)
+			var sc: float = clampf(p_radius / 68.0, 1.35, 2.15)
+			BladeTrailFX.spawn(parent, fx_pos + Vector2(0, 6), p_facing, TAU * 0.94, p_radius * 0.24, p_radius * 1.18, p_color, elem_id, 1.0, 0.29, p_crit, 0.72)
 			var spin_id: String = "spin-slash-axe" if p_style == "axe" else "spin-slash"
 			return PixelFX.spawn(parent, spin_id, fx_pos, {
 				"pivot_override": Vector2(104, 60),
@@ -93,7 +95,8 @@ static func spawn(parent: Node, fx_pos: Vector2, p_shape: String, p_facing: floa
 			})
 		"swing_vertical":
 			if p_style == "axe":
-				var sc: float = clampf(p_radius / 112.0, 0.95, 1.4)
+				BladeTrailFX.spawn(parent, fx_pos, p_facing, maxf(p_arc, 2.05), p_radius * 0.24, p_radius * 1.18, p_color, elem_id, -1.0 if aim_left else 1.0, 0.25, p_crit, 0.86)
+				var sc: float = clampf(p_radius / 88.0, 1.15, 1.68)
 				return PixelFX.spawn(parent, "heavy-cleave", fx_pos, {
 					"pivot_override": Vector2(118, 92),
 					"rotation": 0.0,
@@ -105,22 +108,22 @@ static func spawn(parent: Node, fx_pos: Vector2, p_shape: String, p_facing: floa
 				})
 			else:
 				var sweep_v: float = -1.0 if aim_left else 1.0
-				BladeTrailFX.spawn(parent, fx_pos, p_facing, maxf(p_arc, 1.7), p_radius * 0.44, p_radius * 1.04, p_color, elem_id, sweep_v, 0.19, p_crit, 0.80)
-				var sc: float = clampf(p_radius / 94.0, 1.0, 1.35)
+				BladeTrailFX.spawn(parent, fx_pos, p_facing, maxf(p_arc, 1.7), p_radius * 0.28, p_radius * 1.16, p_color, elem_id, sweep_v, 0.22, p_crit, 0.80)
+				var sc: float = clampf(p_radius / 76.0, 1.18, 1.62)
 				return PixelFX.spawn(parent, "uppercut", fx_pos, {
 					"pivot_override": Vector2(56, 62),
 					"rotation": 0.0,
 					"flip_h": aim_left,
 					"scale": Vector2(sc, sc),
-					"modulate": Color(hdr_tint.r, hdr_tint.g, hdr_tint.b, 0.62),
+					"modulate": Color(hdr_tint.r, hdr_tint.g, hdr_tint.b, 0.78),
 					"speed_scale": 1.55,
 					"z_index": 5,
 				})
 		_:
 			if p_style == "axe" or p_arc > 2.45:
 				var sweep_a: float = -1.0 if (p_combo_index % 2 == 1) != aim_left else 1.0
-				BladeTrailFX.spawn(parent, fx_pos, p_facing, maxf(p_arc, 2.2), p_radius * 0.40, p_radius * 1.04, p_color, elem_id, sweep_a, 0.21, p_crit, 0.72)
-				var sc: float = clampf(p_radius / 114.0, 0.9, 1.38)
+				BladeTrailFX.spawn(parent, fx_pos, p_facing, maxf(p_arc, 2.55), p_radius * 0.22, p_radius * 1.22, p_color, elem_id, sweep_a, 0.26, p_crit, 0.72)
+				var sc: float = clampf(p_radius / 90.0, 1.12, 1.65)
 				return PixelFX.spawn(parent, "heavy-cleave", fx_pos, {
 					"pivot_override": Vector2(114, 72),
 					"rotation": 0.0,
@@ -131,14 +134,14 @@ static func spawn(parent: Node, fx_pos: Vector2, p_shape: String, p_facing: floa
 					"z_index": 6,
 				})
 			var sweep_s: float = -1.0 if (p_combo_index % 2 == 1) != aim_left else 1.0
-			BladeTrailFX.spawn(parent, fx_pos, p_facing, maxf(p_arc, 1.85), p_radius * 0.46, p_radius * 1.04, p_color, elem_id, sweep_s, 0.17, p_crit, 0.74)
-			var sc: float = clampf(p_radius / 88.0, 0.92, 1.32)
+			BladeTrailFX.spawn(parent, fx_pos, p_facing, maxf(p_arc, 2.05), p_radius * 0.28, p_radius * 1.16, p_color, elem_id, sweep_s, 0.21, p_crit, 0.74)
+			var sc: float = clampf(p_radius / 72.0, 1.12, 1.58)
 			return PixelFX.spawn(parent, "sword-slash", fx_pos, {
 				"pivot_override": Vector2(36, 54),
 				"rotation": p_facing,
 				"flip_v": aim_left,
 				"scale": Vector2(sc, sc),
-				"modulate": Color(hdr_tint.r, hdr_tint.g, hdr_tint.b, 0.48),
+				"modulate": Color(hdr_tint.r, hdr_tint.g, hdr_tint.b, 0.72),
 				"speed_scale": 1.55,
 				"z_index": 5,
 			})

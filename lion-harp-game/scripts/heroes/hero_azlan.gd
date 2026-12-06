@@ -569,6 +569,14 @@ func _on_move_started(move: ComboMove, weapon: WeaponData, index: int, _duration
 	# Flags da Maestria de Troca: consumidas UMA vez por golpe e compartilhadas entre os alvos
 	_atk_crit_flag = bool(RunData.consume_attack_flag("guaranteed_crit", false))
 	_atk_kb_mult = float(RunData.consume_attack_flag("knockback_multiplier", 1.0))
+	if _rig != null and get_parent() != null and (_atk_crit_flag or _atk_anim_key.begins_with("axe_") or _atk_anim_key.begins_with("sword_atk_thrust") or _atk_anim_key.begins_with("spear_atk_lunge")):
+		var glint_pos: Vector2 = global_position + _rig.get_weapon_tip_local(_atk_anim_key, 0, ATTACK_ORIGIN)
+		PixelFX.spawn(get_parent(), "parry", glint_pos, {
+			"scale": Vector2(0.46, 0.46),
+			"speed_scale": 2.4,
+			"modulate": Color(1.45, 1.18, 0.55, 0.92) if _atk_crit_flag else Color(1.15, 1.25, 1.38, 0.78),
+			"z_index": 7,
+		})
 	if move.movement_impulse.x != 0.0:
 		var imp_scale: float = AzlanBalance.get_f("combat", "combo_impulse_scale", 4.2)
 		_impulse = aim_dir * move.movement_impulse.x * imp_scale
@@ -638,7 +646,7 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 		AudioManager.play("ground_slam", 0.85, 0.05)
 		PixelFX.spawn(fx_parent, "ground-slam", fx_pos, {
 			"pivot_override": Vector2(144, 164),
-			"scale": Vector2(0.68, 0.62),
+			"scale": Vector2(0.88, 0.78),
 			"modulate": Color(1.35, 0.65, 0.38, 0.95) if is_claws else Color(1.15, 0.98, 0.82, 0.9),
 			"speed_scale": 1.9,
 			"z_index": 5,

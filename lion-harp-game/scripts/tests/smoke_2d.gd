@@ -1154,6 +1154,13 @@ func _azlan_polish_checks() -> void:
 			anc_ok = int(entry.get("cols", 0)) == 4 and frs.size() == 4 and (frs[2] as Dictionary).has("tip")
 	check(anc_ok, "anim_anchors.json atualizado para spear/attack_side.png com 4 colunas e ponta registrada")
 
+	var lance: BladeTrailFX = BladeTrailFX.spawn_lance(self, Vector2.ZERO, 0.0, 160.0, 20.0, Color.WHITE, "fire", 0.16, true)
+	var lance_ok: bool = lance != null and lance.get_child_count() == 2
+	if lance != null:
+		lance.queue_free()
+	await frames(1)
+	check(lance_ok, "BladeTrailFX.spawn_lance cria feixe simetrico 2D com shader elemental")
+
 
 func _balance_telemetry_check() -> void:
 	SaveManager.data["selected_hero"] = "azlan"
