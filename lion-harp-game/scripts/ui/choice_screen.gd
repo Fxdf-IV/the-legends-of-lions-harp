@@ -141,38 +141,56 @@ func _on_reroll_pressed() -> void:
 func _make_card(index: int, opt: Dictionary) -> Control:
 	var accent: Color = opt.get("color", UIKit.C_GOLD)
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(304, 340)
-	var normal_sb: StyleBoxFlat = UIKit.style_box(Color(0.085, 0.125, 0.133, 0.97), accent * Color(0.85, 0.85, 0.85, 0.85), 2, 10, 16)
-	var hover_sb: StyleBoxFlat = UIKit.style_box(Color(0.125, 0.180, 0.188, 0.99), UIKit.C_GOLD, 3, 10, 16)
+	card.custom_minimum_size = Vector2(304, 344)
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var normal_sb: StyleBox = UIKit.tex_box("card_frame", 12, 16, 14)
+	var hover_sb: StyleBox = UIKit.tex_box("card_hover", 12, 16, 14)
 	card.pivot_offset = card.custom_minimum_size * 0.5
 	card.add_theme_stylebox_override("panel", normal_sb)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
+	vb.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.add_child(vb)
 	var stripe := ColorRect.new()
-	stripe.custom_minimum_size = Vector2(0, 5)
+	stripe.custom_minimum_size = Vector2(0, 4)
 	stripe.color = accent
+	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(stripe)
-	vb.add_child(_make_icon_badge(opt, accent))
-	vb.add_child(UIKit.label(String(opt.get("tag", "")), 14, accent, HORIZONTAL_ALIGNMENT_CENTER))
+	var badge: Control = _make_icon_badge(opt, accent)
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(badge)
+	var tag_lbl := UIKit.label(String(opt.get("tag", "")), 13, accent, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(tag_lbl)
 	var t := UIKit.label(String(opt.get("title", "")), 22, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 5)
+	t.add_theme_font_override("font", UIKit.title_font())
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	t.custom_minimum_size = Vector2(268, 0)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(t)
 	var sep := HSeparator.new()
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(sep)
-	var d := UIKit.label(String(opt.get("desc", "")), 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	var d := UIKit.label(String(opt.get("desc", "")), 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size = Vector2(268, 0)
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	d.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(d)
-	var b := UIKit.button("Escolher  [%d]" % (index + 1), 18, 200)
+	var b := UIKit.button("Escolher  [%d]" % (index + 1), 17, 200)
 	var on_focus := func():
 		card.add_theme_stylebox_override("panel", hover_sb)
 		_tween_scale(card, 1.035)
 	var on_blur := func():
 		card.add_theme_stylebox_override("panel", normal_sb)
 		_tween_scale(card, 1.0)
+	card.mouse_entered.connect(on_focus)
+	card.mouse_exited.connect(on_blur)
+	card.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			_choose(index)
+	)
 	b.mouse_entered.connect(on_focus)
 	b.mouse_exited.connect(on_blur)
 	b.focus_entered.connect(on_focus)
@@ -225,9 +243,7 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		return tr
 	if kind == "weapon_reforge" or kind == "swap_infusion" or kind == "biome_shrine":
-		var reforge_path: String = HeroAzlan.SPRITE_DIR + ("anvil.png" if kind == "weapon_reforge" else "altar_3.png")
-		if kind == "weapon_reforge" and not ResourceLoader.exists(reforge_path):
-			reforge_path = HeroAzlan.SPRITE_DIR + "forge_3.png"
+		var reforge_path: String = HeroAzlan.SPRITE_DIR + ("weapon_hammer.png" if kind == "weapon_reforge" else "shrine_flame.png")
 		if ResourceLoader.exists(reforge_path):
 			var tr2 := TextureRect.new()
 			tr2.texture = load(reforge_path)
@@ -236,25 +252,38 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 			tr2.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr2.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			return tr2
-	var glyph: String = "◆"
+	if kind.begins_with("lore") and ResourceLoader.exists(HeroAzlan.SPRITE_DIR + "altar_lore.png"):
+		var tr_lore := TextureRect.new()
+		tr_lore.texture = load(HeroAzlan.SPRITE_DIR + "altar_lore.png")
+		tr_lore.custom_minimum_size = Vector2(36, 36)
+		tr_lore.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		tr_lore.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr_lore.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		return tr_lore
+	var icon_key: String = "star"
 	var el: String = String(opt.get("element", ""))
 	if el == "fire":
-		glyph = "🔥"
+		icon_key = "fire"
 	elif el == "lightning":
-		glyph = "⚡"
+		icon_key = "lightning"
 	elif el == "ice":
-		glyph = "❄"
+		icon_key = "ice"
 	elif el == "poison":
-		glyph = "☠"
+		icon_key = "poison"
+	elif el == "plasma":
+		icon_key = "plasma"
 	elif kind in ["attribute", "attribute_split"]:
-		glyph = "✦"
+		icon_key = "star"
 	elif kind == "kit_upgrade":
-		glyph = "★"
+		icon_key = "trophy"
 	elif kind == "merchant_crystal":
-		glyph = "❖"
-	elif kind.begins_with("lore"):
-		glyph = "📜"
-	return UIKit.label(glyph, 24, accent, HORIZONTAL_ALIGNMENT_CENTER, 3)
+		icon_key = "crystal"
+	elif kind.begins_with("merchant"):
+		icon_key = "gold"
+	var wrap := CenterContainer.new()
+	wrap.custom_minimum_size = Vector2(36, 36)
+	wrap.add_child(UIKit.ui_icon(icon_key, 32))
+	return wrap
 
 
 func _unhandled_input(event: InputEvent) -> void:

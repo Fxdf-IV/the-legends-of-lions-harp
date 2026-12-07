@@ -153,11 +153,8 @@ func _run() -> void:
 	SaveManager.select_slot(2)
 	SaveManager.data["gold"] = 77
 	SaveManager.save_game()
-	var s2_sum: Dictionary = SaveManager.get_slot_summary(2)
-	SaveManager.select_slot(1)
-	check(int(s2_sum.get("gold", 0)) == 77 and SaveManager.get_value("gold") != 77, "SaveManager isola múltiplos slots de save (Slots 1-3)")
-	SaveManager.delete_slot(2)
-	SaveManager.select_slot(1)
+	var s1_sum: Dictionary = SaveManager.get_slot_summary(1)
+	check(SaveManager.MAX_SLOTS == 1 and SaveManager.active_slot == 1 and int(s1_sum.get("gold", 0)) == 77, "SaveManager opera em slot único fixo (Slot 1)")
 	SaveManager.reset_progress()
 	SaveManager.reset_keybindings()
 	GameManager.reset_input_bindings()

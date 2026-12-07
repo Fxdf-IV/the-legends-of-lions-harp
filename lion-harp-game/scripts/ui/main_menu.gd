@@ -12,8 +12,7 @@ var _t: float = 0.0
 var _azlan: TextureRect
 var _azlan_base_y: float = 0.0
 var _azlan_halo: TextureRect
-var _slot_buttons: Array[Button] = []
-var _slot_summary_label: Label
+var _progress_label: Label
 var _stats_label: Label
 
 
@@ -25,16 +24,18 @@ func _ready() -> void:
 	EnvUtil.add_world_environment(self, 0.12, 0.62, 1.18)
 
 	var bg := ColorRect.new()
-	bg.color = Color(0.06, 0.04, 0.05)
+	bg.color = Color(0.035, 0.045, 0.055)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var floor_tex := TextureRect.new()
-	floor_tex.texture = load("res://assets/textures/PNG/floor_wood_planks.png")
+	floor_tex.texture = load("res://assets/textures/PNG/floor_stone_pattern.png")
 	floor_tex.stretch_mode = TextureRect.STRETCH_TILE
 	floor_tex.set_anchors_preset(Control.PRESET_FULL_RECT)
-	floor_tex.modulate = Color(0.24, 0.19, 0.18)
+	floor_tex.modulate = Color(0.18, 0.20, 0.25)
 	floor_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(floor_tex)
+	var fog_layer := Ambience.add_ground_fog(self, Rect2(0, 0, 1920, 1080), Color(0.28, 0.42, 0.56), 0.14)
+	fog_layer.z_index = 0
 
 	var vig := ColorRect.new()
 	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -93,29 +94,24 @@ func _ready() -> void:
 	left.offset_bottom = -250
 	left.add_theme_constant_override("separation", 14)
 	add_child(left)
-	left.add_child(UIKit.label("The Legends of", 30, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 6))
-	left.add_child(UIKit.label("LION'S HARP", 72, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 10))
-	left.add_child(UIKit.label("Roguelite de ação · taverna · 3 armas", 18, UIKit.C_TEXT))
+	left.add_child(UIKit.label("The Legends of", 28, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 6))
+	left.add_child(UIKit.label("LION'S HARP", 70, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 10))
+	var divider := ColorRect.new()
+	divider.custom_minimum_size = Vector2(280, 2)
+	divider.color = Color(UIKit.C_GOLD.r, UIKit.C_GOLD.g, UIKit.C_GOLD.b, 0.72)
+	left.add_child(divider)
+	left.add_child(UIKit.label("Roguelite de ação · taverna · 3 armas", 17, UIKit.C_TEXT))
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 18)
+	spacer.custom_minimum_size = Vector2(0, 14)
 	left.add_child(spacer)
 
 	_main_box = VBoxContainer.new()
 	_main_box.add_theme_constant_override("separation", 10)
 	left.add_child(_main_box)
-	var slot_row := HBoxContainer.new()
-	slot_row.add_theme_constant_override("separation", 8)
-	_main_box.add_child(slot_row)
-	_slot_buttons.clear()
-	for si in range(1, SaveManager.MAX_SLOTS + 1):
-		var sb := UIKit.button("Slot %d" % si, 15, 101)
-		sb.pressed.connect(_on_select_slot.bind(si))
-		slot_row.add_child(sb)
-		_slot_buttons.append(sb)
-	_slot_summary_label = UIKit.label("", 13, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 2)
-	_main_box.add_child(_slot_summary_label)
+	_progress_label = UIKit.label("", 13, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_main_box.add_child(_progress_label)
 
-	var b_play := UIKit.button("Jogar", 24, 320)
+	var b_play := UIKit.primary_button("Jogar", 24, 320)
 	b_play.pressed.connect(func(): GameManager.goto_tavern())
 	_main_box.add_child(b_play)
 	var b_quick := UIKit.button("Run rápida (direto à dungeon)", 18, 320)
@@ -131,7 +127,7 @@ func _ready() -> void:
 
 	_stats_label = UIKit.label("", 15, UIKit.C_MUTED)
 	left.add_child(_stats_label)
-	_refresh_slot_ui()
+	_refresh_progress_ui()
 
 	var ver := UIKit.label(VERSION + " · Godot 4.6", 13, UIKit.C_MUTED)
 	ver.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -217,42 +213,23 @@ func _on_reset(b: Button) -> void:
 		b.text = "Confirmar: apagar tudo?"
 		return
 	SaveManager.reset_progress()
-	_refresh_slot_ui()
+	_refresh_progress_ui()
 	b.text = "Progresso apagado"
 	b.disabled = true
 
 
-func _on_select_slot(slot: int) -> void:
-	AudioManager.play("ui_click", 0.75, 0.0)
-	SaveManager.select_slot(slot)
-	AudioManager.refresh_music_volume()
-	if GameManager.has_method("apply_saved_keybindings"):
-		GameManager.apply_saved_keybindings()
-	_refresh_slot_ui()
-
-
-func _refresh_slot_ui() -> void:
-	var active: int = SaveManager.active_slot
-	for i in range(_slot_buttons.size()):
-		var s_idx: int = i + 1
-		var b: Button = _slot_buttons[i]
-		var sum: Dictionary = SaveManager.get_slot_summary(s_idx)
-		var is_act: bool = s_idx == active
-		b.text = ("★ Slot %d" % s_idx) if is_act else ("Slot %d" % s_idx)
-		b.disabled = is_act
-		b.modulate = Color(1.15, 1.05, 0.75) if is_act else (Color(0.95, 0.95, 0.95) if bool(sum["exists"]) else Color(0.7, 0.72, 0.76))
-	var cur: Dictionary = SaveManager.get_slot_summary(active)
-	var h_id: String = String(SaveManager.data.get("selected_hero", "azlan"))
-	var h_name: String = "Lyra" if h_id == "mage" else ("Kael" if h_id == "rogue" else ("Aldric" if h_id == "paladin" else ("Elara" if h_id == "cleric" else "Azlan")))
-	var h_tex: String = "mage" if h_id == "mage" else ("rogue" if h_id == "rogue" else ("paladin" if h_id == "paladin" else ("cleric" if h_id == "cleric" else "azlan")))
+func _refresh_progress_ui() -> void:
+	var cur: Dictionary = SaveManager.get_slot_summary(1)
+	var h_id: String = RunData.resolve_selected_hero()
+	var h_name: String = String(RunData.get_hero_meta(h_id).get("name", "Azlan"))
 	if _azlan != null:
-		_azlan.texture = load("res://assets/sprites/game2d/%s.png" % h_tex)
-	if _slot_summary_label != null:
+		_azlan.texture = load("res://assets/sprites/game2d/%s.png" % h_id)
+	if _progress_label != null:
 		if not bool(cur["exists"]) and int(cur["runs"]) == 0:
-			_slot_summary_label.text = "Slot %d · %s · Novo jogo" % [active, h_name]
+			_progress_label.text = "%s · Novo jogo" % h_name
 		else:
-			_slot_summary_label.text = "Slot %d · %s · Forja Nv %d · Altar Nv %d · %d ouro · %d lore" % [
-				active, h_name, int(cur["forge_level"]), int(cur["altar_level"]), int(cur["gold"]), int(cur["lore_count"]),
+			_progress_label.text = "%s · Forja Nv %d · Altar Nv %d · %d ouro · %d lore" % [
+				h_name, int(cur["forge_level"]), int(cur["altar_level"]), int(cur["gold"]), int(cur["lore_count"]),
 			]
 	if _stats_label != null:
 		_stats_label.text = "Runs: %d  ·  Vitórias: %d  ·  Melhor tempo: %s" % [

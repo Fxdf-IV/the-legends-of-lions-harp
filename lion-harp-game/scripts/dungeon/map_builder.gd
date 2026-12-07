@@ -7,10 +7,27 @@ const TEX_DIR: String = "res://assets/textures/PNG/"
 const SPRITE_DIR: String = "res://assets/sprites/game2d/"
 
 static var _tex_cache: Dictionary = {}
+static var _ao_grad_tex: Texture2D = null
 
 
 static func clear_cache() -> void:
 	_tex_cache.clear()
+	_ao_grad_tex = null
+
+
+static func _get_ao_grad() -> Texture2D:
+	if _ao_grad_tex == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.0, 0.0, 0.0, 0.44), Color(0.0, 0.0, 0.0, 0.0)])
+		g.offsets = PackedFloat32Array([0.0, 1.0])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.width = 16
+		gt.height = 32
+		gt.fill_from = Vector2(0.5, 0.0)
+		gt.fill_to = Vector2(0.5, 1.0)
+		_ao_grad_tex = gt
+	return _ao_grad_tex
 
 
 static func tex(name: String) -> Texture2D:
@@ -81,10 +98,11 @@ static func wall_block(ysort_parent: Node, rect: Rect2, top_tex: Texture2D, face
 	root.position = Vector2(rect.position.x, rect.end.y)
 	ysort_parent.add_child(root)
 
-	var ao := ColorRect.new()
-	ao.color = Color(0.0, 0.0, 0.0, 0.36)
-	ao.position = Vector2(-4, 2)
-	ao.size = Vector2(rect.size.x + 8, 14)
+	var ao := Sprite2D.new()
+	ao.texture = _get_ao_grad()
+	ao.centered = false
+	ao.position = Vector2(-4, 0)
+	ao.scale = Vector2((rect.size.x + 8.0) / 16.0, 18.0 / 32.0)
 	ao.z_index = -2
 	ao.z_as_relative = false
 	root.add_child(ao)

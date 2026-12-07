@@ -1,7 +1,6 @@
 # scripts/ui/ui_kit.gd
-# Fábrica de elementos de interface. Cores = tokens do DESIGN.md (fundo #10181b, painel #1c292b,
-# borda #596052, texto #f0e4c8, secundário #b5b7a4, ouro #d9ad60, dano #df7060, raio #83cbd4, fogo #ee9b55).
-# Títulos serifados (fonte do sistema com fallbacks), corpo na fonte padrão legível.
+# Fábrica de elementos de interface HD-2D: fontes OFL embarcadas (Cinzel + Inter),
+# molduras 9-slice dark-fantasy, ícones pixel-art e tokens do DESIGN.md.
 class_name UIKit
 extends RefCounted
 
@@ -18,11 +17,22 @@ const C_BTN: Color = Color(0.125, 0.180, 0.188, 0.96)
 const C_BTN_HOVER: Color = Color(0.173, 0.247, 0.255, 0.99)
 const C_BTN_PRESSED: Color = Color(0.212, 0.298, 0.302, 1.0)
 
+const UI_DIR: String = "res://assets/ui/"
+const FONTS_DIR: String = "res://assets/fonts/"
+
 static var _title_font: Font = null
+static var _body_font: Font = null
+static var _body_bold_font: Font = null
+static var _tex_cache: Dictionary = {}
+static var _box_cache: Dictionary = {}
 
 
 static func clear_cache() -> void:
 	_title_font = null
+	_body_font = null
+	_body_bold_font = null
+	_tex_cache.clear()
+	_box_cache.clear()
 
 
 static func bg(alpha: float = 0.9) -> Color:
@@ -35,11 +45,87 @@ static func panel_col(alpha: float = 0.95) -> Color:
 
 static func title_font() -> Font:
 	if _title_font == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(["Cinzel", "Trajan Pro", "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
-		f.font_weight = 700
-		_title_font = f
+		var path: String = FONTS_DIR + "Cinzel-Bold.ttf"
+		if ResourceLoader.exists(path):
+			var base: Font = load(path)
+			if base != null:
+				var fv := FontVariation.new()
+				fv.base_font = base
+				fv.variation_opentype = {"wght": 700}
+				_title_font = fv
+		if _title_font == null:
+			var f := SystemFont.new()
+			f.font_names = PackedStringArray(["Cinzel", "Trajan Pro", "Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+			f.font_weight = 700
+			_title_font = f
 	return _title_font
+
+
+static func body_font(bold: bool = false) -> Font:
+	if bold:
+		if _body_bold_font == null:
+			var p_sb: String = FONTS_DIR + "Inter-SemiBold.ttf"
+			if ResourceLoader.exists(p_sb):
+				_body_bold_font = load(p_sb)
+			if _body_bold_font == null:
+				var sf := SystemFont.new()
+				sf.font_names = PackedStringArray(["Inter", "Segoe UI", "sans-serif"])
+				sf.font_weight = 600
+				_body_bold_font = sf
+		return _body_bold_font
+	if _body_font == null:
+		var p_reg: String = FONTS_DIR + "Inter-Regular.ttf"
+		if ResourceLoader.exists(p_reg):
+			_body_font = load(p_reg)
+		if _body_font == null:
+			var sf2 := SystemFont.new()
+			sf2.font_names = PackedStringArray(["Inter", "Segoe UI", "sans-serif"])
+			_body_font = sf2
+	return _body_font
+
+
+static func ui_tex(rel_path: String) -> Texture2D:
+	if _tex_cache.has(rel_path):
+		return _tex_cache[rel_path]
+	var full: String = UI_DIR + rel_path
+	var t: Texture2D = load(full) if ResourceLoader.exists(full) else null
+	_tex_cache[rel_path] = t
+	return t
+
+
+static func ui_icon(icon_name: String, px: int = 18) -> TextureRect:
+	var tr := TextureRect.new()
+	tr.texture = ui_tex("icons/icon_%s.png" % icon_name)
+	tr.custom_minimum_size = Vector2(px, px)
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+static func tex_box(tex_name: String, margin: int = 12, pad_h: int = 12, pad_v: int = 9, tint: Color = Color.WHITE) -> StyleBox:
+	var key: String = "%s|%d|%d|%d|%s" % [tex_name, margin, pad_h, pad_v, tint.to_html()]
+	if _box_cache.has(key):
+		return _box_cache[key]
+	var t: Texture2D = ui_tex(tex_name + ".png")
+	if t == null:
+		var fb: StyleBoxFlat = style_box(C_PANEL, C_BORDER, 2, 7, pad_h)
+		_box_cache[key] = fb
+		return fb
+	var sb := StyleBoxTexture.new()
+	sb.texture = t
+	sb.texture_margin_left = margin
+	sb.texture_margin_right = margin
+	sb.texture_margin_top = margin
+	sb.texture_margin_bottom = margin
+	sb.content_margin_left = pad_h
+	sb.content_margin_right = pad_h
+	sb.content_margin_top = pad_v
+	sb.content_margin_bottom = pad_v
+	sb.modulate_color = tint
+	_box_cache[key] = sb
+	return sb
 
 
 # Entrada de modal: fade + leve zoom com rebote. Roda com o jogo pausado e ignora o hitstop.
@@ -91,12 +177,12 @@ static func style_box(bg: Color, border: Color = C_BORDER, border_w: int = 2, ra
 	return sb
 
 
-static func pill_box(bg: Color, border: Color = C_BORDER, pad_h: int = 12, pad_v: int = 5) -> StyleBoxFlat:
+static func pill_box(bg: Color, border: Color = C_BORDER, pad_h: int = 10, pad_v: int = 4) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
 	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(10)
+	sb.set_corner_radius_all(8)
 	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
 	sb.shadow_size = 4
 	sb.shadow_offset = Vector2(0, 2)
@@ -113,8 +199,10 @@ static func label(text: String, size: int = 18, color: Color = C_TEXT, align: Ho
 	l.horizontal_alignment = align
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	if size >= 26:
+	if size >= 24:
 		l.add_theme_font_override("font", title_font())
+	else:
+		l.add_theme_font_override("font", body_font(size >= 17))
 	if outline > 0:
 		l.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.02))
 		l.add_theme_constant_override("outline_size", outline)
@@ -124,27 +212,43 @@ static func label(text: String, size: int = 18, color: Color = C_TEXT, align: Ho
 static func button(text: String, size: int = 20, min_width: float = 260.0) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_width, size * 2.2)
+	b.custom_minimum_size = Vector2(min_width, maxf(42.0, size * 2.15))
 	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_override("font", body_font(true))
 	b.add_theme_font_size_override("font_size", size)
 	b.add_theme_color_override("font_color", C_TEXT)
 	b.add_theme_color_override("font_hover_color", C_GOLD)
 	b.add_theme_color_override("font_focus_color", C_GOLD)
 	b.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
 	b.add_theme_color_override("font_disabled_color", Color(0.45, 0.42, 0.4))
-	b.add_theme_stylebox_override("normal", style_box(C_BTN))
-	b.add_theme_stylebox_override("hover", style_box(C_BTN_HOVER, C_GOLD))
-	b.add_theme_stylebox_override("pressed", style_box(C_BTN_PRESSED, C_GOLD))
-	b.add_theme_stylebox_override("focus", style_box(C_BTN_HOVER, C_GOLD))
-	b.add_theme_stylebox_override("disabled", style_box(Color(0.09, 0.12, 0.13, 0.9), Color(0.24, 0.27, 0.24)))
+	b.add_theme_stylebox_override("normal", tex_box("btn_normal", 12, 14, 8))
+	b.add_theme_stylebox_override("hover", tex_box("btn_hover", 12, 14, 8))
+	b.add_theme_stylebox_override("pressed", tex_box("btn_pressed", 12, 14, 8))
+	b.add_theme_stylebox_override("focus", tex_box("btn_hover", 12, 14, 8))
+	b.add_theme_stylebox_override("disabled", tex_box("btn_normal", 12, 14, 8, Color(0.65, 0.65, 0.65, 0.72)))
 	b.mouse_entered.connect(func(): AudioManager.play("ui_click", 0.25, 0.0))
 	b.pressed.connect(func(): AudioManager.play("ui_click", 0.6, 0.0))
 	return b
 
 
-static func panel(bg: Color = C_PANEL, border: Color = C_BORDER) -> PanelContainer:
+static func primary_button(text: String, size: int = 24, min_width: float = 320.0) -> Button:
+	var b: Button = button(text, size, min_width)
+	b.add_theme_font_override("font", title_font())
+	b.add_theme_color_override("font_color", Color(0.99, 0.93, 0.76))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.97, 0.86))
+	b.add_theme_color_override("font_focus_color", Color(1.0, 0.97, 0.86))
+	b.add_theme_stylebox_override("normal", tex_box("btn_primary", 12, 18, 10))
+	b.add_theme_stylebox_override("hover", tex_box("btn_primary_hover", 12, 18, 10))
+	b.add_theme_stylebox_override("focus", tex_box("btn_primary_hover", 12, 18, 10))
+	b.add_theme_stylebox_override("pressed", tex_box("btn_pressed", 12, 18, 10))
+	return b
+
+
+static func panel(bg: Color = C_PANEL, _border: Color = C_BORDER) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", style_box(bg, border, 2, 8, 13))
+	var tint: Color = Color(1, 1, 1, clampf(bg.a / 0.94, 0.78, 1.0))
+	p.add_theme_stylebox_override("panel", tex_box("panel_frame", 12, 14, 12, tint))
 	return p
 
 
@@ -156,12 +260,12 @@ static func bar(fill: Color, size: Vector2, bg: Color = Color(0.04, 0.03, 0.04, 
 	b.max_value = 1.0
 	var sb_bg := StyleBoxFlat.new()
 	sb_bg.bg_color = bg
-	sb_bg.set_corner_radius_all(4)
-	sb_bg.border_color = Color(C_BORDER.r, C_BORDER.g, C_BORDER.b, 0.9)
+	sb_bg.set_corner_radius_all(3)
+	sb_bg.border_color = Color(C_BORDER.r, C_BORDER.g, C_BORDER.b, 0.85)
 	sb_bg.set_border_width_all(1)
 	var sb_fill := StyleBoxFlat.new()
 	sb_fill.bg_color = fill
-	sb_fill.set_corner_radius_all(3)
+	sb_fill.set_corner_radius_all(2)
 	b.add_theme_stylebox_override("background", sb_bg)
 	b.add_theme_stylebox_override("fill", sb_fill)
 	return b

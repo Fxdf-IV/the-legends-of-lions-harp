@@ -9,7 +9,7 @@ const SAVE_FILE: String = "lions_harp_save.json"
 const TMP_FILE: String = "lions_harp_save.tmp"
 const BAK_FILE: String = "lions_harp_save.bak"
 const ACTIVE_SLOT_FILE: String = "active_slot.txt"
-const MAX_SLOTS: int = 3
+const MAX_SLOTS: int = 1
 const SAVE_VERSION: int = 4
 
 var active_slot: int = 1
@@ -113,7 +113,7 @@ func _ready() -> void:
 	data = _default_data()
 	if "--qa-save" in OS.get_cmdline_user_args():
 		use_qa_dir()
-	active_slot = _read_active_slot()
+	active_slot = 1 if MAX_SLOTS <= 1 else _read_active_slot()
 	load_game()
 
 
@@ -143,6 +143,8 @@ func _read_active_slot() -> int:
 
 
 func _write_active_slot(slot: int) -> void:
+	if MAX_SLOTS <= 1:
+		return
 	var f: FileAccess = FileAccess.open(save_dir + ACTIVE_SLOT_FILE, FileAccess.WRITE)
 	if f != null:
 		f.store_string(str(clampi(slot, 1, MAX_SLOTS)))

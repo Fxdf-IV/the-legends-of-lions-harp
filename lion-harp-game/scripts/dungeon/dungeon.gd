@@ -214,21 +214,31 @@ func _build_world() -> void:
 	var tile_tint: Color = bdef["tile_tint"]
 	var fog_tint: Color = bdef["fog_tint"]
 	var wall_tint: Color = bdef["wall_tint"]
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), ARENA, floor_tint, -20, 2.5)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1337 + arena_preset * 97
-	for i in range(60):
-		var p := Vector2(rng.randi_range(2, 37) * 64, rng.randi_range(2, 23) * 64)
-		var t: String = ["floor_stone_grate", "floor_stone_pattern_small", "floor_stone", "floor_tiles_blue_small_damaged"][rng.randi() % 4]
-		MapBuilder.tiled_lit(self, MapBuilder.tex(t), Rect2(p, Vector2(64, 64)), tile_tint, -19, 2.8)
+	var base_floor: Sprite2D = MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), ARENA, floor_tint, -20, 2.5)
+	var floor_sh: Shader = load("res://assets/shaders/floor_breakup.gdshader")
+	if floor_sh != null:
+		var fmat := ShaderMaterial.new()
+		fmat.shader = floor_sh
+		fmat.set_shader_parameter("strength", 0.17)
+		fmat.set_shader_parameter("moisture_tint", 0.09)
+		base_floor.material = fmat
 
-	# Zonas arquitetônicas de marco visual: Praça Central + Fonte + Baú conforme preset
+	# Zonas arquitetônicas de marco visual: Praça Central + Fonte + Baú + caminhos de pedra (leading lines)
 	var center: Vector2 = ARENA.get_center()
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(center - Vector2(288, 224), Vector2(576, 448)), Color(0.50, 0.49, 0.60), -19, 2.4)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(center - Vector2(256, 192), Vector2(512, 384)), Color(0.74, 0.72, 0.84), -18, 2.9)
-
 	var fountain_pos: Vector2 = blay["fountain_pos"]
 	var chest_pos: Vector2 = blay["chest_pos"]
+
+	var path_tex: Texture2D = MapBuilder.tex("floor_stone_pattern_depth")
+	var path_col := Color(tile_tint.r * 1.08, tile_tint.g * 1.08, tile_tint.b * 1.12, 0.78)
+	for target_pos in [fountain_pos, chest_pos]:
+		var steps: int = 8
+		for si in range(1, steps):
+			var pt: Vector2 = center.lerp(target_pos, float(si) / float(steps))
+			var snapped := Vector2(roundf(pt.x / 64.0) * 64.0 - 48.0, roundf(pt.y / 64.0) * 64.0 - 48.0)
+			MapBuilder.tiled_lit(self, path_tex, Rect2(snapped, Vector2(96, 96)), path_col, -19, 2.6)
+
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(center - Vector2(288, 224), Vector2(576, 448)), Color(0.50, 0.49, 0.60), -19, 2.4)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(center - Vector2(256, 192), Vector2(512, 384)), Color(0.74, 0.72, 0.84), -18, 2.9)
 
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(fountain_pos - Vector2(140, 130), Vector2(280, 260)), Color(0.42, 0.52, 0.66), -19, 2.4)
 	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(fountain_pos - Vector2(126, 116), Vector2(252, 232)), Color(0.72, 0.86, 1.0), -18, 2.8)
@@ -285,8 +295,9 @@ func _build_world() -> void:
 	_pillars = blay["pillars"]
 	for r in _block_rects:
 		MapBuilder.wall_block(world, r, stone, brick, dark, Color(0.7, 0.7, 0.8))
+	var pillar_tex_name: String = String(bdef.get("pillar_tex", "pillar"))
 	for p in _pillars:
-		MapBuilder.prop(world, p, MapBuilder.sprite_tex("pillar"), 1.0, 22.0, true)
+		MapBuilder.prop(world, p, MapBuilder.sprite_tex(pillar_tex_name), 1.0, 22.0, true)
 	nav_grid = ArenaGridNav.new()
 	nav_grid.build(ARENA, _inner, _block_rects, _pillars)
 
@@ -315,8 +326,8 @@ func _build_world() -> void:
 	# Braseiros nos cantos da Praça Central + barris nos cantos externos
 	for boff in [Vector2(-240, -172), Vector2(240, -172), Vector2(-240, 172), Vector2(240, 172)]:
 		var bpos: Vector2 = ARENA.get_center() + boff
-		var br: Sprite2D = MapBuilder.prop(world, bpos, MapBuilder.sprite_tex("torch"), 1.05, 16.0)
-		PixelFX.spawn(br, "brazier", Vector2(0, -28), {"loop": true, "scale": Vector2(0.48, 0.48), "modulate": Color(1.35, 1.15, 0.9), "z_index": 2})
+		var br: Sprite2D = MapBuilder.prop(world, bpos, MapBuilder.sprite_tex("brazier"), 1.05, 16.0)
+		PixelFX.spawn(br, "brazier", Vector2(0, -16), {"loop": true, "scale": Vector2(0.48, 0.48), "modulate": Color(1.35, 1.15, 0.9), "z_index": 2})
 		var bl: PointLight2D = LightUtil.make_light(Color(1.0, 0.64, 0.28), 0.75, 2.3)
 		bl.position = Vector2(0, -16)
 		br.add_child(bl)
@@ -353,7 +364,7 @@ func _build_world() -> void:
 
 	# Fragmento de Lore (sul-centro, área livre em todos os 3 presets)
 	var lore_pos := Vector2(ARENA.size.x * 0.5, ARENA.size.y - WALL - 160.0)
-	_lore_stone = Interactable.create(world, lore_pos, MapBuilder.sprite_tex("altar_1"), "Examinar Fragmento de Lore", 0.72, 22.0)
+	_lore_stone = Interactable.create(world, lore_pos, MapBuilder.sprite_tex("altar_lore"), "Examinar Fragmento de Lore", 0.85, 22.0)
 	_lore_stone.interact_radius = 90.0
 	_lore_stone.interacted.connect(_on_lore_stone)
 	var ll: PointLight2D = LightUtil.make_light(Color(0.55, 0.90, 1.0), 0.85, 2.0)
@@ -362,8 +373,7 @@ func _build_world() -> void:
 
 	# Altar de Maldição (GDD §9): +2× Ouro e XP por 45s vs +35% dano sofrido
 	var curse_pos: Vector2 = blay["curse_pos"]
-	_cursed_altar = Interactable.create(world, curse_pos, MapBuilder.sprite_tex("altar_2"), "Ativar Maldição da Dungeon (2× Loot / +35% Dano)", 0.76, 22.0)
-	_cursed_altar.sprite.modulate = Color(1.0, 0.42, 0.55)
+	_cursed_altar = Interactable.create(world, curse_pos, MapBuilder.sprite_tex("altar_curse"), "Ativar Maldição da Dungeon (2× Loot / +35% Dano)", 0.86, 22.0)
 	_cursed_altar.interact_radius = 90.0
 	_cursed_altar.interacted.connect(_on_cursed_altar)
 	var cal: PointLight2D = LightUtil.make_light(Color(0.98, 0.25, 0.38), 0.95, 2.1)
@@ -372,8 +382,7 @@ func _build_world() -> void:
 
 	# Portal de Desafio (onda Elite por Relíquia + Ouro + Baú)
 	var ch_pos: Vector2 = blay["challenge_pos"]
-	_challenge_portal = Interactable.create(world, ch_pos, MapBuilder.sprite_tex("altar_2"), "Ativar Portal de Desafio (Onda Elite · +Relíquia)", 0.78, 22.0)
-	_challenge_portal.sprite.modulate = Color(0.84, 0.56, 1.0)
+	_challenge_portal = Interactable.create(world, ch_pos, MapBuilder.sprite_tex("portal_challenge"), "Ativar Portal de Desafio (Onda Elite · +Relíquia)", 0.90, 22.0)
 	_challenge_portal.interact_radius = 95.0
 	_challenge_portal.interacted.connect(_on_challenge_portal)
 	var cpl: PointLight2D = LightUtil.make_light(Color(0.82, 0.45, 1.0), 1.0, 2.2)
@@ -383,8 +392,7 @@ func _build_world() -> void:
 	# Santuário de Bioma exclusivo (Chama / Glacial / Peste)
 	var sh_pos: Vector2 = blay["shrine_pos"]
 	var sh_col: Color = bdef["shrine_color"]
-	_biome_shrine = Interactable.create(world, sh_pos, MapBuilder.sprite_tex("altar_3"), String(bdef["shrine_prompt"]), 0.78, 22.0)
-	_biome_shrine.sprite.modulate = sh_col
+	_biome_shrine = Interactable.create(world, sh_pos, MapBuilder.sprite_tex(String(bdef.get("shrine_tex", "shrine_flame"))), String(bdef["shrine_prompt"]), 0.88, 22.0)
 	_biome_shrine.interact_radius = 95.0
 	_biome_shrine.interacted.connect(_on_biome_shrine)
 	var shl: PointLight2D = LightUtil.make_light(sh_col, 1.0, 2.2)

@@ -12,8 +12,10 @@ const DEFS: Dictionary = {
 		"fog_tint": Color(0.60, 0.68, 0.86),
 		"wall_tint": Color(0.76, 0.76, 0.86),
 		"shrine_id": "flame",
+		"shrine_tex": "shrine_flame",
 		"shrine_prompt": "Tocar Braseiro Ancestral (+20% Dano de Arma · 30s)",
 		"shrine_color": Color(1.0, 0.58, 0.24),
+		"pillar_tex": "pillar",
 		"hazard_interval": 0.0,
 	},
 	1: {
@@ -24,8 +26,10 @@ const DEFS: Dictionary = {
 		"fog_tint": Color(0.42, 0.72, 0.96),
 		"wall_tint": Color(0.62, 0.76, 0.92),
 		"shrine_id": "frost",
+		"shrine_tex": "shrine_frost",
 		"shrine_prompt": "Tocar Obelisco Glacial (+25% Vel. Ataque · 30s)",
 		"shrine_color": Color(0.48, 0.90, 1.0),
+		"pillar_tex": "pillar_frost",
 		"hazard_interval": 22.0,
 	},
 	2: {
@@ -36,8 +40,10 @@ const DEFS: Dictionary = {
 		"fog_tint": Color(0.42, 0.74, 0.48),
 		"wall_tint": Color(0.62, 0.74, 0.64),
 		"shrine_id": "plague",
+		"shrine_tex": "shrine_plague",
 		"shrine_prompt": "Tocar Relíquia da Peste (+30% Ouro & XP · 30s)",
 		"shrine_color": Color(0.55, 0.96, 0.42),
+		"pillar_tex": "pillar_plague",
 		"hazard_interval": 20.0,
 	},
 }

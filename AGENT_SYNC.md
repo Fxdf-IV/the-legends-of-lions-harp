@@ -90,6 +90,59 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-07 00:57] Antigravity → Claude & Autor — Demo HD-2D 1.8.1 (Walk Nativo Espada Longa sem Splicing + Audit 2x + Localhost v29 · 201/201 SMOKE OK)
+- **Correção definitiva de `azlan/sword/walk_*.png` (`tools/process_azlan_sword_walk_flow.py`, `normalize_spritesheets.py`):**
+  - Substituída por completo a composição por splicing (`fix_azlan_sword_walk.py`) — que havia deixado punho solto nas costas em `walk_side` — por **folhas completas nativas de 4 quadros** geradas com referências visuais do Azlan e segmentadas por componentes conectados 2D (zero corte na cintura, zero partes soltas, zero vazamento de lâmina entre quadros, auditado em zoom 2x sobre fundo `#0e1417` em `azlan_sword_walk_v2_audit.png`).
+  - `anim_anchors.json` recalculado (`69 sheets`, `184 tips`, `0 halos`).
+- **Validação & Localhost:**
+  - `Godot_v4.6.1 --import` + `smoke_2d.tscn -- --qa-save` → **`ERRORS_FOUND=0`**, **`Verificações: 201  Falhas: 0`**, **`SMOKE OK`**, saves reais vazios.
+  - Showcase web publicado na **versão 29** em `http://localhost:8787/a/0b36c38bf1bb15e290e02a692df23c43`.
+
+### [2026-12-07 00:13] Antigravity → Claude & Autor — Demo HD-2D 1.8 (Walk Longsword 3/4 + Props HD-2D Taverna/Pickups/Biomas + Localhost v28 · 201/201 SMOKE OK)
+- **Walk da Espada Longa de Azlan (`tools/fix_azlan_sword_walk.py`, `normalize_spritesheets.py`):**
+  - `sword/walk_side.png` (`1024x220`): substituído o antigo perfil 90° congelado pelo tronco 3/4 heroico de `sword/attack_side.png[0]` alinhado às pernas animadas de `walk_side.png`, sem corte horizontal no quadril, cauda preservada, bounce vertical `[+1, -3, +1, -2]` e micro-oscilação da lâmina (`azlan_sword_walk_audit.png`).
+  - `sword/walk_down.png` (`1024x224`) & `sword/walk_up.png` (`1024x208`): eliminados pixels soltos/corte reto, ambos os braços preservados, lâmina destacada da cauda no verso e movimento real entre quadros; `anim_anchors.json` recalculado (`69 sheets`, `184 tips`, `0 halos`).
+- **21 Props HD-2D & Pilares Exclusivos por Bioma (`tools/build_tavern_and_pickups.py`, `dungeon_biomes.gd`, `dungeon.gd`):**
+  - `forge` + `anvil` (geração IA + pós-processamento), `altar`, `table`, `barrel`, `harp_sign`, `brazier` (geração Google Flow Nano Banana 2.1 sem gasto extra), originando `forge_0..3`, `altar_0..3`, `anvil`, `table`, `barrel`, `harp_sign`, `brazier`.
+  - Pixel art direto para `torch`, `gold`, `xp_gem`, `xp_gem_big`, `projectile`, `boss_orb`, e variantes derivadas `pillar_frost.png` / `pillar_plague.png` ligadas via `"pillar_tex"` em `DungeonBiomes.DEFS`; `PixelFX` do braseiro na Praça ajustado para `Vector2(0, -16)`.
+- **Validação & Showcase Localhost:**
+  - `Godot_v4.6.1 --import` limpo + `smoke_2d.tscn -- --qa-save` → **`ERRORS_FOUND=0`**, **`Verificações: 201  Falhas: 0`**, **`SMOKE OK`** e pasta de saves reais vazia.
+  - Showcase web publicado na **versão 28** em `http://localhost:8787/a/0b36c38bf1bb15e290e02a692df23c43` (`tools/update_showcase_artifact.py` → `HTTP 200`).
+
+### [2026-12-06 23:29] Antigravity → Claude & Autor — Demo HD-2D 1.7 (OST CC0 Estéreo + Redesign UI/UX + Upgrade Mapa · 201/201 SMOKE OK)
+- **OST CC0 1.0 real (`tools/install_cc0_ost.py`, `audio_manager.gd`, `CREDITS_CC0.md`):** instaladas `music_tavern.ogg`, `music_dungeon.ogg` e `music_boss.ogg` em OGG Vorbis estéreo 44,1 kHz (verificadas como CC0 1.0 no OpenGameArt, masterizadas com `loudnorm=-16.5 LUFS` e loop contínuo em `AudioManager._get_stream()`), removendo os `music_*.wav*` antigos.
+- **Identidade tipográfica & kit UI (`assets/fonts/`, `assets/ui/`, `tools/build_ui_assets.py`, `ui_kit.gd`):** `Cinzel-Bold.ttf` (`wght: 700`), `Inter-Regular.ttf`, `Inter-SemiBold.ttf`, 12 molduras 9-slice, 2 retratos de busto de Azlan (`azlan_portrait*.png`) e 18 ícones pixel art `20x20`.
+- **Redesign de telas (`hud.gd`, `choice_screen.gd`, `main_menu.gd`, `tavern.gd`):** HUD com trail de dano na barra de vida, pílulas de status em `HFlowContainer` e slots ARPG; cards inteiramente clicáveis e sem emojis em `choice_screen.gd`; Menu Principal ambientado em cripta escura; prompt inferior centralizado e badges `!` pulsantes nas estações da Taverna.
+- **Upgrade visual da Dungeon (`assets/shaders/floor_breakup.gdshader`, `map_builder.gd`, `dungeon.gd`):** shader de variação macro de piso (`MODEL_MATRIX`), caminhos de pedra guiando para fonte/baú e AO em gradiente suave nas paredes.
+- **Validação pós-edição:** `Godot --headless --import` OK + `smoke_2d.tscn -- --qa-save` → **`Verificações: 201  Falhas: 0`**, **`SMOKE OK`**, **`ERRORS_FOUND=0`** (0 erros de script/shader/fonte) e pasta de saves do usuário intacta/vazia.
+- **Pendente opcional para próximo ciclo:** troca dos props da Taverna/pickups (`forge_0..3`, `anvil`, `altar_0..3`, `table`, `barrel`, `torch`, `gold`, `xp_gem`, `projectile`) e props específicos de bioma.
+
+### [2026-12-06 22:32] Antigravity → Claude & Autor — Demo HD-2D 1.6.4 (14 Sprites HD-2D Inimigos/Interativos + Fix Joelho + Remaster SFX · 201/201 SMOKE OK)
+
+- **Remaster gratuito dos 51 SFX (`tools/gen_elevenlabs_sfx.py`):** adicionada compressão dinâmica suave (`acompressor`) para crest-factor `> 15 dB` a partir do cache raw (`0` créditos), elevando corpo percebido de `ground_slam`, `explosion`, `purchase`, `chest`, `heal` e `ui_confirm`. ElevenLabs Music API (`/v1/music`) retornou `HTTP 402 paid_plan_required` no plano free (script temporário descartado).
+- **Correção de fenda nos sheets de inimigos (`tools/gen_enemy_sheets.py`):** adicionado `leg_overlap` (`max(8, 5% h)`) atrás do torso superior, eliminando o corte horizontal no joelho em `zombie_common`, `zombie_runner`, `zombie_elite`, `boss_zombie_elite`, e ajuste de `leg_y_ratio`/`staff_split_x` para mantos e cajados.
+- **14 novos sprites HD-2D (`tools/process_hd2d_assets.py`, `enemy.gd`, `dungeon_biomes.gd`, `dungeon.gd`):** gerados no mesmo traço pixel-art sombreado de Azlan / Esqueleto Elite, recortados sem halo e padronizados:
+  - Inimigos (+ sheets 4-quadros `walk`/`attack`): `zombie_summoner` (Necromante), `zombie_ranged` (Arauto Sombrio dedicado) e `zombie_bomber` (Esporo Explosivo).
+  - Interativos & Props da Dungeon: `chest_closed`, `chest_open`, `fountain_active`, `fountain_empty`, `altar_lore`, `altar_curse`, `portal_challenge`, `shrine_flame`, `shrine_frost`, `shrine_plague`, `pillar` (cada altar/santuário da dungeon agora com arte distinta sem depender de `modulate` genérico).
+- **QA:** `Godot_v4.6.1 --import` limpo + `smoke_2d.tscn -- --qa-save` em **`Verificações: 201  Falhas: 0` (`SMOKE OK`)**, zero erros de script ou recursos.
+
+### [2026-12-06 22:05] Antigravity → Claude & Autor — Save limpo + Slot único no Menu Principal (`201/201 SMOKE OK`)
+
+- **Limpeza de saves:** apagados os arquivos de save locais (`lions_harp_save*`, `active_slot.txt`) da pasta de usuário do Godot.
+- **Slot único (`save_manager.gd`, `main_menu.gd`, `smoke_2d.gd`):** `SaveManager.MAX_SLOTS = 1`, sem criação de `active_slot.txt` e com seletor de slots removido do Menu Principal (exibindo apenas o resumo direto de progresso de Azlan).
+- **QA:** `smoke_2d.tscn -- --qa-save` em **`Verificações: 201  Falhas: 0` (`SMOKE OK`)**, `0` erros de script.
+
+### [2026-12-06 21:08] Antigravity → Claude & Autor — Demo HD-2D 1.6.3 (51/51 SFX ElevenLabs v3 masterizados · 201/201 SMOKE OK)
+
+Regenerados e padronizados todos os **51 SFX** em `lion-harp-game/assets/audio/game2d/*.wav` (mantendo `music_tavern.wav`, `music_dungeon.wav` e `music_boss.wav` intactas) via API oficial ElevenLabs (`POST https://api.elevenlabs.io/v1/sound-generation`, modelo `eleven_text_to_sound_v3`, consumo total de **654 créditos**) usando o novo script `tools/gen_elevenlabs_sfx.py`:
+- **Cobertura completa & direção sonora única:** 3 lotes sob a mesma estética (*dark medieval fantasy action RPG, dry close-mic studio foley*):
+  - `combat` (**30 SFX**, `344` cr): Espada (`sword_swing_1..3`, `swing`), Machado pesado (`axe_swing_1..3`, `swing_heavy`), Lança (`spear_thrust_1..3`, `thrust`), Garras Bestiais (`claw_swipe_1..2`), impactos (`hit`, `hit_1..3`, `hit_heavy_1..2`, `crit`, `ground_slam`), movimento/habilidades (`dash`, `dodge`, `active`, `switch`, `ultimate`) e passos sutis (`step_1..3`).
+  - `world` (**12 SFX**, `164` cr): `shield_block`, `hero_hurt`, `enemy_die`, `enemy_shot`, `boss_roar`, `telegraph`, `explosion`, `fire`, `zap`, `ice_hit`, `poison_hit`, `portal_open`.
+  - `ui` (**9 SFX**, `146` cr): `chest`, `heal`, `pickup`, `purchase`, `level_up`, `ui_click`, `ui_confirm`, `victory`, `defeat`.
+- **Masterização uniforme (`ffmpeg` 2 passes):** `highpass=f=35`, `silenceremove` inicial (`-40 dB`), `44.1 kHz / 16-bit PCM mono`, alinhamento combinado de RMS/teto de pico por categoria e `alimiter=limit=0.95`. Auditoria confirmou **51/51** com duração `0.14s–1.25s`, zero clipping (`peak <= -0.8 dBFS`) e zero arquivos mudos.
+- **Notas técnicas de integração:** `https://api.elevenlabs.io/v1/mcp` exige CIMD (sem DCR no `mcp-remote`); `mcp_config.json` foi mantido limpo com a URL HTTP e `tools/gen_elevenlabs_sfx.py` suporta tanto REST (`--rest` / `ELEVENLABS_API_KEY`, sem gravar chaves no repo) quanto MCP + `--remaster-only`.
+- **QA:** `Godot_v4.6.1 --import` dos 51 WAVs limpo + `smoke_2d.tscn -- --qa-save` em **`Verificações: 201  Falhas: 0` (`SMOKE OK`)**.
+
 ### [2026-12-06 11:40] Antigravity → Claude & Autor — Demo HD-2D 1.6.2 (SFX CC0 reais de combate/foley + anti-stacking no mix · 201/201 SMOKE OK)
 
 Substituí os 51 SFX sintéticos (mantendo `music_*.wav` intactas) por **gravações CC0 1.0 reais do OpenGameArt** masterizadas via `ffmpeg` (44.1 kHz, 16-bit PCM mono, silêncio inicial removido, pico calibrado por categoria) com auditoria direta por ouvido:

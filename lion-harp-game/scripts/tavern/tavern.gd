@@ -52,6 +52,10 @@ var _prog_label: Label
 var _hint_label: Label
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
+var _badge_forge: Label
+var _badge_altar: Label
+var _badge_board: Label
+var _badge_relics: Label
 var _panel_layer: CanvasLayer
 var _panel_box: VBoxContainer
 var _menu_layer: CanvasLayer
@@ -301,6 +305,12 @@ func _build_room() -> void:
 	var dummy := TrainingDummy.new()
 	dummy.position = Vector2(1380, 740)
 	world.add_child(dummy)
+
+	# Indicadores '!' discretos acima das estações com upgrade/resgate disponível
+	_badge_forge = _make_station_badge(_forge, -84.0)
+	_badge_altar = _make_station_badge(_altar, -84.0)
+	_badge_board = _make_station_badge(_board, -58.0)
+	_badge_relics = _make_station_badge(_relic_shrine, -66.0)
 
 	hero = _spawn_selected_hero(Vector2(800, 600))
 
@@ -597,15 +607,15 @@ func _build_ui() -> void:
 	_hint_label.offset_bottom = -44
 	hud.add_child(_hint_label)
 	_prompt_panel = PanelContainer.new()
-	_prompt_panel.add_theme_stylebox_override("panel", UIKit.pill_box(UIKit.panel_col(0.92), UIKit.C_GOLD, 16, 6))
-	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER)
-	_prompt_panel.offset_left = -210
-	_prompt_panel.offset_right = 210
-	_prompt_panel.offset_top = 68
-	_prompt_panel.offset_bottom = 104
+	_prompt_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_gold", 12, 18, 7))
+	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt_panel.offset_left = -220
+	_prompt_panel.offset_right = 220
+	_prompt_panel.offset_top = -124
+	_prompt_panel.offset_bottom = -86
 	_prompt_panel.visible = false
 	hud.add_child(_prompt_panel)
-	_prompt_label = UIKit.label("", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	_prompt_label = UIKit.label("", 17, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	_prompt_panel.add_child(_prompt_label)
 
 	# Painel de estação (modal)
@@ -665,7 +675,11 @@ func _process(delta: float) -> void:
 		_garrett_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
 	if _bard_rig != null:
 		_bard_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
-	_res_label.text = "◆ Ouro %d   ·   ⚙ Sucata %d   ·   ★ XP %d   ·   ✦ Relíquias %d" % [SaveManager.get_value("gold"), SaveManager.get_value("scrap"), SaveManager.get_value("xp"), SaveManager.get_value("relics")]
+	_res_label.text = "Ouro %d   ·   Sucata %d   ·   XP %d   ·   Relíquias %d" % [SaveManager.get_value("gold"), SaveManager.get_value("scrap"), SaveManager.get_value("xp"), SaveManager.get_value("relics")]
+	var badge_y_bob: float = sin(_flicker * 4.5) * 4.0
+	for bl in [_badge_forge, _badge_altar, _badge_board, _badge_relics]:
+		if bl != null and bl.visible:
+			bl.position.y = float(bl.get_meta("base_y", -72.0)) + badge_y_bob
 	if _prog_label != null:
 		var meal_id: String = String(SaveManager.data.get("active_meal", ""))
 		var meal_txt: String = ("  ·  Refeição: " + String(MEALS[meal_id]["title"])) if (meal_id != "" and MEALS.has(meal_id)) else ""
@@ -704,6 +718,40 @@ func _show_hint(text: String) -> void:
 	tw.tween_property(_hint_label, "modulate:a", 0.0, 0.8)
 
 
+func _make_station_badge(station: Interactable, y_off: float) -> Label:
+	var lbl := UIKit.label("!", 22, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 5)
+	lbl.position = Vector2(-12, y_off)
+	lbl.custom_minimum_size = Vector2(24, 24)
+	lbl.z_index = 12
+	lbl.visible = false
+	lbl.set_meta("base_y", y_off)
+	station.add_child(lbl)
+	return lbl
+
+
+func _refresh_station_badges() -> void:
+	if _badge_forge != null:
+		var fc: Dictionary = SaveManager.get_upgrade_cost("forge")
+		_badge_forge.visible = not fc.is_empty() and SaveManager.can_afford(fc)
+	if _badge_altar != null:
+		var ac: Dictionary = SaveManager.get_upgrade_cost("altar")
+		_badge_altar.visible = not ac.is_empty() and SaveManager.can_afford(ac)
+	if _badge_board != null:
+		var ready_claim: bool = false
+		for c in SaveManager.get_contracts():
+			if typeof(c) == TYPE_DICTIONARY and not bool(c.get("claimed", false)) and int(c.get("progress", 0)) >= int(c.get("target", 1)):
+				ready_claim = true
+				break
+		_badge_board.visible = ready_claim
+	if _badge_relics != null:
+		var has_locked_glyph: bool = false
+		for gid in SaveManager.RELIC_GLYPHS.keys():
+			if not SaveManager.is_glyph_unlocked(String(gid)):
+				has_locked_glyph = true
+				break
+		_badge_relics.visible = has_locked_glyph and SaveManager.get_value("relics") > 0
+
+
 func _refresh_visuals() -> void:
 	var fl: int = SaveManager.get_value("forge_level")
 	var al: int = SaveManager.get_value("altar_level")
@@ -717,6 +765,7 @@ func _refresh_visuals() -> void:
 		_forge_embers.emitting = fl > 0
 	if _altar_embers != null:
 		_altar_embers.emitting = al > 0
+	_refresh_station_badges()
 
 
 # ─── Estações ────────────────────────────────────────────────────────────────
@@ -731,6 +780,7 @@ func _close_station_panel() -> void:
 	_open_station = ""
 	_panel_layer.visible = false
 	hero.input_locked = false
+	_refresh_visuals()
 
 
 func _rebuild_station_panel() -> void:

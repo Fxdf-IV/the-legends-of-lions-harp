@@ -79,12 +79,17 @@ func _ready() -> void:
 func _get_stream(sfx_name: String) -> AudioStream:
 	if _cache.has(sfx_name):
 		return _cache[sfx_name]
-	var path: String = SFX_DIR + sfx_name + ".wav"
+	var ogg_path: String = SFX_DIR + sfx_name + ".ogg"
+	var wav_path: String = SFX_DIR + sfx_name + ".wav"
 	var stream: AudioStream = null
-	if ResourceLoader.exists(path):
-		stream = load(path)
+	if ResourceLoader.exists(ogg_path):
+		stream = load(ogg_path)
+	elif ResourceLoader.exists(wav_path):
+		stream = load(wav_path)
 	else:
-		push_warning("[AudioManager] Som ausente: %s" % path)
+		push_warning("[AudioManager] Som ausente: %s" % wav_path)
+	if stream is AudioStreamOggVorbis and sfx_name.begins_with("music_"):
+		(stream as AudioStreamOggVorbis).loop = true
 	_cache[sfx_name] = stream
 	return stream
 
@@ -210,8 +215,8 @@ func set_music_muffled(muffled: bool) -> void:
 
 
 func set_boss_music(active: bool) -> void:
-	var boss_path: String = SFX_DIR + "music_boss.wav"
-	if ResourceLoader.exists(boss_path):
+	var has_boss_track: bool = ResourceLoader.exists(SFX_DIR + "music_boss.ogg") or ResourceLoader.exists(SFX_DIR + "music_boss.wav")
+	if has_boss_track:
 		if active:
 			play_music("music_boss")
 		elif _music_name == "music_boss":
