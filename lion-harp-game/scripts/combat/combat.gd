@@ -49,11 +49,15 @@ static func has_line_of_sight(tree: SceneTree, from_pos: Vector2, to_pos: Vector
 	if tree == null:
 		return true
 	var dungeon: Node = tree.get_first_node_in_group("dungeon")
-	if dungeon == null or not dungeon.has_method("is_point_blocked"):
+	if dungeon == null:
+		return true
+	var use_solid: bool = dungeon.has_method("is_point_solid")
+	if not use_solid and not dungeon.has_method("is_point_blocked"):
 		return true
 	for i in range(1, 5):
 		var t: float = float(i) / 5.0
-		if dungeon.is_point_blocked(from_pos.lerp(to_pos, t)):
+		var pt: Vector2 = from_pos.lerp(to_pos, t)
+		if (dungeon.is_point_solid(pt) if use_solid else dungeon.is_point_blocked(pt)):
 			return false
 	return true
 

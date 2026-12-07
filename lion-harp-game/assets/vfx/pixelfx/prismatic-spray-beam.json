@@ -1,0 +1,856 @@
+{
+ "frames": [
+  {
+   "filename": "prismatic-spray-beam 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 1.png",
+   "frame": {
+    "x": 297,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 2.png",
+   "frame": {
+    "x": 594,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 3.png",
+   "frame": {
+    "x": 891,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 4.png",
+   "frame": {
+    "x": 1188,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 5.png",
+   "frame": {
+    "x": 1485,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 6.png",
+   "frame": {
+    "x": 0,
+    "y": 84,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 7.png",
+   "frame": {
+    "x": 297,
+    "y": 84,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 8.png",
+   "frame": {
+    "x": 594,
+    "y": 84,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 9.png",
+   "frame": {
+    "x": 891,
+    "y": 84,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 10.png",
+   "frame": {
+    "x": 1188,
+    "y": 84,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 11.png",
+   "frame": {
+    "x": 1485,
+    "y": 84,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 12.png",
+   "frame": {
+    "x": 0,
+    "y": 168,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 13.png",
+   "frame": {
+    "x": 297,
+    "y": 168,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 14.png",
+   "frame": {
+    "x": 594,
+    "y": 168,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 15.png",
+   "frame": {
+    "x": 891,
+    "y": 168,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 16.png",
+   "frame": {
+    "x": 1188,
+    "y": 168,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 17.png",
+   "frame": {
+    "x": 1485,
+    "y": 168,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 18.png",
+   "frame": {
+    "x": 0,
+    "y": 252,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 19.png",
+   "frame": {
+    "x": 297,
+    "y": 252,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 20.png",
+   "frame": {
+    "x": 594,
+    "y": 252,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 21.png",
+   "frame": {
+    "x": 891,
+    "y": 252,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 22.png",
+   "frame": {
+    "x": 1188,
+    "y": 252,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 23.png",
+   "frame": {
+    "x": 1485,
+    "y": 252,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 24.png",
+   "frame": {
+    "x": 0,
+    "y": 336,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 25.png",
+   "frame": {
+    "x": 297,
+    "y": 336,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 26.png",
+   "frame": {
+    "x": 594,
+    "y": 336,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 27.png",
+   "frame": {
+    "x": 891,
+    "y": 336,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 28.png",
+   "frame": {
+    "x": 1188,
+    "y": 336,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 29.png",
+   "frame": {
+    "x": 1485,
+    "y": 336,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 30.png",
+   "frame": {
+    "x": 0,
+    "y": 420,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  },
+  {
+   "filename": "prismatic-spray-beam 31.png",
+   "frame": {
+    "x": 297,
+    "y": 420,
+    "w": 297,
+    "h": 84
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 297,
+    "h": 84
+   },
+   "sourceSize": {
+    "w": 297,
+    "h": 84
+   },
+   "pivot": {
+    "x": 0.13468013468013468,
+    "y": 0.5
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "pixellab-vfx-workbench",
+  "image": "prismatic-spray-beam.png",
+  "format": "RGBA8888",
+  "pixelfx": {
+   "id": "edwin/prismatic-spray-beam",
+   "name": "prismatic-spray-beam",
+   "fps": 15,
+   "loop": false,
+   "frames": 32,
+   "frameSize": [
+    297,
+    84
+   ],
+   "pivot": [
+    40,
+    42
+   ]
+  }
+ }
+}

@@ -1,165 +1,316 @@
-#!/usr/bin/env python3
-"""
-Normaliza as proporções corporais dos spritesheets do Azlan mantendo 100% a arte
-pixel-art intacta (somente normalização de escala corporal quadro a quadro, sem
-recorte destrutivo de máscara nem alteração de armas):
-1. Lê sempre a cópia limpa de backup (idempotente).
-2. Normaliza frames que encolhem ou inflam em ataques (ex.: mini-Azlan em
-   spear/attack_side.png ou gigante em spear/atk_lunge_*) preservando pés no solo.
-3. Sheets sem divergência (>7%) são copiados diretamente bit-a-bit do backup.
-"""
+"""Refina retrato, paleta e limpeza de aura vermelha residual do Azlan em Forma Bestial.
 
+Baseado em docs/GUIA_DESIGN_PERSONAGENS.md e docs/referencias/azlan/02_azlan_transformacao_bestial.png:
+- Remove contornos/rabiscos vermelhos pintados em azlan_portrait_raged.png.
+- Remove apenas pixels externos magenta/vermelho-vivo nas bordas de azlan/raged/*.png (sem abrir buracos internos).
+- Normaliza a Juba Solar (#BB763D, #CA8645, #D49351) em atk_cross_up.png e atk_pounce_up.png.
+- Recolore apenas o tufo da cauda em raged/walk_up.png para Juba Solar (padrao Forma Bestial).
+- Limpa o risco branco no antebraco e olhos cianos do fallback raged_walk_side.png.
+"""
+from __future__ import annotations
+
+import colorsys
 import math
-import shutil
-from pathlib import Path
+import os
+import sys
+from collections import deque
 from PIL import Image
 
-BACKUP_ROOT = Path(r"C:\Users\Vi\.gemini\antigravity\brain\f6ffa56e-5b30-4ceb-93cc-7612afdaf7b4\scratch\azlan_sprites_backup")
-TARGET_ROOT = Path(r"c:\Users\Vi\Projetos\the-legends-of-lions-harp\lion-harp-game\assets\sprites\game2d\azlan")
+sys.path.insert(0, os.path.dirname(__file__))
+from clean_azlan_raged_outline import clean_raged_image
+
+ASSETS_ROOT = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "lion-harp-game", "assets")
+)
+PORTRAIT_RAGED = os.path.join(ASSETS_ROOT, "ui", "azlan_portrait_raged.png")
+AZLAN_DIR = os.path.join(ASSETS_ROOT, "sprites", "game2d", "azlan")
+RAGED_DIR = os.path.join(AZLAN_DIR, "raged")
 
 
-def measure_core_scale(crop: Image.Image) -> tuple[float, int]:
-    """Mede sqrt(área do núcleo anatômico: juba, pelo, calça verde, tecido vermelho)."""
-    w, h = crop.size
-    px = crop.load()
-    cnt = 0
+def _clean_portrait_raged() -> None:
+    im = Image.open(PORTRAIT_RAGED).convert("RGBA")
+    w, h = im.size
+    px = im.load()
+
+    def in_protected(x: int, y: int) -> bool:
+        if 33 <= x <= 55 and 21 <= y <= 32:
+            return True
+        if 34 <= x <= 53 and 33 <= y <= 47:
+            return True
+        if y >= 55 and 16 <= x <= 58:
+            return True
+        return False
+
+    def backdrop_color(x: int, y: int) -> tuple[int, int, int, int]:
+        dx = (x - 36.0) / 34.0
+        dy = (y - 26.0) / 30.0
+        d = min(1.0, math.hypot(dx, dy))
+        glow = max(0.0, 1.0 - d)
+        return (
+            int(round(22 + 12 * glow)),
+            int(round(20 + 4 * glow)),
+            int(round(22 + 3 * glow)),
+            255,
+        )
+
+    bg_mask = [[False] * w for _ in range(h)]
+    q: deque[tuple[int, int]] = deque()
+
+    def is_bg_or_red_aura(x: int, y: int) -> bool:
+        if in_protected(x, y):
+            return False
+        r, g, b, _ = px[x, y]
+        if r < 48 and g < 30 and b < 30:
+            return True
+        if r > 65 and g < 52 and b < 48 and (r - g) > 25:
+            return True
+        return False
+
+    for sx, sy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]:
+        if is_bg_or_red_aura(sx, sy):
+            bg_mask[sy][sx] = True
+            q.append((sx, sy))
+
+    while q:
+        cx, cy = q.popleft()
+        for nx, ny in ((cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)):
+            if 0 <= nx < w and 0 <= ny < h and not bg_mask[ny][nx]:
+                if is_bg_or_red_aura(nx, ny):
+                    bg_mask[ny][nx] = True
+                    q.append((nx, ny))
+
     for y in range(h):
         for x in range(w):
-            r, g, b, a = px[x, y]
-            if a < 140:
+            if in_protected(x, y):
                 continue
-            is_mane = (r < 42 and g < 42 and b < 46)
-            is_fur = (r > 105 and 55 < g < 145 and b < 90 and (r - b) > 40)
-            is_pants = (g > r + 6 and g > b + 6 and r < 145 and g < 165)
-            is_cloth = (r > g + 30 and r > b + 28 and r > 75)
-            if is_mane or is_fur or is_pants or is_cloth:
-                cnt += 1
-    return math.sqrt(max(1, cnt)), cnt
+            r, g, b, _ = px[x, y]
+            if r > 110 and g < 55 and b < 50 and (r - max(g, b)) > 65:
+                bg_mask[y][x] = True
 
-
-def find_feet_and_cx(crop: Image.Image) -> tuple[float, int]:
-    w, h = crop.size
-    px = crop.load()
-    max_y = -1
-    xs_bot = []
+    extra = []
     for y in range(h):
         for x in range(w):
-            if px[x, y][3] >= 60 and y > max_y:
-                max_y = y
-    if max_y < 0:
-        return w * 0.5, h
-    band0 = max(0, int(max_y * 0.30))
-    for y in range(band0, max_y + 1):
+            if bg_mask[y][x] or in_protected(x, y):
+                continue
+            r, g, b, _ = px[x, y]
+            if r > 55 and g < 35 and b < 32 and (r - g) > 30:
+                if any(
+                    0 <= x + dx < w and 0 <= y + dy < h and bg_mask[y + dy][x + dx]
+                    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                ):
+                    extra.append((x, y))
+    for x, y in extra:
+        bg_mask[y][x] = True
+
+    for y in range(h):
         for x in range(w):
-            if px[x, y][3] >= 100:
-                xs_bot.append(x)
-    cx = float(sorted(xs_bot)[len(xs_bot) // 2]) if xs_bot else w * 0.5
-    return cx, max_y + 1
+            if bg_mask[y][x]:
+                px[x, y] = backdrop_color(x, y)
+
+    im.save(PORTRAIT_RAGED)
+    print(f"[OK] {os.path.relpath(PORTRAIT_RAGED, ASSETS_ROOT)}: cleaned red outline squiggles")
 
 
-def resize_rgba_crisp(img: Image.Image, scale: float) -> Image.Image:
-    nw = max(1, int(round(img.width * scale)))
-    nh = max(1, int(round(img.height * scale)))
-    scaled = img.resize((nw, nh), Image.Resampling.LANCZOS)
-    px = scaled.load()
-    for y in range(nh):
-        for x in range(nw):
+def _clean_exterior_aura_only(im: Image.Image) -> int:
+    """Remove somente manchas magenta/rosa e halos vermelhos ligados ao fundo transparente.
+    Não abre buracos em pixels cercados pelo corpo do sprite.
+    """
+    w, h = im.size
+    px = im.load()
+    removed = 0
+
+    def is_magenta_blob(r: int, g: int, b: int, a: int) -> bool:
+        return a > 30 and r > 145 and g < 75 and b > 65 and (b - g) >= 18
+
+    def is_bright_red_halo(r: int, g: int, b: int, a: int) -> bool:
+        return a > 30 and r > 155 and g < 62 and b < 62 and (r - max(g, b)) > 95
+
+    # Remove apenas pixels na borda externa (com >= 2 vizinhos 8-direções transparentes ou conectados a um componente externo pequeno)
+    for _pass in range(3):
+        to_clear = []
+        for y in range(h):
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                if a <= 30:
+                    continue
+                if not (is_magenta_blob(r, g, b, a) or is_bright_red_halo(r, g, b, a)):
+                    continue
+                trans_4 = sum(
+                    1 for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                    if not (0 <= x + dx < w and 0 <= y + dy < h) or px[x + dx, y + dy][3] == 0
+                )
+                # Só remove se realmente estiver exposto para fora do sprite (>= 2 lados livres, ou magenta puro na borda)
+                if trans_4 >= 2 or (trans_4 >= 1 and is_magenta_blob(r, g, b, a)):
+                    to_clear.append((x, y))
+        if not to_clear:
+            break
+        for x, y in to_clear:
+            px[x, y] = (0, 0, 0, 0)
+            removed += 1
+
+    # Remove manchas magenta externas maiores (ex: atk_pounce_up frame 4 atrás da cauda)
+    visited = [[False] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            if visited[y][x]:
+                continue
             r, g, b, a = px[x, y]
-            if a < 100:
-                px[x, y] = (0, 0, 0, 0)
-            else:
-                px[x, y] = (r, g, b, 255)
-    return scaled
+            if not is_magenta_blob(r, g, b, a):
+                continue
+            comp = []
+            touches_trans = False
+            q = deque([(x, y)])
+            visited[y][x] = True
+            while q:
+                cx, cy = q.popleft()
+                comp.append((cx, cy))
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    nx, ny = cx + dx, cy + dy
+                    if not (0 <= nx < w and 0 <= ny < h) or px[nx, ny][3] == 0:
+                        touches_trans = True
+                    elif not visited[ny][nx] and is_magenta_blob(*px[nx, ny]):
+                        visited[ny][nx] = True
+                        q.append((nx, ny))
+            if touches_trans and len(comp) <= 40:
+                for cx, cy in comp:
+                    px[cx, cy] = (0, 0, 0, 0)
+                    removed += 1
+
+    return removed
 
 
-def compute_frame_ratio(crop: Image.Image, target_body_sqrt: float, rel: str) -> float:
-    cur_sqrt, _ = measure_core_scale(crop)
-    ratio = target_body_sqrt / max(1.0, cur_sqrt)
-    if "atk_v_down" in rel and ratio > 1.12:
-        ratio = 1.0
-    if "walk" in rel:
-        ratio = max(0.95, min(1.12, ratio))
-    else:
-        ratio = max(0.84, min(1.24, ratio))
-    if abs(ratio - 1.0) <= 0.07:
-        ratio = 1.0
-    return ratio
+def _harmonize_solar_mane(im: Image.Image) -> int:
+    """Normaliza jubas excessivamente laranjas em atk_cross_up / atk_pounce_up para Juba Solar."""
+    w, h = im.size
+    px = im.load()
+    changed = 0
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a < 80:
+                continue
+            hh, ss, vv = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+            deg = hh * 360.0
+            if 13.0 <= deg <= 44.0 and ss >= 0.72 and vv >= 0.34:
+                new_h = min(34.0, deg + 3.0) / 360.0
+                new_s = max(0.45, min(0.76, ss * 0.835))
+                new_v = min(0.92, vv * 0.915)
+                nr, ng, nb = colorsys.hsv_to_rgb(new_h, new_s, new_v)
+                px[x, y] = (int(round(nr * 255)), int(round(ng * 255)), int(round(nb * 255)), a)
+                changed += 1
+    return changed
 
 
-def place_frame_padded(crop: Image.Image, ratio: float, pad_w: int, pad_h: int) -> Image.Image:
-    canvas = Image.new("RGBA", (pad_w, pad_h), (0, 0, 0, 0))
-    cx, feet_y = find_feet_and_cx(crop)
-    if ratio != 1.0:
-        sc = resize_rgba_crisp(crop, ratio)
-        _, sc_feet_y = find_feet_and_cx(sc)
-        dx = int(round(pad_w * 0.5 - cx * ratio))
-        dy = int(round((pad_h - 14) - sc_feet_y))
-        canvas.alpha_composite(sc, (max(0, min(pad_w - sc.width, dx)), max(0, min(pad_h - sc.height, dy))))
-    else:
-        dx = int(round(pad_w * 0.5 - cx))
-        dy = int(round((pad_h - 14) - feet_y))
-        canvas.alpha_composite(crop, (max(0, min(pad_w - crop.width, dx)), max(0, min(pad_h - crop.height, dy))))
-    return canvas
+def _gold_tail_tuft_walk_up() -> int:
+    path = os.path.join(RAGED_DIR, "walk_up.png")
+    im = Image.open(path).convert("RGBA")
+    w, h = im.size
+    fw = w // 4
+    px = im.load()
+    changed = 0
+
+    for c in range(4):
+        ox = c * fw
+        for y in range(148, 198):
+            for x in range(ox, ox + fw):
+                lx = x - ox
+                # Frame 0 cauda vai para direita (lx >= 153); Frames 1..3 cauda vai para esquerda (lx <= 112)
+                if c == 0 and lx < 153:
+                    continue
+                if c > 0 and lx > 112:
+                    continue
+                r, g, b, a = px[x, y]
+                if a < 180:
+                    continue
+                # Não altera contorno externo puro preto adjacente ao fundo transparente
+                if any(
+                    not (0 <= x + dx < w and 0 <= y + dy < h) or px[x + dx, y + dy][3] == 0
+                    for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                ):
+                    continue
+                # Tufo da cauda escuro/azulado (exclui pelo marrom-alaranjado da haste r > g * 1.3)
+                if r < 68 and g < 72 and b < 90:
+                    lum = 0.299 * r + 0.587 * g + 0.114 * b
+                    if lum >= 5.0:
+                        t = min(1.0, max(0.0, (lum - 5.0) / 48.0))
+                        nr = int(round(145 + t * (212 - 145)))
+                        ng = int(round(90 + t * (147 - 90)))
+                        nb = int(round(44 + t * (81 - 44)))
+                        px[x, y] = (nr, ng, nb, a)
+                        changed += 1
+    if changed:
+        im.save(path)
+    return changed
+
+
+def _clean_legacy_raged_walk_side() -> None:
+    rws_path = os.path.join(AZLAN_DIR, "raged_walk_side.png")
+    if not os.path.exists(rws_path):
+        return
+    im = Image.open(rws_path).convert("RGBA")
+    w, h = im.size
+    fw = w // 4
+    px = im.load()
+    white_removed = 0
+    eyes_fixed = 0
+    for c in range(4):
+        ox = c * fw
+        for y in range(96, 122):
+            for x in range(ox + 106, ox + 124):
+                if x >= w:
+                    continue
+                r, g, b, a = px[x, y]
+                if a > 120 and r > 205 and g > 195 and b > 180:
+                    has_bg = any(
+                        0 <= x + dx < w and 0 <= y + dy < h and px[x + dx, y + dy][3] == 0
+                        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                    )
+                    px[x, y] = (0, 0, 0, 0) if has_bg else (62, 34, 18, 255)
+                    white_removed += 1
+        for y in range(30, 62):
+            for x in range(ox + 60, ox + 110):
+                r, g, b, a = px[x, y]
+                if a > 120 and g > r + 20 and b > r + 20:
+                    lum = (g + b) * 0.5
+                    px[x, y] = (232, 23, 19, a) if lum > 170 else (184, 20, 20, a)
+                    eyes_fixed += 1
+    dots = []
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            r, g, b, a = px[x, y]
+            if a > 120 and r > 150 and g < 60 and b < 60:
+                steel_n = sum(
+                    1 for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1))
+                    if px[x + dx, y + dy][2] >= px[x + dx, y + dy][0] and px[x + dx, y + dy][3] > 120
+                )
+                if steel_n >= 2:
+                    dots.append((x, y))
+    for x, y in dots:
+        px[x, y] = (52, 68, 84, 255)
+    im.save(rws_path)
+    print(f"[OK] raged_walk_side.png: white={white_removed}, eyes={eyes_fixed}, armor_dots={len(dots)}")
 
 
 def main() -> None:
-    if not BACKUP_ROOT.exists():
-        raise SystemExit(f"Backup não encontrado em {BACKUP_ROOT}")
+    _clean_portrait_raged()
 
-    ref_im = Image.open(BACKUP_ROOT / "walk_side.png").convert("RGBA")
-    ref_sqrt, _ = measure_core_scale(ref_im.crop((0, 0, 160, 208)))
-    target_armed_sqrt = ref_sqrt * 1.03
+    for fname in sorted(os.listdir(RAGED_DIR)):
+        if not fname.endswith(".png"):
+            continue
+        p = os.path.join(RAGED_DIR, fname)
+        im = Image.open(p)
+        im, rem0, rec0 = clean_raged_image(im)
+        removed = _clean_exterior_aura_only(im)
+        mane_fixed = 0
+        if fname in ("atk_cross_up.png", "atk_pounce_up.png"):
+            mane_fixed = _harmonize_solar_mane(im)
+        im.save(p, "PNG")
+        print(f"[OK] raged/{fname}: outline_rem={rem0}, outline_rec={rec0}, halo_rem={removed}, mane_remap={mane_fixed}")
 
-    copied = 0
-    normalized = 0
-    for rel_dir in ["sword", "axe", "spear"]:
-        src_dir = BACKUP_ROOT / rel_dir
-        dst_dir = TARGET_ROOT / rel_dir
-        for src_p in sorted(src_dir.glob("*.png")):
-            rel = f"{rel_dir}/{src_p.name}"
-            im = Image.open(src_p).convert("RGBA")
-            w, h = im.size
-            cols = 4 if w >= 512 and w % 4 == 0 else 1
-            fw = w // cols
-            crops = [im.crop((i * fw, 0, (i + 1) * fw, h)) for i in range(cols)]
-            ratios = [compute_frame_ratio(c, target_armed_sqrt, rel) for c in crops]
+    tuft = _gold_tail_tuft_walk_up()
+    print(f"[OK] raged/walk_up.png: tail_tuft_gold_pixels={tuft}")
 
-            if all(r == 1.0 for r in ratios):
-                shutil.copy2(src_p, dst_dir / src_p.name)
-                copied += 1
-                print(f"Pristine   {rel:26s}: {w}x{h} (sem perda)")
-                continue
-
-            pad_w = max(fw * 2, 512)
-            pad_h = max(h * 2, 420)
-            out_frames = [place_frame_padded(c, r, pad_w, pad_h) for c, r in zip(crops, ratios)]
-
-            min_x, min_y = pad_w, pad_h
-            max_x, max_y = 0, 0
-            for fr in out_frames:
-                bb = fr.getbbox()
-                if bb:
-                    min_x = min(min_x, bb[0])
-                    min_y = min(min_y, bb[1])
-                    max_x = max(max_x, bb[2])
-                    max_y = max(max_y, bb[3])
-            cw = max(fw, ((max_x - min_x + 16 + 3) // 4) * 4)
-            ch = max(208, ((max_y - min_y + 10 + 3) // 4) * 4)
-            sheet = Image.new("RGBA", (cw * cols, ch), (0, 0, 0, 0))
-            for i, fr in enumerate(out_frames):
-                bb = fr.getbbox()
-                if not bb:
-                    continue
-                cropped = fr.crop((min_x, min_y, max_x, max_y))
-                ox = (cw - cropped.width) // 2
-                oy = ch - cropped.height - 2
-                sheet.alpha_composite(cropped, (i * cw + max(0, ox), max(0, oy)))
-            sheet.save(dst_dir / src_p.name)
-            normalized += 1
-            r_str = ", ".join(f"{r:.2f}" for r in ratios)
-            print(f"Normalized {rel:26s}: {w}x{h} -> {sheet.width}x{sheet.height} ratios=[{r_str}]")
-
-    print(f"Total: {normalized} normalizados, {copied} copiados do backup intacto.")
+    _clean_legacy_raged_walk_side()
 
 
 if __name__ == "__main__":

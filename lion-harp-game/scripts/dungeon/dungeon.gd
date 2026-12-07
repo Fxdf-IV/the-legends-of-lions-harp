@@ -4,7 +4,7 @@
 # chefe aos 5:30 de combate; vitória ao derrotá-lo. Pausas não contam no relógio.
 extends Node2D
 
-const ARENA: Rect2 = Rect2(0, 0, 2560, 1664)
+var ARENA: Rect2 = Rect2(0, 0, 2560, 1664)
 const WALL: float = 64.0
 const BOSS_TIME: float = 330.0
 const MAX_PICKUPS: int = 260
@@ -25,6 +25,11 @@ var _pause: PauseMenu
 var _result: ResultScreen
 
 var _inner: Rect2
+var _use_abyss: bool = false
+var _walkable_rects: Array = []
+var _platforms: Array = []
+var _hero_spawn_pos: Vector2 = Vector2(1280, 912)
+var _extraction_pos: Vector2 = Vector2(1280, 214)
 var _block_rects: Array = []
 var _pillars: Array = []
 var _torches: Array = []
@@ -37,6 +42,8 @@ var _challenge_portal: Interactable = null
 var _biome_shrine: Interactable = null
 var _biome_hazard_t: float = 16.0
 var _traps: Array = []
+var _resonance_pillars: Array = []
+var _resonance_done: int = 0
 var _current_lore_def: Dictionary = {}
 var nav_grid: ArenaGridNav = null
 
@@ -100,6 +107,107 @@ class RunicTrap extends Node2D:
 		if wis_high:
 			draw_arc(Vector2.ZERO, 34.0, _pulse, _pulse + PI, 12, Color(0.55, 0.92, 1.0, 0.65), 1.8)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# Mecânica espacial inspirada em Gatekeeper: Pilar de Ressonância da Harpa.
+# Entrar no anel inicia sintonização (12s); sair pausa sem resetar; abates próximos aceleram (+10%).
+class ResonancePillar extends Node2D:
+	signal completed(pillar: Node2D)
+
+	const RADIUS: float = 136.0
+	const CHARGE_TIME: float = 12.0
+
+	var state: String = "idle" # "idle" | "active" | "done"
+	var progress: float = 0.0
+	var _pulse: float = 0.0
+	var _light: PointLight2D = null
+	var _sprite: Sprite2D = null
+	var _wave_spawned: bool = false
+
+	func _ready() -> void:
+		z_index = -2
+		_sprite = Sprite2D.new()
+		_sprite.texture = MapBuilder.sprite_tex("altar_1")
+		if _sprite.texture != null:
+			_sprite.offset = Vector2(0, -_sprite.texture.get_height() * 0.5)
+		_sprite.scale = Vector2(0.88, 0.88)
+		_sprite.modulate = Color(0.72, 0.90, 1.0)
+		add_child(_sprite)
+		var sh: Sprite2D = EnvUtil.make_shadow(28.0, 0.48)
+		add_child(sh)
+		_light = LightUtil.make_light(Color(0.45, 0.86, 1.0), 0.72, 2.2)
+		_light.position = Vector2(0, -28)
+		add_child(_light)
+
+	func _process(delta: float) -> void:
+		_pulse += delta
+		if state == "done" or not is_inside_tree():
+			if _light != null:
+				_light.energy = 0.45
+			queue_redraw()
+			return
+		var h: Node2D = get_tree().get_first_node_in_group("hero") as Node2D
+		var inside: bool = h != null and is_instance_valid(h) and not (h.has_method("is_dead") and h.is_dead()) and global_position.distance_to(h.global_position) <= RADIUS
+		if state == "idle" and inside:
+			state = "active"
+			AudioManager.play_at("portal_open", global_position, 0.72, 0.15)
+			EventBus.emit_signal("hint_requested", "RESSONÂNCIA DA HARPA: permaneça no círculo ou abata inimigos dentro dele para sintonizar!", 5.0)
+			if not _wave_spawned:
+				_wave_spawned = true
+				var dg: Node = get_tree().get_first_node_in_group("dungeon")
+				if dg != null and dg.has_method("spawn_enemy_near"):
+					for tid in ["common", "runner", "ranged"]:
+						dg.spawn_enemy_near(tid, global_position, 220.0)
+		if state == "active" and inside:
+			progress = minf(1.0, progress + delta / CHARGE_TIME)
+			if progress >= 1.0:
+				_complete()
+		if _light != null:
+			var target_e: float = 0.72 if state == "idle" else (1.1 + 0.35 * progress + 0.15 * sin(_pulse * 6.0))
+			_light.energy = target_e
+		queue_redraw()
+
+	func add_kill_boost() -> void:
+		if state != "active":
+			return
+		progress = minf(1.0, progress + 0.10)
+		BurstFX.spawn(get_parent(), global_position + Vector2(0, -24), Color(0.55, 0.96, 1.0), 60.0, 10, false, 0.35)
+		if progress >= 1.0:
+			_complete()
+
+	func _complete() -> void:
+		if state == "done":
+			return
+		state = "done"
+		progress = 1.0
+		if _sprite != null:
+			_sprite.modulate = Color(1.0, 0.92, 0.58)
+		AudioManager.play_at("level_up", global_position, 0.85, 0.08)
+		BurstFX.spawn(get_parent(), global_position + Vector2(0, -24), Color(0.55, 0.96, 1.0), RADIUS * 1.4, 24, true, 0.6)
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if is_instance_valid(e) and e is Enemy and not e.dead:
+				var d: float = (e as Node2D).global_position.distance_to(global_position)
+				if d <= 240.0:
+					var push: Vector2 = ((e as Node2D).global_position - global_position).normalized() * 260.0
+					e.take_hit(28.0, {"knockback": push, "crit": false})
+		completed.emit(self)
+
+	func _draw() -> void:
+		var ring_col: Color
+		if state == "done":
+			ring_col = Color(1.0, 0.85, 0.38, 0.45)
+		elif state == "active":
+			ring_col = Color(0.45, 0.94, 1.0, 0.75 + 0.2 * sin(_pulse * 5.0))
+		else:
+			ring_col = Color(0.68, 0.84, 1.0, 0.42 + 0.12 * sin(_pulse * 2.5))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.72))
+		draw_circle(Vector2.ZERO, RADIUS, Color(ring_col.r, ring_col.g, ring_col.b, 0.06 if state == "idle" else 0.12))
+		draw_arc(Vector2.ZERO, RADIUS, 0.0, TAU, 48, ring_col, 2.5)
+		if state == "active" and progress > 0.01:
+			draw_arc(Vector2.ZERO, RADIUS - 10.0, -PI * 0.5, -PI * 0.5 + TAU * progress, 48, Color(1.0, 0.90, 0.45, 0.95), 4.5)
+		elif state == "done":
+			draw_arc(Vector2.ZERO, RADIUS - 10.0, 0.0, TAU, 40, Color(1.0, 0.88, 0.42, 0.55), 3.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 var _merchant: Interactable = null
 var _merchant_timer: float = 0.0
 var _merchant_times: Array = []
@@ -147,9 +255,18 @@ func _ready() -> void:
 	add_to_group("dungeon")
 	GameManager.start_run()
 	if arena_preset < 0:
-		var pref_b: int = int(SaveManager.data.get("preferred_biome", -1))
-		arena_preset = pref_b if (pref_b >= 0 and pref_b <= 2) else (randi() % 3)
+		# Bioma base único consolidado: Cripta Sombria (preset 0)
+		arena_preset = 0
 	var bdef: Dictionary = DungeonBiomes.get_def(arena_preset)
+	var blay: Dictionary = DungeonBiomes.get_layout(arena_preset)
+	var asz: Vector2 = blay.get("arena_size", Vector2(2560.0, 1664.0))
+	ARENA = Rect2(Vector2.ZERO, asz)
+	_use_abyss = bool(blay.get("use_abyss", false))
+	_walkable_rects = blay.get("walkable_rects", [])
+	_platforms = blay.get("platforms", [])
+	_hero_spawn_pos = blay.get("hero_spawn", ARENA.get_center() + Vector2(0, 80))
+	_extraction_pos = blay.get("extraction_pos", Vector2(ARENA.size.x * 0.5, WALL + 150.0))
+	biome_name = String(bdef.get("name", "Cripta Sombria"))
 	biome_name = String(bdef.get("name", "Cripta Sombria"))
 	var h_iv: float = float(bdef.get("hazard_interval", 0.0))
 	_biome_hazard_t = h_iv if h_iv > 0.0 else 9999.0
@@ -214,81 +331,156 @@ func _build_world() -> void:
 	var tile_tint: Color = bdef["tile_tint"]
 	var fog_tint: Color = bdef["fog_tint"]
 	var wall_tint: Color = bdef["wall_tint"]
-	var base_floor: Sprite2D = MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), ARENA, floor_tint, -20, 2.5)
+	var stone: Texture2D = MapBuilder.tex("floor_stone")
+	var brick: Texture2D = MapBuilder.tex("wall_brick_stone_center")
+	var brick_depth: Texture2D = MapBuilder.tex("wall_brick_stone_center_depth")
+	var dark := Color(0.34, 0.33, 0.42)
 	var floor_sh: Shader = load("res://assets/shaders/floor_breakup.gdshader")
-	if floor_sh != null:
-		var fmat := ShaderMaterial.new()
-		fmat.shader = floor_sh
-		fmat.set_shader_parameter("strength", 0.17)
-		fmat.set_shader_parameter("moisture_tint", 0.09)
-		base_floor.material = fmat
-
-	# Zonas arquitetônicas de marco visual: Praça Central + Fonte + Baú + caminhos de pedra (leading lines)
-	var center: Vector2 = ARENA.get_center()
 	var fountain_pos: Vector2 = blay["fountain_pos"]
 	var chest_pos: Vector2 = blay["chest_pos"]
 
-	var path_tex: Texture2D = MapBuilder.tex("floor_stone_pattern_depth")
-	var path_col := Color(tile_tint.r * 1.08, tile_tint.g * 1.08, tile_tint.b * 1.12, 0.78)
-	for target_pos in [fountain_pos, chest_pos]:
-		var steps: int = 8
-		for si in range(1, steps):
-			var pt: Vector2 = center.lerp(target_pos, float(si) / float(steps))
-			var snapped := Vector2(roundf(pt.x / 64.0) * 64.0 - 48.0, roundf(pt.y / 64.0) * 64.0 - 48.0)
-			MapBuilder.tiled_lit(self, path_tex, Rect2(snapped, Vector2(96, 96)), path_col, -19, 2.6)
+	if _use_abyss:
+		# Fundo de abismo escuro além das bordas da câmera + névoa profunda abaixo das plataformas
+		var abyss_rect := ARENA.grow(960.0)
+		var abyss_bg := ColorRect.new()
+		abyss_bg.position = abyss_rect.position
+		abyss_bg.size = abyss_rect.size
+		abyss_bg.color = Color(0.025, 0.03, 0.052, 1.0)
+		abyss_bg.z_index = -45
+		add_child(abyss_bg)
+		Ambience.add_ground_fog(self, ARENA.grow(400.0), Color(0.16, 0.22, 0.38), 0.30, -35)
 
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(center - Vector2(288, 224), Vector2(576, 448)), Color(0.50, 0.49, 0.60), -19, 2.4)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(center - Vector2(256, 192), Vector2(512, 384)), Color(0.74, 0.72, 0.84), -18, 2.9)
+		# Pontes sobre o abismo (abaixo das plataformas elevadas)
+		for br in blay.get("bridges", []):
+			var b_rect: Rect2 = br["rect"]
+			var b_sp: Sprite2D = MapBuilder.tiled_lit(self, MapBuilder.tex(String(br.get("tex", "floor_stone_pattern_depth"))), b_rect, br.get("tint", tile_tint), -21, 2.5)
+			if floor_sh != null:
+				var bm := ShaderMaterial.new()
+				bm.shader = floor_sh
+				bm.set_shader_parameter("strength", 0.14)
+				bm.set_shader_parameter("moisture_tint", 0.08)
+				b_sp.material = bm
 
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(fountain_pos - Vector2(140, 130), Vector2(280, 260)), Color(0.42, 0.52, 0.66), -19, 2.4)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(fountain_pos - Vector2(126, 116), Vector2(252, 232)), Color(0.72, 0.86, 1.0), -18, 2.8)
+		# Plataformas / macro-setores com elevação visual 2.5D
+		for pl in _platforms:
+			var p_rect: Rect2 = pl["rect"]
+			var elev: int = int(pl.get("elevation", 0))
+			var p_z: int = -19 if elev > 0 else (-21 if elev < 0 else -20)
+			var p_sp: Sprite2D = MapBuilder.tiled_lit(self, MapBuilder.tex(String(pl.get("tex", "floor_stone_pattern"))), p_rect, pl.get("tint", floor_tint), p_z, 2.6)
+			if floor_sh != null:
+				var pm := ShaderMaterial.new()
+				pm.shader = floor_sh
+				pm.set_shader_parameter("strength", 0.17)
+				pm.set_shader_parameter("moisture_tint", 0.09)
+				p_sp.material = pm
+			if elev > 0:
+				var rim := ColorRect.new()
+				rim.position = p_rect.position - Vector2(2, 2)
+				rim.size = p_rect.size + Vector2(4, 4)
+				rim.color = Color(0.55, 0.62, 0.80, 0.18)
+				rim.z_index = p_z - 1
+				add_child(rim)
 
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_sand_inset"), Rect2(chest_pos - Vector2(130, 120), Vector2(260, 240)), Color(0.76, 0.64, 0.44), -19, 2.4)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_tan_large"), Rect2(chest_pos - Vector2(116, 106), Vector2(232, 212)), Color(0.92, 0.82, 0.64), -18, 2.8)
+		# Escadarias entre elevações
+		for st in blay.get("stairs", []):
+			MapBuilder.stair_ramp(self, st["rect"], String(st.get("dir", "up")), MapBuilder.tex("floor_stone_trimsheet"), Color(0.68, 0.70, 0.82), -18)
 
-	# Sombras de oclusão ao longo das paredes externas
-	for ao_rect in [
-		Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, 18),
-		Rect2(WALL, WALL * 1.6, 16, ARENA.size.y - WALL * 2.6),
-		Rect2(ARENA.size.x - WALL - 16, WALL * 1.6, 16, ARENA.size.y - WALL * 2.6),
-	]:
-		var ao := ColorRect.new()
-		ao.position = ao_rect.position
-		ao.size = ao_rect.size
-		ao.color = Color(0.0, 0.0, 0.0, 0.32)
-		ao.z_index = -16
-		add_child(ao)
+		# Colisores estanques + paredões de abismo na borda sul + muretas
+		MapBuilder.build_abyss_borders(self, ARENA, _walkable_rects, brick_depth, MapBuilder.tex("floor_stone_trimsheet"), wall_tint)
 
-	# Névoa rasteira fria sobre o piso (abaixo de props, personagens e antecipações)
-	_fog = Ambience.add_ground_fog(self, Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6), fog_tint, 0.16)
+		# Marcos visuais: Praça Central octogonal, caminhos cardinais, Santuário da Fonte, Baú, Lore & Braseiro
+		var center: Vector2 = _hero_spawn_pos - Vector2(0, 44)
+		var path_tex: Texture2D = MapBuilder.tex("floor_stone_pattern_depth")
+		var path_col := Color(tile_tint.r * 1.08, tile_tint.g * 1.08, tile_tint.b * 1.14, 0.76)
+		for dir_v in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			for si in range(1, 5):
+				var pt: Vector2 = center + dir_v * (120.0 * si)
+				var snapped := Vector2(roundf(pt.x / 64.0) * 64.0 - 48.0, roundf(pt.y / 64.0) * 64.0 - 48.0)
+				MapBuilder.tiled_lit(self, path_tex, Rect2(snapped, Vector2(96, 96)), path_col, -19, 2.6)
 
-	world = Node2D.new()
-	world.y_sort_enabled = true
-	add_child(world)
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(center - Vector2(320, 256), Vector2(640, 512)), Color(0.50, 0.49, 0.60), -19, 2.4)
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(center - Vector2(288, 224), Vector2(576, 448)), Color(0.74, 0.72, 0.84), -18, 2.9)
 
-	# Paredes externas + estandartes e grades na parede norte
-	var brick: Texture2D = MapBuilder.tex("wall_brick_stone_center")
-	var banner: Texture2D = MapBuilder.tex("wall_brick_stone_center_banner")
-	var stone: Texture2D = MapBuilder.tex("floor_stone")
-	var dark := Color(0.34, 0.33, 0.42)
-	MapBuilder.tiled_lit(self, brick, Rect2(0, 0, ARENA.size.x, WALL * 1.6), wall_tint, -18, 3.0)
-	for bx in [512, 1024, 1536, 2048]:
-		MapBuilder.tiled_lit(self, banner, Rect2(bx - 32, 18, 64, WALL * 1.25), Color(0.88, 0.84, 0.92), -17, 3.0)
-	for gx in [384, 896, 1664, 2176]:
-		var grate := Sprite2D.new()
-		grate.texture = MapBuilder.tex("window_square_metal_fortified")
-		grate.position = Vector2(gx, 60)
-		grate.z_index = -16
-		add_child(grate)
-	MapBuilder.tiled_lit(self, stone, Rect2(0, 0, ARENA.size.x, WALL * 0.5), dark, -17, 2.2)
-	MapBuilder.tiled_lit(self, stone, Rect2(0, 0, WALL, ARENA.size.y), dark, -17, 2.2)
-	MapBuilder.tiled_lit(self, stone, Rect2(ARENA.size.x - WALL, 0, WALL, ARENA.size.y), dark, -17, 2.2)
-	MapBuilder.tiled_lit(self, stone, Rect2(0, ARENA.size.y - WALL, ARENA.size.x, WALL), dark, -17, 2.2)
-	MapBuilder.solid_rect(self, Rect2(0, 0, ARENA.size.x, WALL * 1.6))
-	MapBuilder.solid_rect(self, Rect2(0, 0, WALL, ARENA.size.y))
-	MapBuilder.solid_rect(self, Rect2(ARENA.size.x - WALL, 0, WALL, ARENA.size.y))
-	MapBuilder.solid_rect(self, Rect2(0, ARENA.size.y - WALL, ARENA.size.x, WALL))
-	_inner = Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6)
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(fountain_pos - Vector2(140, 130), Vector2(280, 260)), Color(0.42, 0.52, 0.66), -18, 2.4)
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(fountain_pos - Vector2(126, 116), Vector2(252, 232)), Color(0.72, 0.86, 1.0), -17, 2.8)
+
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_sand_inset"), Rect2(chest_pos - Vector2(130, 120), Vector2(260, 240)), Color(0.76, 0.64, 0.44), -19, 2.4)
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_tan_large"), Rect2(chest_pos - Vector2(116, 106), Vector2(232, 212)), Color(0.92, 0.82, 0.64), -18, 2.8)
+
+		_fog = Ambience.add_ground_fog(self, ARENA, fog_tint, 0.15)
+		world = Node2D.new()
+		world.y_sort_enabled = true
+		add_child(world)
+		_inner = ARENA.grow(-WALL)
+	else:
+		var base_floor: Sprite2D = MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), ARENA, floor_tint, -20, 2.5)
+		if floor_sh != null:
+			var fmat := ShaderMaterial.new()
+			fmat.shader = floor_sh
+			fmat.set_shader_parameter("strength", 0.17)
+			fmat.set_shader_parameter("moisture_tint", 0.09)
+			base_floor.material = fmat
+
+		# Zonas arquitetônicas de marco visual: Praça Central + Fonte + Baú + caminhos de pedra (leading lines)
+		var center: Vector2 = ARENA.get_center()
+		var path_tex: Texture2D = MapBuilder.tex("floor_stone_pattern_depth")
+		var path_col := Color(tile_tint.r * 1.08, tile_tint.g * 1.08, tile_tint.b * 1.12, 0.78)
+		for target_pos in [fountain_pos, chest_pos]:
+			var steps: int = 8
+			for si in range(1, steps):
+				var pt: Vector2 = center.lerp(target_pos, float(si) / float(steps))
+				var snapped := Vector2(roundf(pt.x / 64.0) * 64.0 - 48.0, roundf(pt.y / 64.0) * 64.0 - 48.0)
+				MapBuilder.tiled_lit(self, path_tex, Rect2(snapped, Vector2(96, 96)), path_col, -19, 2.6)
+
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(center - Vector2(288, 224), Vector2(576, 448)), Color(0.50, 0.49, 0.60), -19, 2.4)
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(center - Vector2(256, 192), Vector2(512, 384)), Color(0.74, 0.72, 0.84), -18, 2.9)
+
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(fountain_pos - Vector2(140, 130), Vector2(280, 260)), Color(0.42, 0.52, 0.66), -19, 2.4)
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(fountain_pos - Vector2(126, 116), Vector2(252, 232)), Color(0.72, 0.86, 1.0), -18, 2.8)
+
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_sand_inset"), Rect2(chest_pos - Vector2(130, 120), Vector2(260, 240)), Color(0.76, 0.64, 0.44), -19, 2.4)
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_tan_large"), Rect2(chest_pos - Vector2(116, 106), Vector2(232, 212)), Color(0.92, 0.82, 0.64), -18, 2.8)
+
+		# Sombras de oclusão ao longo das paredes externas
+		for ao_rect in [
+			Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, 18),
+			Rect2(WALL, WALL * 1.6, 16, ARENA.size.y - WALL * 2.6),
+			Rect2(ARENA.size.x - WALL - 16, WALL * 1.6, 16, ARENA.size.y - WALL * 2.6),
+		]:
+			var ao := ColorRect.new()
+			ao.position = ao_rect.position
+			ao.size = ao_rect.size
+			ao.color = Color(0.0, 0.0, 0.0, 0.32)
+			ao.z_index = -16
+			add_child(ao)
+
+		# Névoa rasteira fria sobre o piso (abaixo de props, personagens e antecipações)
+		_fog = Ambience.add_ground_fog(self, Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6), fog_tint, 0.16)
+
+		world = Node2D.new()
+		world.y_sort_enabled = true
+		add_child(world)
+
+		# Paredes externas + estandartes e grades na parede norte
+		var banner: Texture2D = MapBuilder.tex("wall_brick_stone_center_banner")
+		MapBuilder.tiled_lit(self, brick, Rect2(0, 0, ARENA.size.x, WALL * 1.6), wall_tint, -18, 3.0)
+		for bx in [512, 1024, 1536, 2048]:
+			MapBuilder.tiled_lit(self, banner, Rect2(bx - 32, 18, 64, WALL * 1.25), Color(0.88, 0.84, 0.92), -17, 3.0)
+		for gx in [384, 896, 1664, 2176]:
+			var grate := Sprite2D.new()
+			grate.texture = MapBuilder.tex("window_square_metal_fortified")
+			grate.position = Vector2(gx, 60)
+			grate.z_index = -16
+			add_child(grate)
+		MapBuilder.tiled_lit(self, stone, Rect2(0, 0, ARENA.size.x, WALL * 0.5), dark, -17, 2.2)
+		MapBuilder.tiled_lit(self, stone, Rect2(0, 0, WALL, ARENA.size.y), dark, -17, 2.2)
+		MapBuilder.tiled_lit(self, stone, Rect2(ARENA.size.x - WALL, 0, WALL, ARENA.size.y), dark, -17, 2.2)
+		MapBuilder.tiled_lit(self, stone, Rect2(0, ARENA.size.y - WALL, ARENA.size.x, WALL), dark, -17, 2.2)
+		MapBuilder.solid_rect(self, Rect2(0, 0, ARENA.size.x, WALL * 1.6))
+		MapBuilder.solid_rect(self, Rect2(0, 0, WALL, ARENA.size.y))
+		MapBuilder.solid_rect(self, Rect2(ARENA.size.x - WALL, 0, WALL, ARENA.size.y))
+		MapBuilder.solid_rect(self, Rect2(0, ARENA.size.y - WALL, ARENA.size.x, WALL))
+		_inner = Rect2(WALL, WALL * 1.6, ARENA.size.x - WALL * 2.0, ARENA.size.y - WALL * 2.6)
 
 	# Blocos internos e pilares carregados de DungeonBiomes
 	_block_rects = blay["block_rects"]
@@ -299,11 +491,13 @@ func _build_world() -> void:
 	for p in _pillars:
 		MapBuilder.prop(world, p, MapBuilder.sprite_tex(pillar_tex_name), 1.0, 22.0, true)
 	nav_grid = ArenaGridNav.new()
-	nav_grid.build(ARENA, _inner, _block_rects, _pillars)
+	nav_grid.build(ARENA, _inner, _block_rects, _pillars, _walkable_rects)
 
-	# Tochas na parede superior (chama pixelfx + brasas + sombras dinâmicas)
-	for x in [256, 768, 1280, 1792, 2304]:
-		var torch: Sprite2D = MapBuilder.prop(world, Vector2(x, 96), MapBuilder.sprite_tex("torch"), 1.2)
+	# Tochas dos setores (ou parede norte no legado)
+	var torch_pts: Array = blay.get("torch_positions", [Vector2(256, 96), Vector2(768, 96), Vector2(1280, 96), Vector2(1792, 96), Vector2(2304, 96)])
+	for ti in range(torch_pts.size()):
+		var tp: Vector2 = torch_pts[ti]
+		var torch: Sprite2D = MapBuilder.prop(world, tp, MapBuilder.sprite_tex("torch"), 1.2)
 		PixelFX.spawn(torch, "torch", Vector2(0, -34), {
 			"loop": true,
 			"scale": Vector2(0.5, 0.5),
@@ -313,36 +507,39 @@ func _build_world() -> void:
 		var embers := EnvUtil.make_embers(Color(1.0, 0.75, 0.3, 0.9), Color(0.95, 0.3, 0.1, 0.0), 10, Vector2(8, 6), 34.0, 1.2)
 		embers.position = Vector2(0, -36)
 		torch.add_child(embers)
-		var cast: bool = x in [256, 1280, 2304]
+		var cast: bool = (ti % 2 == 0)
 		var light: PointLight2D = LightUtil.make_light(Color(1.0, 0.62, 0.3), 0.95, 3.3, cast)
 		light.position = Vector2(0, -10) / 1.2
 		torch.add_child(light)
 		_torches.append(light)
-	for p in [Vector2(320, 1300), Vector2(2200, 300), Vector2(1280, 1500)]:
+	var accent_lights: Array = [Vector2(576, 1440), Vector2(4032, 1152), Vector2(2304, 420), Vector2(2304, 2592)] if _use_abyss else [Vector2(320, 1300), Vector2(2200, 300), Vector2(1280, 1500)]
+	for p in accent_lights:
 		var l2: PointLight2D = LightUtil.make_light(Color(0.45, 0.75, 1.0), 0.75, 3.3)
 		l2.position = p
 		add_child(l2)
 
-	# Braseiros nos cantos da Praça Central + barris nos cantos externos
+	# Braseiros nos cantos da Praça Central + barris nos cantos
+	var center_brazier: Vector2 = (_hero_spawn_pos - Vector2(0, 44)) if _use_abyss else ARENA.get_center()
 	for boff in [Vector2(-240, -172), Vector2(240, -172), Vector2(-240, 172), Vector2(240, 172)]:
-		var bpos: Vector2 = ARENA.get_center() + boff
+		var bpos: Vector2 = center_brazier + boff
 		var br: Sprite2D = MapBuilder.prop(world, bpos, MapBuilder.sprite_tex("brazier"), 1.05, 16.0)
 		PixelFX.spawn(br, "brazier", Vector2(0, -16), {"loop": true, "scale": Vector2(0.48, 0.48), "modulate": Color(1.35, 1.15, 0.9), "z_index": 2})
 		var bl: PointLight2D = LightUtil.make_light(Color(1.0, 0.64, 0.28), 0.75, 2.3)
 		bl.position = Vector2(0, -16)
 		br.add_child(bl)
 		_torches.append(bl)
-	for bp in [Vector2(106, 150), Vector2(150, 146), Vector2(2446, 1560), Vector2(2396, 1574), Vector2(110, 1554)]:
+	var barrel_pts: Array = [Vector2(420, 960), Vector2(470, 956), Vector2(4200, 2080), Vector2(4140, 2100), Vector2(1680, 2780)] if _use_abyss else [Vector2(106, 150), Vector2(150, 146), Vector2(2446, 1560), Vector2(2396, 1574), Vector2(110, 1554)]
+	for bp in barrel_pts:
 		MapBuilder.prop(world, bp, MapBuilder.sprite_tex("barrel"), 1.0, 18.0)
 
-	# Poeira atmosférica flutuante no centro da arena
-	var dust := EnvUtil.make_embers(Color(0.65, 0.72, 0.9, 0.22), Color(0.5, 0.55, 0.75, 0.0), 28, Vector2(960, 560), 12.0, 4.0)
-	dust.position = ARENA.get_center()
+	# Poeira atmosférica flutuante
+	var dust := EnvUtil.make_embers(Color(0.65, 0.72, 0.9, 0.22), Color(0.5, 0.55, 0.75, 0.0), 34 if _use_abyss else 28, Vector2(1400, 820) if _use_abyss else Vector2(960, 560), 12.0, 4.0)
+	dust.position = center_brazier
 	dust.gravity = Vector2(4, -3)
 	dust.z_index = 9
 	add_child(dust)
 
-	# Fonte de Vitalidade e Baú de Relíquias (posicionados conforme preset)
+	# Fonte de Vitalidade e Baú de Relíquias (posicionados conforme layout)
 	_fountain = Interactable.create(world, fountain_pos, MapBuilder.sprite_tex("fountain_active"), "Beber da Fonte de Vitalidade", 1.0, 30.0)
 	_fountain.interact_radius = 95.0
 	_fountain.interacted.connect(_on_fountain)
@@ -362,8 +559,8 @@ func _build_world() -> void:
 	c_motes.position = Vector2(0, -22)
 	_chest.add_child(c_motes)
 
-	# Fragmento de Lore (sul-centro, área livre em todos os 3 presets)
-	var lore_pos := Vector2(ARENA.size.x * 0.5, ARENA.size.y - WALL - 160.0)
+	# Fragmento de Lore
+	var lore_pos: Vector2 = blay.get("lore_pos", Vector2(ARENA.size.x * 0.5, ARENA.size.y - WALL - 160.0))
 	_lore_stone = Interactable.create(world, lore_pos, MapBuilder.sprite_tex("altar_lore"), "Examinar Fragmento de Lore", 0.85, 22.0)
 	_lore_stone.interact_radius = 90.0
 	_lore_stone.interacted.connect(_on_lore_stone)
@@ -389,7 +586,7 @@ func _build_world() -> void:
 	cpl.position = Vector2(0, -28)
 	_challenge_portal.add_child(cpl)
 
-	# Santuário de Bioma exclusivo (Chama / Glacial / Peste)
+	# Santuário de Bioma exclusivo
 	var sh_pos: Vector2 = blay["shrine_pos"]
 	var sh_col: Color = bdef["shrine_color"]
 	_biome_shrine = Interactable.create(world, sh_pos, MapBuilder.sprite_tex(String(bdef.get("shrine_tex", "shrine_flame"))), String(bdef["shrine_prompt"]), 0.88, 22.0)
@@ -399,9 +596,20 @@ func _build_world() -> void:
 	shl.position = Vector2(0, -28)
 	_biome_shrine.add_child(shl)
 
+	# Pilares de Ressonância da Harpa (mecânica espacial inspirada em Gatekeeper)
+	_resonance_pillars.clear()
+	_resonance_done = 0
+	for rp_pos in blay.get("resonance_pillars", []):
+		var rp := ResonancePillar.new()
+		rp.position = rp_pos
+		rp.completed.connect(_on_resonance_completed)
+		world.add_child(rp)
+		_resonance_pillars.append(rp)
+
 	# 3 Armadilhas Rúnicas (detectáveis com WIS >= 3)
 	_traps.clear()
-	for cand in [Vector2(900, 832), Vector2(1660, 832), Vector2(1280, 1100), Vector2(1020, 620), Vector2(1540, 1020)]:
+	var trap_cands: Array = blay.get("trap_cands", [Vector2(900, 832), Vector2(1660, 832), Vector2(1280, 1100), Vector2(1020, 620), Vector2(1540, 1020)])
+	for cand in trap_cands:
 		if _traps.size() >= 3:
 			break
 		if not is_point_blocked(cand) and not is_point_blocked(cand + Vector2(28, 0)) and not is_point_blocked(cand - Vector2(28, 0)):
@@ -413,14 +621,16 @@ func _build_world() -> void:
 
 
 func _build_ambience(fountain_pos: Vector2 = Vector2(330, 1340), chest_pos: Vector2 = Vector2(2240, 260)) -> void:
-	# Feixes de luz fria entrando pelas grades da parede norte
+	# Feixes de luz fria entrando de aberturas altas
+	var shaft_xs: Array = [1920, 2304, 2688, 768, 3840] if _use_abyss else [384, 896, 1664, 2176]
+	var shaft_y: float = 200.0 if _use_abyss else 92.0
 	var gi: int = 0
-	for gx in [384, 896, 1664, 2176]:
-		Ambience.add_light_shaft(self, Vector2(gx, 92), 470.0, 150.0 if gi % 2 == 0 else -130.0, 40.0, 160.0, Color(0.62, 0.76, 1.0), 0.12, gi * 1.9)
+	for gx in shaft_xs:
+		Ambience.add_light_shaft(self, Vector2(gx, shaft_y), 470.0, 150.0 if gi % 2 == 0 else -130.0, 40.0, 160.0, Color(0.62, 0.76, 1.0), 0.11, gi * 1.9)
 		gi += 1
-	# Decalques de chão: rachaduras, entulho, ossos, musgo e poças (baixo contraste)
+	# Decalques de chão sobre áreas caminháveis (rachaduras, entulho, ossos, musgo e poças)
 	var avoid := func(p: Vector2) -> bool:
-		if is_point_blocked(p) or not _inner.grow(-24.0).has_point(p):
+		if is_point_blocked(p) or is_point_blocked(p + Vector2(22, 0)) or is_point_blocked(p - Vector2(22, 0)) or is_point_blocked(p + Vector2(0, 22)) or is_point_blocked(p - Vector2(0, 22)):
 			return true
 		for r in _block_rects:
 			if r.grow(28.0).has_point(p):
@@ -428,14 +638,18 @@ func _build_ambience(fountain_pos: Vector2 = Vector2(330, 1340), chest_pos: Vect
 		for c in _pillars:
 			if p.distance_to(c) < 56.0:
 				return true
-		return p.distance_to(fountain_pos) < 130.0 or p.distance_to(chest_pos) < 120.0 or p.distance_to(ARENA.get_center()) < 150.0
-	Ambience.scatter_decals(self, _inner, {"crack": 6, "rubble": 5, "bones": 2, "moss": 3, "puddle": 2}, {"crack": 3, "rubble": 3, "bones": 2, "moss": 2, "puddle": 2}, 95, 4242, avoid, Color(0.92, 0.92, 1.0, 0.85))
-	# Teias nos quatro cantos internos
-	var web_mod := Color(0.8, 0.84, 0.95, 0.55)
-	Ambience.add_cobweb(self, Vector2(WALL, WALL * 1.6), false, false, web_mod)
-	Ambience.add_cobweb(self, Vector2(ARENA.size.x - WALL, WALL * 1.6), true, false, web_mod)
-	Ambience.add_cobweb(self, Vector2(WALL, ARENA.size.y - WALL), false, true, web_mod)
-	Ambience.add_cobweb(self, Vector2(ARENA.size.x - WALL, ARENA.size.y - WALL), true, true, web_mod)
+		return p.distance_to(fountain_pos) < 130.0 or p.distance_to(chest_pos) < 120.0 or p.distance_to(_hero_spawn_pos) < 150.0
+	if _use_abyss:
+		for pl in _platforms:
+			var pr: Rect2 = pl["rect"]
+			Ambience.scatter_decals(self, pr.grow(-32.0), {"crack": 6, "rubble": 5, "bones": 2, "moss": 3, "puddle": 2}, {"crack": 3, "rubble": 3, "bones": 2, "moss": 2, "puddle": 2}, 42, 4242 + int(pr.position.x), avoid, Color(0.92, 0.92, 1.0, 0.85))
+	else:
+		Ambience.scatter_decals(self, _inner, {"crack": 6, "rubble": 5, "bones": 2, "moss": 3, "puddle": 2}, {"crack": 3, "rubble": 3, "bones": 2, "moss": 2, "puddle": 2}, 95, 4242, avoid, Color(0.92, 0.92, 1.0, 0.85))
+		var web_mod := Color(0.8, 0.84, 0.95, 0.55)
+		Ambience.add_cobweb(self, Vector2(WALL, WALL * 1.6), false, false, web_mod)
+		Ambience.add_cobweb(self, Vector2(ARENA.size.x - WALL, WALL * 1.6), true, false, web_mod)
+		Ambience.add_cobweb(self, Vector2(WALL, ARENA.size.y - WALL), false, true, web_mod)
+		Ambience.add_cobweb(self, Vector2(ARENA.size.x - WALL, ARENA.size.y - WALL), true, true, web_mod)
 
 
 func _update_ambience(delta: float) -> void:
@@ -467,7 +681,7 @@ func _spawn_hero() -> void:
 		hero = HeroCleric.new()
 	else:
 		hero = HeroAzlan.new()
-	hero.position = ARENA.get_center() + Vector2(0, 80)
+	hero.position = _hero_spawn_pos
 	world.add_child(hero)
 	hero.set_camera_limits(ARENA)
 	hero.set_light_enabled(true)
@@ -498,9 +712,20 @@ func _build_ui() -> void:
 	add_child(BalanceOverlay.new())
 
 
-# ─── Colisão lógica (projéteis) ──────────────────────────────────────────────
-func is_point_blocked(p: Vector2) -> bool:
-	if not _inner.has_point(p):
+# ─── Colisão lógica (movimento vs projéteis/LoS) ────────────────────────────────
+func is_point_walkable(p: Vector2) -> bool:
+	if not _walkable_rects.is_empty():
+		for wr in _walkable_rects:
+			if (wr as Rect2).has_point(p):
+				return true
+		return false
+	return _inner.has_point(p)
+
+
+func is_point_solid(p: Vector2) -> bool:
+	if not ARENA.has_point(p):
+		return true
+	if _walkable_rects.is_empty() and not _inner.has_point(p):
 		return true
 	for r in _block_rects:
 		if r.has_point(p):
@@ -509,6 +734,10 @@ func is_point_blocked(p: Vector2) -> bool:
 		if p.distance_to(c) < 24.0:
 			return true
 	return false
+
+
+func is_point_blocked(p: Vector2) -> bool:
+	return (not is_point_walkable(p)) or is_point_solid(p)
 
 
 func get_nav_direction(from_pos: Vector2, to_pos: Vector2) -> Vector2:
@@ -678,17 +907,32 @@ func _hp_scale() -> float:
 
 
 func _find_spawn_point() -> Vector2:
-	for attempt in range(14):
+	for attempt in range(18):
 		var ang: float = randf() * TAU
-		var dist: float = randf_range(560.0, 820.0)
+		var dist: float = randf_range(540.0, 820.0)
 		var p: Vector2 = hero.global_position + Vector2.from_angle(ang) * dist
-		var safe: Rect2 = _inner.grow(-30.0)
-		if not safe.has_point(p):
-			continue
-		if is_point_blocked(p) or is_point_blocked(p + Vector2(0, -20)):
+		if not _is_spawn_safe(p):
 			continue
 		return p
+	if not _platforms.is_empty():
+		var sorted_plats: Array = _platforms.duplicate()
+		sorted_plats.sort_custom(func(a, b): return (a["rect"] as Rect2).get_center().distance_squared_to(hero.global_position) < (b["rect"] as Rect2).get_center().distance_squared_to(hero.global_position))
+		for pl in sorted_plats:
+			var pr: Rect2 = (pl["rect"] as Rect2).grow(-48.0)
+			for _j in range(8):
+				var cand := Vector2(randf_range(pr.position.x, pr.end.x), randf_range(pr.position.y, pr.end.y))
+				if cand.distance_to(hero.global_position) >= 340.0 and _is_spawn_safe(cand):
+					return cand
 	return Vector2.INF
+
+
+func _is_spawn_safe(p: Vector2) -> bool:
+	if is_point_blocked(p):
+		return false
+	for off in [Vector2(28, 0), Vector2(-28, 0), Vector2(0, 28), Vector2(0, -28)]:
+		if is_point_blocked(p + off):
+			return false
+	return true
 
 
 func spawn_enemy(type_id: String, pos: Vector2) -> Enemy:
@@ -710,13 +954,13 @@ func spawn_enemy_near(type_id: String, center: Vector2, radius: float) -> void:
 func _spawn_boss(boss_type: String = "boss") -> void:
 	_boss_spawned = true
 	var pos: Vector2 = Vector2.INF
-	for attempt in range(20):
-		var p: Vector2 = hero.global_position + Vector2.from_angle(randf() * TAU) * 430.0
-		if _inner.grow(-80.0).has_point(p) and not is_point_blocked(p):
+	for attempt in range(28):
+		var p: Vector2 = hero.global_position + Vector2.from_angle(randf() * TAU) * randf_range(360.0, 460.0)
+		if _is_spawn_safe(p):
 			pos = p
 			break
 	if pos == Vector2.INF:
-		pos = ARENA.get_center()
+		pos = _hero_spawn_pos
 	_boss = BossZombieElite.new()
 	var endless_mult: float = (1.0 + float(_endless_cycle) * 0.45) if (RunData.run_mode == "endless" and _endless_cycle > 0) else 1.0
 	_boss.setup(boss_type, endless_mult, hero)
@@ -734,10 +978,11 @@ func _spawn_boss(boss_type: String = "boss") -> void:
 func spawn_merchant_event() -> void:
 	if _merchant != null and is_instance_valid(_merchant):
 		return
-	var pos: Vector2 = ARENA.get_center() + Vector2(randf_range(-180, 180), randf_range(-120, 120))
-	for attempt in range(12):
-		var cand: Vector2 = ARENA.get_center() + Vector2.from_angle(randf() * TAU) * randf_range(120.0, 320.0)
-		if _inner.grow(-60.0).has_point(cand) and not is_point_blocked(cand):
+	var anchor: Vector2 = _hero_spawn_pos if _use_abyss else ARENA.get_center()
+	var pos: Vector2 = anchor + Vector2(randf_range(-160, 160), randf_range(-120, 120))
+	for attempt in range(14):
+		var cand: Vector2 = anchor + Vector2.from_angle(randf() * TAU) * randf_range(120.0, 320.0)
+		if _is_spawn_safe(cand):
 			pos = cand
 			break
 	_merchant = Interactable.create(world, pos, MapBuilder.sprite_tex("chest_closed"), "Negociar com Mercador Errante", 0.9, 20.0)
@@ -769,7 +1014,7 @@ func _on_merchant(_h: Node) -> void:
 func spawn_extraction_portal() -> void:
 	if _extraction_portal != null and is_instance_valid(_extraction_portal):
 		return
-	var ppos := Vector2(ARENA.size.x * 0.5, WALL + 150.0)
+	var ppos: Vector2 = _extraction_pos
 	_extraction_portal = Interactable.create(world, ppos, MapBuilder.sprite_tex("altar_3"), "Extrair com 100% do loot [Cristal de Fuga]", 0.9, 24.0)
 	_extraction_portal.sprite.modulate = Color(0.45, 0.96, 1.0)
 	_extraction_portal.interact_radius = 105.0
@@ -917,6 +1162,13 @@ func _on_enemy_killed(enemy: Node) -> void:
 		if not hero.is_ultimate_active():
 			RunData.ultimate_charge = minf(100.0, RunData.ultimate_charge + 1.5)
 			EventBus.emit_signal("ultimate_charge_changed", RunData.ultimate_charge)
+	if enemy != null and enemy is Node2D:
+		for rp in _resonance_pillars:
+			if is_instance_valid(rp) and rp.state == "active":
+				var ep_r: Vector2 = (enemy as Node2D).global_position
+				var near_rp: bool = ep_r.distance_to(rp.global_position) <= 175.0 or (hero != null and is_instance_valid(hero) and hero.global_position.distance_to(rp.global_position) <= 145.0)
+				if near_rp:
+					rp.add_kill_boost()
 	if enemy != null:
 		RunData.record_enemy_kill(String(enemy.get("type_id")))
 	if bounty_active:
@@ -1151,11 +1403,26 @@ func _update_hints() -> void:
 	if t > 22.0:
 		_hint_once("active", "[%s] %s: use sua Habilidade Ativa tática contra a horda." % [GameManager.describe_action("active_skill"), String(hm["active"])], 5.0)
 	if t > 50.0 and _chest.enabled:
-		_hint_once("chest", "Um baú de arma brilha a nordeste. Chegue perto e use [%s]." % GameManager.describe_action("interact"), 6.0)
+		_hint_once("chest", "Um baú de relíquias brilha na ala leste. Explore pelas pontes e use [%s]." % GameManager.describe_action("interact"), 6.0)
 	if RunData.hp < RunData.max_hp * 0.4 and _fountain.enabled:
-		_hint_once("fountain", "Vida baixa! A Fonte de Vitalidade fica a sudoeste.", 4.0)
+		_hint_once("fountain", "Vida baixa! A Fonte de Vitalidade fica %s." % ("no Platô Oeste" if _use_abyss else "a sudoeste"), 4.0)
 	if not _boss_spawned and t >= boss_time - 30.0:
 		_hint_once("boss_soon_%d" % boss_index, "Algo desperta nas profundezas... o chefe chega em 30 segundos.", 4.0)
+
+
+func _on_resonance_completed(_pillar: Node2D) -> void:
+	_resonance_done += 1
+	RunData.add_gold(25)
+	on_xp_collected(15)
+	RunData.ultimate_charge = minf(100.0, RunData.ultimate_charge + 20.0)
+	EventBus.emit_signal("ultimate_charge_changed", RunData.ultimate_charge)
+	if _resonance_done >= _resonance_pillars.size() and not _resonance_pillars.is_empty():
+		RunData.rerolls_left += 1
+		EventBus.emit_signal("hint_requested", "HARMONIA DA CRIPTA (%d/%d): +1 Reroll e Baú da Ressonância!" % [_resonance_done, _resonance_pillars.size()], 6.0)
+		if not _ending and _choice_mode == "":
+			_open_chest_choice()
+	else:
+		EventBus.emit_signal("hint_requested", "Pilar de Ressonância (%d/%d) sintonizado! +25 Ouro · +15 XP · +20%% Ult." % [_resonance_done, _resonance_pillars.size()], 5.0)
 
 
 # ─── Fim da run ──────────────────────────────────────────────────────────────

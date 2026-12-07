@@ -55,6 +55,17 @@ AZLAN_WEAPON_TIPS = {
 }
 
 
+# Pontas de conjuração (mãos/centelhas) auditadas nas poses de impacto (frame 2) de Edwin
+EDWIN_CAST_TIPS = {
+    "attack_down.png": {2: [0, -102]},
+    "attack_up.png": {2: [0, -146]},
+    "attack_side.png": {2: [52, -104]},
+    "dwarf/attack_down.png": {2: [36, -68]},
+    "dwarf/attack_up.png": {2: [12, -104]},
+    "dwarf/attack_side.png": {2: [56, -68]},
+}
+
+
 def is_magenta_halo(r: int, g: int, b: int, a: int) -> bool:
     if a == 0:
         return False
@@ -225,7 +236,7 @@ def infer_cols(rel_path: str, w: int, h: int) -> int:
     return 4
 
 
-def process_directory(root_dir: str) -> None:
+def process_directory(root_dir: str, skip_halo_clean: bool = False) -> None:
     root_dir = os.path.abspath(root_dir)
     if not os.path.isdir(root_dir):
         raise SystemExit(f"Diretório não encontrado: {root_dir}")
@@ -250,10 +261,11 @@ def process_directory(root_dir: str) -> None:
         fw = w // cols
 
         changed = False
-        halo_cnt = clean_magenta_halos(im)
-        if halo_cnt > 0:
-            total_halo_px += halo_cnt
-            changed = True
+        if not skip_halo_clean:
+            halo_cnt = clean_magenta_halos(im)
+            if halo_cnt > 0:
+                total_halo_px += halo_cnt
+                changed = True
 
         if rel.endswith("sword/atk_h_side.png"):
             if repair_azlan_sword_atk_h_side(im):
@@ -263,7 +275,7 @@ def process_directory(root_dir: str) -> None:
         if changed:
             im.save(full_path)
 
-        overrides = AZLAN_WEAPON_TIPS.get(rel, {})
+        overrides = AZLAN_WEAPON_TIPS.get(rel, EDWIN_CAST_TIPS.get(rel, {}))
         atk_sheet = is_attack_sheet(rel) or bool(overrides)
         frames_data = []
         for i in range(cols):
@@ -304,6 +316,7 @@ def process_directory(root_dir: str) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Uso: python tools/normalize_spritesheets.py <diretorio_personagem>")
+        print("Uso: python tools/normalize_spritesheets.py <diretorio_personagem> [--no-halo-clean]")
         sys.exit(1)
-    process_directory(sys.argv[1])
+    skip_halo = "--no-halo-clean" in sys.argv[2:]
+    process_directory(sys.argv[1], skip_halo_clean=skip_halo)

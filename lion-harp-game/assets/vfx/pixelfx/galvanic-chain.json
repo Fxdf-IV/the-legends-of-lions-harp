@@ -1,0 +1,856 @@
+{
+ "frames": [
+  {
+   "filename": "galvanic-chain 0.png",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 1.png",
+   "frame": {
+    "x": 262,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 2.png",
+   "frame": {
+    "x": 524,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 3.png",
+   "frame": {
+    "x": 786,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 4.png",
+   "frame": {
+    "x": 1048,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 5.png",
+   "frame": {
+    "x": 1310,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 6.png",
+   "frame": {
+    "x": 0,
+    "y": 72,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 7.png",
+   "frame": {
+    "x": 262,
+    "y": 72,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 8.png",
+   "frame": {
+    "x": 524,
+    "y": 72,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 9.png",
+   "frame": {
+    "x": 786,
+    "y": 72,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 10.png",
+   "frame": {
+    "x": 1048,
+    "y": 72,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 11.png",
+   "frame": {
+    "x": 1310,
+    "y": 72,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 12.png",
+   "frame": {
+    "x": 0,
+    "y": 144,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 13.png",
+   "frame": {
+    "x": 262,
+    "y": 144,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 14.png",
+   "frame": {
+    "x": 524,
+    "y": 144,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 15.png",
+   "frame": {
+    "x": 786,
+    "y": 144,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 16.png",
+   "frame": {
+    "x": 1048,
+    "y": 144,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 17.png",
+   "frame": {
+    "x": 1310,
+    "y": 144,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 18.png",
+   "frame": {
+    "x": 0,
+    "y": 216,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 19.png",
+   "frame": {
+    "x": 262,
+    "y": 216,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 20.png",
+   "frame": {
+    "x": 524,
+    "y": 216,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 21.png",
+   "frame": {
+    "x": 786,
+    "y": 216,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 22.png",
+   "frame": {
+    "x": 1048,
+    "y": 216,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 23.png",
+   "frame": {
+    "x": 1310,
+    "y": 216,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 24.png",
+   "frame": {
+    "x": 0,
+    "y": 288,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 25.png",
+   "frame": {
+    "x": 262,
+    "y": 288,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 26.png",
+   "frame": {
+    "x": 524,
+    "y": 288,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 27.png",
+   "frame": {
+    "x": 786,
+    "y": 288,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 28.png",
+   "frame": {
+    "x": 1048,
+    "y": 288,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 29.png",
+   "frame": {
+    "x": 1310,
+    "y": 288,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 30.png",
+   "frame": {
+    "x": 0,
+    "y": 360,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  },
+  {
+   "filename": "galvanic-chain 31.png",
+   "frame": {
+    "x": 262,
+    "y": 360,
+    "w": 262,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 262,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 262,
+    "h": 72
+   },
+   "pivot": {
+    "x": 0.06870229007633588,
+    "y": 0.8055555555555556
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "pixellab-vfx-workbench",
+  "image": "galvanic-chain.png",
+  "format": "RGBA8888",
+  "pixelfx": {
+   "id": "edwin/galvanic-chain",
+   "name": "galvanic-chain",
+   "fps": 20,
+   "loop": false,
+   "frames": 32,
+   "frameSize": [
+    262,
+    72
+   ],
+   "pivot": [
+    18,
+    58
+   ]
+  }
+ }
+}

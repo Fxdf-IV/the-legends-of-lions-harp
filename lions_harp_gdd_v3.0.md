@@ -131,7 +131,7 @@ Cada herói carrega a Ultimate de forma diferente, reforçando sua identidade de
 | Herói | Condição de Carga | Justificativa |
 | --- | --- | --- |
 | Azlan (Fighter) | Abates e alternâncias após dano válido; impedir carga ao alternar parado. | Reforça a mecânica de troca de armas |
-| Mago (Arcanista) | Acúmulos de Mana gerados pela Passiva | Loop perfeito com o Fluxo Arcano |
+| Edwin (Mago de Magia Selvagem) | Acúmulos de Mana gerados pela Passiva | Loop perfeito com o Fluxo Arcano |
 | Rogue (Assassino) | Críticos e ataques pelas costas | Incentiva posicionamento ativo |
 | Paladino (Tanque) | Dano recebido (não abates) | Recompensa ficar no front — identidade de tanque |
 | Clérigo (Suporte) | Curas realizadas + dano ao alvo marcado | Equilibra as duas funções do herói |
@@ -155,14 +155,14 @@ O jogo completo prevê os cinco heróis abaixo, com disponibilidade e desbloquei
 | Ultimate | Desafiando a Morte — Imortalidade por X segundos. Ataques curam HP fixo durante a duração. Carga: abates + alternâncias de arma. |
 | Design | Herói de entrada ideal. A Maestria de Troca ensina a mecânica central de 3 armas organicamente. Nível de habilidade: Baixo. |
 
-| 2. Mago<br>Arcanista  ·  Atributos Primários: INT / WIS |  |
+| 2. Edwin<br>Humano Mago de Magia Selvagem  ·  Atributos Primários: INT / WIS |  |
 | --- | --- |
 | Atributos | FOR —  DEX —  CON ↓  INT ↑↑↑  WIS ↑  CHA ↑ |
 | Dash | Blink Arcano — Teleporte instantâneo que ignora colisões. Distância e recarga escalam com INT. |
 | Passiva | Fluxo Arcano — Magias geram Acúmulos de Mana. A cada X acúmulos, a próxima Ativa tem poder dobrado. Escala com +CHA; -INT. |
 | Ativa | Onda de Choque — Explosão circular. Dano em área + empurra inimigos baseado em WIS. Controle de espaço primário. Escala com INT. |
-| Ultimate | Chuva de Meteoros — Série de impactos em área. Dano massivo + zonas de fogo persistentes. Carga: acúmulos de Mana. |
-| Design | Canhão de vidro de alta habilidade. Ensina posicionamento por ter pouca defesa, e limpa hordas de inimigos com facilidade. Nível de habilidade: Baixo-Médio. |
+| Ultimate | Surto de Magia Selvagem — Sorteia 1 entre 5 efeitos (trava de 1× por run para Anão): Chuva de Meteoros (26,33%), Rajada Prismática (26,33%), Ignição Espontânea & Reflexos (25,00%), Engasgo de Graxa & Mísseis Erráticos (19,33%) ou Polimorfia Selvagem: Anão (3,00%, transforma Edwin em um anão estressado com hurtbox ~28% menor mantendo 100% seu kit normal de magias). Carga: acúmulos de Mana. |
+| Design | Canhão de vidro caótico e versátil. Ensina posicionamento por ter pouca defesa, com surtos de alto impacto e improviso tático. Nível de habilidade: Baixo-Médio. |
 
 | 3. Rogue<br>Assassino de Sombras  ·  Atributos Primários: DEX / FOR |  |
 | --- | --- |

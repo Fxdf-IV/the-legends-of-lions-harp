@@ -1,10 +1,24 @@
 # scripts/tavern/tavern.gd
-# Taverna Lion's Harp: cômodo navegável com Forja, Altar e porta para a dungeon.
-# Compras persistem (SaveManager) e mudam o ambiente: fogo da forja e brilho do altar.
+# Taverna Lion's Harp: cômodo navegável com arquitetura em 5 níveis (GDD §10).
+# Nível 1 ("Ruína Humilde") começa pobre e enxuto (Forja, Altar, Boneco, Porta, Borin e Garrett);
+# níveis 2..5 restauram alas, iluminação, tapetes e abrem vagas para futuros NPCs frequentadores.
 extends Node2D
 
-const ROOM: Rect2 = Rect2(0, 0, 1600, 960)
-const WALL_H: float = 150.0
+const ROOM: Rect2 = Rect2(0, 0, 1728, 1024)
+const WALL_H: float = 156.0
+
+# Posições reservadas para futuros NPCs genéricos frequentadores (desbloqueadas por nível 2..5)
+const PATRON_SLOTS: Array = [
+	{"min_level": 2, "pos": Vector2(690, 690)},
+	{"min_level": 2, "pos": Vector2(1010, 720)},
+	{"min_level": 3, "pos": Vector2(730, 770)},
+	{"min_level": 3, "pos": Vector2(970, 640)},
+	{"min_level": 4, "pos": Vector2(560, 740)},
+	{"min_level": 4, "pos": Vector2(1140, 650)},
+	{"min_level": 5, "pos": Vector2(850, 860)},
+	{"min_level": 5, "pos": Vector2(460, 310)},
+	{"min_level": 5, "pos": Vector2(1240, 320)},
+]
 
 const STATIONS: Dictionary = {
 	"forge": {
@@ -35,6 +49,7 @@ var _chronicle: Interactable
 var _hero_room: Interactable
 var _caravan: Interactable
 var _relic_shrine: Interactable
+var _renovation: Interactable
 var _borin: Interactable
 var _garrett: Interactable
 var _bard: Interactable
@@ -44,6 +59,8 @@ var _bard_rig: CharacterRig2D
 var _forge_light: PointLight2D
 var _altar_light: PointLight2D
 var _kitchen_light: PointLight2D
+var _cm: CanvasModulate
+var _title_label: Label
 var _forge_fx: AnimatedSprite2D
 var _forge_embers: CPUParticles2D
 var _altar_embers: CPUParticles2D
@@ -72,38 +89,60 @@ func _ready() -> void:
 	_build_ui()
 	_refresh_visuals()
 	AudioManager.play_music("music_tavern")
+	var t_lvl: int = SaveManager.get_tavern_level()
 	if SaveManager.get_value("runs") == 0:
 		var hname0: String = String(RunData.get_hero_meta(String(SaveManager.data.get("selected_hero", "azlan"))).get("name", "Azlan"))
-		_show_hint("Bem-vindo à Lion's Harp, %s. Teste combos no Boneco de Treino ou use a porta ao norte." % hname0)
+		if t_lvl <= 1:
+			_show_hint("Bem-vindo à Lion's Harp, %s. A estalagem está em ruínas — use Forja, Altar, Boneco ou a porta norte." % hname0)
+		else:
+			_show_hint("Bem-vindo à Lion's Harp, %s. Teste combos no Boneco de Treino ou use a porta ao norte." % hname0)
 	else:
-		_show_hint("De volta à taverna. Gaste ouro/sucata/XP, ou treine combos e trocas [1/2/3] no Boneco.")
+		_show_hint("De volta à taverna (Nv %d). Fale com Garrett/Livro de Obras ou treine no Boneco." % t_lvl)
 
 
 func _build_room() -> void:
-	EnvUtil.add_world_environment(self, 0.12, 0.62, 1.18)
+	var t_lvl: int = SaveManager.get_tavern_level()
+	EnvUtil.add_world_environment(self, 0.12, 0.58 if t_lvl <= 1 else 0.62, 1.12 if t_lvl <= 1 else 1.18)
 	EnvUtil.add_hd2d_tilt_shift(self, 0.55)
-	EnvUtil.add_atmospheric_vignette(self, 0.30, Color(0.04, 0.02, 0.01))
+	EnvUtil.add_atmospheric_vignette(self, 0.42 if t_lvl <= 1 else 0.30, Color(0.03, 0.02, 0.02))
 
-	var cm := CanvasModulate.new()
-	cm.color = Color(0.50, 0.44, 0.40)
-	add_child(cm)
+	# Iluminação ambiente evolui da penumbra fria (Nv 1) até o calor dourado (Nv 5)
+	var cm_levels := {
+		1: Color(0.36, 0.34, 0.37),
+		2: Color(0.43, 0.39, 0.38),
+		3: Color(0.49, 0.43, 0.40),
+		4: Color(0.53, 0.46, 0.41),
+		5: Color(0.57, 0.50, 0.43),
+	}
+	_cm = CanvasModulate.new()
+	_cm.color = cm_levels.get(t_lvl, cm_levels[1])
+	add_child(_cm)
+
 	var wood: Texture2D = MapBuilder.tex("floor_wood_planks")
-	MapBuilder.tiled_lit(self, wood, ROOM, Color(0.92, 0.84, 0.76), -20, 2.4)
-	# Tábuas envelhecidas esparsas para quebrar a repetição do piso
+	var floor_mod := Color(0.74, 0.69, 0.65) if t_lvl <= 1 else Color(0.92, 0.84, 0.76)
+	MapBuilder.tiled_lit(self, wood, ROOM, floor_mod, -20, 2.4)
+	# Tábuas envelhecidas: abundantes no Nível 1 ("pobre"), mais raras conforme a reforma avança
 	var dmg_wood: Texture2D = MapBuilder.tex("floor_wood_planks_damaged")
-	for p in [Vector2(192, 320), Vector2(448, 704), Vector2(704, 256), Vector2(1024, 384), Vector2(1216, 704), Vector2(640, 832)]:
-		MapBuilder.tiled_lit(self, dmg_wood, Rect2(p, Vector2(128, 64)), Color(0.84, 0.76, 0.68), -19, 2.5)
+	var dmg_spots: Array = [
+		Vector2(192, 320), Vector2(448, 704), Vector2(704, 256), Vector2(1024, 384),
+		Vector2(1216, 704), Vector2(640, 832), Vector2(512, 448), Vector2(832, 320),
+		Vector2(960, 576), Vector2(1344, 320), Vector2(320, 768), Vector2(1088, 832),
+	]
+	var dmg_count: int = dmg_spots.size() if t_lvl == 1 else (7 if t_lvl == 2 else (4 if t_lvl == 3 else 2))
+	for di in range(dmg_count):
+		MapBuilder.tiled_lit(self, dmg_wood, Rect2(dmg_spots[di], Vector2(128, 64)), Color(0.76, 0.68, 0.62) if t_lvl <= 1 else Color(0.84, 0.76, 0.68), -19, 2.5)
 
 	# Parede norte com enxaimel variado e viga de rodapé
-	MapBuilder.tiled_lit(self, MapBuilder.tex("wall_timber_structure"), Rect2(0, 0, ROOM.size.x, WALL_H), Color(0.95, 0.88, 0.8), -18, 2.8)
+	var wall_mod := Color(0.78, 0.74, 0.70) if t_lvl <= 1 else Color(0.95, 0.88, 0.80)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("wall_timber_structure"), Rect2(0, 0, ROOM.size.x, WALL_H), wall_mod, -18, 2.8)
 	var wall_cross: Texture2D = MapBuilder.tex("wall_timber_structure_cross")
 	var wall_diag: Texture2D = MapBuilder.tex("wall_timber_structure_diagonal")
-	for x in [128, 384, 640, 960, 1216, 1408]:
+	for x in [128, 384, 640, 1088, 1344, 1536]:
 		var wt: Texture2D = wall_cross if (int(x / 128) % 2 == 0) else wall_diag
-		MapBuilder.tiled_lit(self, wt, Rect2(x, 12, 128, WALL_H - 24), Color(0.94, 0.86, 0.78), -17, 2.8)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("wall_wood_trimsheet"), Rect2(48, WALL_H - 18, ROOM.size.x - 96, 18), Color(0.65, 0.52, 0.42), -16, 2.2)
+		MapBuilder.tiled_lit(self, wt, Rect2(x, 12, 128, WALL_H - 24), wall_mod, -17, 2.8)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("wall_wood_trimsheet"), Rect2(48, WALL_H - 18, ROOM.size.x - 96, 18), Color(0.55, 0.44, 0.36) if t_lvl <= 1 else Color(0.68, 0.54, 0.42), -16, 2.2)
 
-	var dark := Color(0.35, 0.25, 0.2)
+	var dark := Color(0.28, 0.21, 0.18) if t_lvl <= 1 else Color(0.35, 0.25, 0.2)
 	var trim: Texture2D = MapBuilder.tex("floor_wood_planks_wide")
 	MapBuilder.tiled_lit(self, trim, Rect2(0, 0, 48, ROOM.size.y), dark, -17, 2.2)
 	MapBuilder.tiled_lit(self, trim, Rect2(ROOM.size.x - 48, 0, 48, ROOM.size.y), dark, -17, 2.2)
@@ -116,56 +155,82 @@ func _build_room() -> void:
 	# Sombra de contato da parede norte
 	var north_ao := ColorRect.new()
 	north_ao.position = Vector2(48, WALL_H)
-	north_ao.size = Vector2(ROOM.size.x - 96, 18)
-	north_ao.color = Color(0.0, 0.0, 0.0, 0.35)
+	north_ao.size = Vector2(ROOM.size.x - 96, 20)
+	north_ao.color = Color(0.0, 0.0, 0.0, 0.42 if t_lvl <= 1 else 0.34)
 	north_ao.z_index = -18
 	add_child(north_ao)
 
-	# Base de pedra da Forja (Oeste) e Dáis sagrado do Altar (Leste)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(170, 355, 340, 230), Color(0.55, 0.50, 0.46), -19, 2.4)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern"), Rect2(182, 367, 316, 206), Color(0.84, 0.78, 0.72), -18, 2.8)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(1150, 355, 300, 230), Color(0.45, 0.52, 0.62), -19, 2.4)
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(1162, 367, 276, 206), Color(0.75, 0.85, 0.98), -18, 2.8)
+	# Bases de zona: pedra gasta da Forja (Oeste), nicho frio do Altar (Leste) e chão batido do Treino (Sudeste)
+	var forge_trim_col := Color(0.42, 0.39, 0.37) if t_lvl <= 1 else Color(0.55, 0.50, 0.46)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(140, 390, 350, 240), forge_trim_col, -19, 2.4)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth" if t_lvl <= 1 else "floor_stone_pattern"), Rect2(152, 402, 326, 216), Color(0.66, 0.62, 0.59) if t_lvl <= 1 else Color(0.84, 0.78, 0.72), -18, 2.8)
 
-	# Passadeira até a porta da dungeon + tapete central ornamentado
-	# Tapetes tecidos em pixel art (borda dourada, losangos e franjas) no lugar de retângulos lisos
-	for rug_def in [["rug_runner", Vector2(744, WALL_H), -19], ["rug_main", Vector2(548, 528), -18]]:
-		var rug := Sprite2D.new()
-		rug.texture = MapBuilder.sprite_tex(rug_def[0])
-		rug.centered = false
-		rug.position = rug_def[1]
-		rug.scale = Vector2(4.0, 4.0)
-		rug.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		rug.modulate = Color(0.95, 0.9, 0.88)
-		rug.z_index = rug_def[2]
-		add_child(rug)
-	var rug_shadow := ColorRect.new()
-	rug_shadow.position = Vector2(552, 852)
-	rug_shadow.size = Vector2(504, 6)
-	rug_shadow.color = Color(0, 0, 0, 0.22)
-	rug_shadow.z_index = -19
-	add_child(rug_shadow)
+	var altar_trim_col := Color(0.34, 0.38, 0.44) if t_lvl <= 1 else Color(0.45, 0.52, 0.62)
+	var altar_tile_col := Color(0.54, 0.60, 0.68) if t_lvl <= 1 else Color(0.75, 0.85, 0.98)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(1240, 390, 310, 240), altar_trim_col, -19, 2.4)
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_small_damaged" if t_lvl <= 1 else "floor_tiles_blue_large"), Rect2(1252, 402, 286, 216), altar_tile_col, -18, 2.8)
 
-	# Decoração da parede: brasão da harpa, janelas iluminadas e moldura da porta
-	var sign_s := Sprite2D.new()
-	sign_s.texture = MapBuilder.sprite_tex("harp_sign")
-	sign_s.position = Vector2(610, 72)
-	sign_s.z_index = -15
-	add_child(sign_s)
+	# Caminho da porta e tapetes conforme nível da Taverna (Nv 1 = chão nu sem tapetes!)
+	if t_lvl == 1:
+		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(792, WALL_H, 144, 160), Color(0.54, 0.52, 0.52), -19, 2.5)
+	if t_lvl >= 2:
+		var runner := Sprite2D.new()
+		runner.texture = MapBuilder.sprite_tex("rug_runner")
+		runner.centered = false
+		runner.position = Vector2(808, WALL_H)
+		runner.scale = Vector2(4.0, 4.0)
+		runner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		runner.modulate = Color(0.82, 0.78, 0.76) if t_lvl == 2 else Color(0.96, 0.91, 0.88)
+		runner.z_index = -19
+		add_child(runner)
+	if t_lvl >= 3:
+		var main_rug := Sprite2D.new()
+		main_rug.texture = MapBuilder.sprite_tex("rug_main")
+		main_rug.centered = false
+		main_rug.position = Vector2(612, 560)
+		main_rug.scale = Vector2(4.0, 4.0)
+		main_rug.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		main_rug.modulate = Color(1.0, 0.94, 0.84) if t_lvl >= 5 else Color(0.95, 0.9, 0.88)
+		main_rug.z_index = -18
+		add_child(main_rug)
+		var rug_shadow := ColorRect.new()
+		rug_shadow.position = Vector2(616, 884)
+		rug_shadow.size = Vector2(504, 6)
+		rug_shadow.color = Color(0, 0, 0, 0.22)
+		rug_shadow.z_index = -19
+		add_child(rug_shadow)
+
+	# Decoração da parede: brasão (Nv 2+ ou empoeirado), janelas pregadas no Nv 1 → iluminadas nos Nvs 2–5, moldura da porta
+	if t_lvl >= 2:
+		var sign_s := Sprite2D.new()
+		sign_s.texture = MapBuilder.sprite_tex("harp_sign")
+		sign_s.position = Vector2(660, 74)
+		sign_s.modulate = Color(0.72, 0.68, 0.64) if t_lvl == 2 else Color.WHITE
+		sign_s.z_index = -15
+		add_child(sign_s)
 	var door_frame := Sprite2D.new()
 	door_frame.texture = MapBuilder.tex("door_wood_frame")
-	door_frame.position = Vector2(800, WALL_H - 22)
+	door_frame.position = Vector2(864, WALL_H - 22)
 	door_frame.scale = Vector2(1.16, 1.16)
 	door_frame.z_index = -15
 	add_child(door_frame)
-	for x in [200, 1100, 1400]:
+
+	for x in [220, 1180, 1500]:
 		var w := Sprite2D.new()
-		w.texture = MapBuilder.tex("window_tall_rounded_lit")
-		w.position = Vector2(x, 68)
+		if t_lvl <= 1:
+			w.texture = MapBuilder.tex("window_tall_rounded_damaged")
+			w.modulate = Color(0.75, 0.74, 0.78)
+		elif t_lvl == 2 and x > 1000:
+			w.texture = MapBuilder.tex("window_tall_rounded_damaged")
+		else:
+			w.texture = MapBuilder.tex("window_tall_rounded_lit")
+		w.position = Vector2(x, 70)
 		w.z_index = -15
 		add_child(w)
-		var wl: PointLight2D = LightUtil.make_light(Color(1.0, 0.85, 0.55), 0.78, 2.0)
-		wl.position = Vector2(x, 115)
+		var wl_energy: float = 0.24 if t_lvl <= 1 else (0.58 if t_lvl == 2 else 0.82)
+		var wl_col: Color = Color(0.62, 0.70, 0.85) if t_lvl <= 1 else Color(1.0, 0.85, 0.55)
+		var wl: PointLight2D = LightUtil.make_light(wl_col, wl_energy, 1.8 if t_lvl <= 1 else 2.1)
+		wl.position = Vector2(x, 118)
 		add_child(wl)
 	_build_trophy_wall()
 
@@ -173,30 +238,38 @@ func _build_room() -> void:
 	world.y_sort_enabled = true
 	add_child(world)
 
-	# Balcão da taverna ao fundo (nordeste-oeste)
-	MapBuilder.wall_block(world, Rect2(88, 200, 260, 48), trim, MapBuilder.tex("wall_timber"), Color(0.72, 0.58, 0.44), Color(0.84, 0.68, 0.52), 36.0)
-	var bar_light: PointLight2D = LightUtil.make_light(Color(1.0, 0.75, 0.42), 0.65, 2.1)
-	bar_light.position = Vector2(218, 210)
+	# Divisórias internas e colunas de madeira para dar leitura de cômodos/nichos reais
+	var wall_timb: Texture2D = MapBuilder.tex("wall_timber")
+	MapBuilder.wall_block(world, Rect2(88, 206, 270, 48), trim, wall_timb, Color(0.62, 0.50, 0.38) if t_lvl <= 1 else Color(0.74, 0.60, 0.45), Color(0.72, 0.58, 0.46) if t_lvl <= 1 else Color(0.84, 0.68, 0.52), 36.0)
+	# Pilastras estruturais dividindo ala da Forja (oeste) e ala do Altar (leste)
+	MapBuilder.wall_block(world, Rect2(496, 360, 44, 48), trim, wall_timb, Color(0.46, 0.36, 0.28), Color(0.62, 0.50, 0.38), 44.0)
+	MapBuilder.wall_block(world, Rect2(1188, 360, 44, 48), trim, wall_timb, Color(0.46, 0.36, 0.28), Color(0.62, 0.50, 0.38), 44.0)
+	MapBuilder.wall_block(world, Rect2(496, 650, 44, 48), trim, wall_timb, Color(0.46, 0.36, 0.28), Color(0.62, 0.50, 0.38), 44.0)
+	MapBuilder.wall_block(world, Rect2(1188, 650, 44, 48), trim, wall_timb, Color(0.46, 0.36, 0.28), Color(0.62, 0.50, 0.38), 44.0)
+
+	var bar_light: PointLight2D = LightUtil.make_light(Color(1.0, 0.72, 0.40), 0.42 if t_lvl <= 1 else 0.72, 2.0)
+	bar_light.position = Vector2(220, 215)
 	add_child(bar_light)
 
-	# Porta para a dungeon (norte)
-	var door: Interactable = Interactable.create(world, Vector2(800, WALL_H - 18), MapBuilder.tex("door_wood_window_lit"), "Entrar na Dungeon", 1.1)
+	# Porta para a dungeon (norte central)
+	var door: Interactable = Interactable.create(world, Vector2(864, WALL_H - 18), MapBuilder.tex("door_wood_window_lit" if t_lvl >= 2 else "door_wood"), "Entrar na Dungeon", 1.1)
 	door.interact_radius = 110.0
 	door.interacted.connect(_on_door)
 
-	# Poeira dourada acolhedora flutuando pela taverna
-	var dust := EnvUtil.make_embers(Color(1.0, 0.85, 0.52, 0.28), Color(1.0, 0.65, 0.25, 0.0), 22, Vector2(620, 320), 10.0, 4.2)
+	# Poeira flutuante (fria e esparsa no Nv 1 → dourada e acolhedora nos níveis superiores)
+	var dust_col: Color = Color(0.75, 0.76, 0.84, 0.18) if t_lvl <= 1 else Color(1.0, 0.85, 0.52, 0.28)
+	var dust := EnvUtil.make_embers(dust_col, Color(0.7, 0.55, 0.25, 0.0), 18 if t_lvl <= 1 else 26, Vector2(680, 340), 10.0, 4.2)
 	dust.position = ROOM.get_center()
 	dust.gravity = Vector2(3, -2)
 	dust.z_index = 9
 	add_child(dust)
 
-	# Forja (oeste) e Altar (leste)
-	_forge = Interactable.create(world, Vector2(300, 470), MapBuilder.sprite_tex("forge_0"), "Forja do Ferreiro", 1.0, 46.0)
+	# Forja improvisada (Oeste) e Altar gasto (Leste) — sempre presentes desde o Nível 1
+	_forge = Interactable.create(world, Vector2(280, 505), MapBuilder.sprite_tex("forge_0"), "Forja do Ferreiro", 1.0, 46.0)
 	_forge.interact_radius = 120.0
 	_forge.interacted.connect(_open_station_panel.bind("forge"))
-	MapBuilder.prop(world, Vector2(420, 500), MapBuilder.sprite_tex("anvil"), 1.0, 26.0)
-	_forge_light = LightUtil.make_light(Color(1.0, 0.5, 0.2), 0.45, 3.2, true)
+	MapBuilder.prop(world, Vector2(405, 535), MapBuilder.sprite_tex("anvil"), 1.0, 26.0)
+	_forge_light = LightUtil.make_light(Color(1.0, 0.5, 0.2), 0.35, 3.0, true)
 	_forge_light.position = Vector2(0, -40)
 	_forge.add_child(_forge_light)
 	_forge_fx = PixelFX.spawn(_forge, "brazier", Vector2(0, -18), {"loop": true, "scale": Vector2(0.55, 0.55), "modulate": Color(1.3, 1.1, 0.9), "z_index": 2})
@@ -204,115 +277,176 @@ func _build_room() -> void:
 	_forge_embers.position = Vector2(0, -34)
 	_forge.add_child(_forge_embers)
 
-	_altar = Interactable.create(world, Vector2(1300, 470), MapBuilder.sprite_tex("altar_0"), "Altar de Progressão", 1.2, 40.0)
+	_altar = Interactable.create(world, Vector2(1400, 505), MapBuilder.sprite_tex("altar_0"), "Altar de Progressão", 1.2, 40.0)
 	_altar.interact_radius = 120.0
 	_altar.interacted.connect(_open_station_panel.bind("altar"))
-	_altar_light = LightUtil.make_light(Color(0.5, 0.82, 1.0), 0.35, 2.8)
+	_altar_light = LightUtil.make_light(Color(0.5, 0.82, 1.0), 0.25, 2.6)
 	_altar_light.position = Vector2(0, -60)
 	_altar.add_child(_altar_light)
 	_altar_embers = EnvUtil.make_embers(Color(0.5, 0.9, 1.0, 0.85), Color(0.3, 0.5, 1.0, 0.0), 14, Vector2(24, 14), 32.0, 1.7)
 	_altar_embers.position = Vector2(0, -44)
 	_altar.add_child(_altar_embers)
 
-	# Cozinha do Taverneiro (perto do balcão noroeste) — refeições pagas em Ouro
-	_kitchen = Interactable.create(world, Vector2(218, 252), MapBuilder.sprite_tex("table"), "Cozinha do Taverneiro", 1.0, 26.0)
-	_kitchen.sprite.modulate = Color(1.0, 0.8, 0.52)
-	_kitchen.interact_radius = 110.0
-	_kitchen.interacted.connect(_open_station_panel.bind("kitchen"))
-	_kitchen_light = LightUtil.make_light(Color(1.0, 0.62, 0.28), 0.5, 2.4)
-	_kitchen_light.position = Vector2(0, -46)
-	_kitchen.add_child(_kitchen_light)
-	PixelFX.spawn(_kitchen, "brazier", Vector2(0, -24), {"loop": true, "scale": Vector2(0.4, 0.4), "modulate": Color(1.2, 1.0, 0.85), "z_index": 2})
-
-	# Mural de Contratos (parede nordeste) — objetivos opcionais por run
-	_board = Interactable.create(world, Vector2(1040, 172), _build_board_texture(), "Mural de Contratos", 1.0, 0.0)
-	_board.interact_radius = 100.0
-	_board.interacted.connect(_open_station_panel.bind("board"))
-
-	# Crônica da Harpa (nordeste livre) — Histórico de Runs, Bestiário e Fragmentos de Lore
-	_chronicle = Interactable.create(world, Vector2(1340, 260), MapBuilder.sprite_tex("table"), "Crônica da Harpa (Histórico · Bestiário · Lore)", 0.95, 24.0)
-	_chronicle.sprite.modulate = Color(0.76, 0.88, 1.0)
-	_chronicle.interact_radius = 100.0
-	_chronicle.interacted.connect(_open_station_panel.bind("chronicle"))
-	var cl_l: PointLight2D = LightUtil.make_light(Color(0.65, 0.88, 1.0), 0.55, 2.0)
-	cl_l.position = Vector2(0, -40)
-	_chronicle.add_child(cl_l)
-
-	# Quarto do Herói (centro-norte oeste) — Escolha entre Azlan e Lyra (Arcanista)
-	_hero_room = Interactable.create(world, Vector2(540, 250), MapBuilder.sprite_tex("table"), "Quarto do Herói (Trocar Herói)", 0.95, 24.0)
-	_hero_room.sprite.modulate = Color(0.86, 0.78, 1.05)
-	_hero_room.interact_radius = 100.0
-	_hero_room.interacted.connect(_open_station_panel.bind("hero_room"))
-	var hl: PointLight2D = LightUtil.make_light(Color(0.62, 0.72, 1.0), 0.55, 2.0)
-	hl.position = Vector2(0, -40)
-	_hero_room.add_child(hl)
-
-	# NPCs vivos: Ferreiro Borin (Forja) e Taverneiro Garrett (balcão)
-	_borin = Interactable.create(world, Vector2(385, 445), _build_npc_texture(Color(0.62, 0.46, 0.34), Color(0.18, 0.15, 0.13), Color(0.42, 0.30, 0.22), Color(0.30, 0.20, 0.14)), "Falar com Borin", 1.0, 16.0)
+	# NPCs essenciais do Nível 1: Ferreiro Borin e Taverneiro Garrett
+	_borin = Interactable.create(world, Vector2(368, 472), _build_npc_texture(Color(0.62, 0.46, 0.34), Color(0.18, 0.15, 0.13), Color(0.42, 0.30, 0.22), Color(0.30, 0.20, 0.14)), "Falar com Borin", 1.0, 16.0)
 	_borin.interact_radius = 90.0
 	_borin.interacted.connect(_talk_to_borin)
 	_borin_rig = _attach_npc_rig(_borin)
 
-	_garrett = Interactable.create(world, Vector2(170, 212), _build_npc_texture(Color(0.86, 0.68, 0.56), Color(0.48, 0.30, 0.10), Color(0.24, 0.32, 0.22), Color(0.58, 0.46, 0.28)), "Falar com Garrett", 1.0, 16.0)
-	_garrett.interact_radius = 90.0
+	_garrett = Interactable.create(world, Vector2(195, 212), _build_npc_texture(Color(0.86, 0.68, 0.56), Color(0.48, 0.30, 0.10), Color(0.24, 0.32, 0.22), Color(0.58, 0.46, 0.28)), "Falar com Garrett", 1.0, 16.0)
+	_garrett.interact_radius = 95.0
 	_garrett.interacted.connect(_talk_to_garrett)
 	_garrett_rig = _attach_npc_rig(_garrett)
 
-	# Bardo Orfeo (sob o brasão da Harpa do Leão) e Mercado de Caravana (rotativo a cada 3 runs)
-	_bard = Interactable.create(world, Vector2(610, 195), _build_npc_texture(Color(0.88, 0.72, 0.58), Color(0.62, 0.24, 0.28), Color(0.45, 0.24, 0.58), Color(0.85, 0.68, 0.28)), "Ouvir Orfeo (Bardo)", 1.0, 16.0)
-	_bard.interact_radius = 95.0
-	_bard.interacted.connect(_talk_to_bard)
-	_bard_rig = _attach_npc_rig(_bard)
+	# Livro de Obras / Reforma da Taverna (ao lado do balcão de Garrett — evolução Nv 1 -> 5)
+	_renovation = Interactable.create(world, Vector2(405, 238), _build_board_texture(), "Livro de Obras (Reformar Taverna)", 0.62, 18.0)
+	_renovation.sprite.modulate = Color(0.92, 0.86, 0.72)
+	_renovation.interact_radius = 95.0
+	_renovation.interacted.connect(_open_station_panel.bind("renovation"))
 
-	_caravan = Interactable.create(world, Vector2(1060, 740), MapBuilder.sprite_tex("chest_closed"), "Mercado de Caravana (Rotativo)", 0.95, 22.0)
-	_caravan.sprite.modulate = Color(0.65, 0.98, 0.78)
-	_caravan.interact_radius = 100.0
-	_caravan.interacted.connect(_open_station_panel.bind("caravan"))
-	var car_l: PointLight2D = LightUtil.make_light(Color(0.55, 0.95, 0.72), 0.62, 2.1)
-	car_l.position = Vector2(0, -34)
-	_caravan.add_child(car_l)
+	# Estações progressivas (desbloqueadas nos Níveis 2..5; Nv 1 mostra áreas em escombros)
+	_kitchen = null
+	_kitchen_light = null
+	_board = null
+	_chronicle = null
+	_hero_room = null
+	_bard = null
+	_bard_rig = null
+	_caravan = null
+	_relic_shrine = null
 
-	# Relicário da Harpa (nordeste-centro) — Desbloqueia e equipa Glifos usando Relíquias do Portal de Desafio
-	_relic_shrine = Interactable.create(world, Vector2(1170, 320), MapBuilder.sprite_tex("altar_2"), "Relicário da Harpa (Glifos)", 0.85, 22.0)
-	_relic_shrine.sprite.modulate = Color(0.90, 0.64, 1.0)
-	_relic_shrine.interact_radius = 100.0
-	_relic_shrine.interacted.connect(_open_station_panel.bind("relics"))
-	var rel_l: PointLight2D = LightUtil.make_light(Color(0.84, 0.52, 1.0), 0.72, 2.2)
-	rel_l.position = Vector2(0, -36)
-	_relic_shrine.add_child(rel_l)
+	if SaveManager.is_tavern_station_unlocked("kitchen"):
+		_kitchen = Interactable.create(world, Vector2(218, 286), MapBuilder.sprite_tex("table"), "Cozinha do Taverneiro", 1.0, 26.0)
+		_kitchen.sprite.modulate = Color(1.0, 0.8, 0.52)
+		_kitchen.interact_radius = 110.0
+		_kitchen.interacted.connect(_open_station_panel.bind("kitchen"))
+		_kitchen_light = LightUtil.make_light(Color(1.0, 0.62, 0.28), 0.5, 2.4)
+		_kitchen_light.position = Vector2(0, -46)
+		_kitchen.add_child(_kitchen_light)
+		PixelFX.spawn(_kitchen, "brazier", Vector2(0, -24), {"loop": true, "scale": Vector2(0.4, 0.4), "modulate": Color(1.2, 1.0, 0.85), "z_index": 2})
 
-	# Mobília
-	for p in [Vector2(640, 640), Vector2(960, 700), Vector2(800, 820)]:
-		MapBuilder.prop(world, p, MapBuilder.sprite_tex("table"), 1.0, 30.0)
-		var tl: PointLight2D = LightUtil.make_light(Color(1.0, 0.75, 0.45), 0.52, 1.8)
-		tl.position = p + Vector2(0, -50)
-		add_child(tl)
-	for p in [Vector2(90, 880), Vector2(140, 900), Vector2(1500, 260), Vector2(1460, 880)]:
-		MapBuilder.prop(world, p, MapBuilder.sprite_tex("barrel"), 1.0, 20.0)
-	for x in [420, 1180]:
-		var torch: Sprite2D = MapBuilder.prop(world, Vector2(x, 126), MapBuilder.sprite_tex("torch"), 1.2)
-		PixelFX.spawn(torch, "torch", Vector2(0, -34), {"loop": true, "scale": Vector2(0.5, 0.5), "modulate": Color(1.35, 1.15, 0.95), "z_index": 2})
-		var te := EnvUtil.make_embers(Color(1.0, 0.75, 0.3, 0.85), Color(1.0, 0.3, 0.1, 0.0), 8, Vector2(8, 6), 32.0, 1.2)
+	if SaveManager.is_tavern_station_unlocked("board"):
+		_board = Interactable.create(world, Vector2(1110, 174), _build_board_texture(), "Mural de Contratos", 1.0, 0.0)
+		_board.interact_radius = 100.0
+		_board.interacted.connect(_open_station_panel.bind("board"))
+	else:
+		_place_ruin_cluster(Vector2(1110, 224), false)
+
+	if SaveManager.is_tavern_station_unlocked("chronicle"):
+		_chronicle = Interactable.create(world, Vector2(1460, 260), MapBuilder.sprite_tex("table"), "Crônica da Harpa (Histórico · Bestiário · Lore)", 0.95, 24.0)
+		_chronicle.sprite.modulate = Color(0.76, 0.88, 1.0)
+		_chronicle.interact_radius = 100.0
+		_chronicle.interacted.connect(_open_station_panel.bind("chronicle"))
+		var cl_l: PointLight2D = LightUtil.make_light(Color(0.65, 0.88, 1.0), 0.55, 2.0)
+		cl_l.position = Vector2(0, -40)
+		_chronicle.add_child(cl_l)
+	else:
+		_place_ruin_cluster(Vector2(1460, 260), true)
+
+	if SaveManager.is_tavern_station_unlocked("hero_room"):
+		_hero_room = Interactable.create(world, Vector2(580, 255), MapBuilder.sprite_tex("table"), "Quarto do Herói (Trocar Herói)", 0.95, 24.0)
+		_hero_room.sprite.modulate = Color(0.86, 0.78, 1.05)
+		_hero_room.interact_radius = 100.0
+		_hero_room.interacted.connect(_open_station_panel.bind("hero_room"))
+		var hl: PointLight2D = LightUtil.make_light(Color(0.62, 0.72, 1.0), 0.55, 2.0)
+		hl.position = Vector2(0, -40)
+		_hero_room.add_child(hl)
+	else:
+		_place_ruin_cluster(Vector2(580, 255), false)
+
+	if SaveManager.is_tavern_station_unlocked("bard"):
+		_bard = Interactable.create(world, Vector2(660, 200), _build_npc_texture(Color(0.88, 0.72, 0.58), Color(0.62, 0.24, 0.28), Color(0.45, 0.24, 0.58), Color(0.85, 0.68, 0.28)), "Ouvir Orfeo (Bardo)", 1.0, 16.0)
+		_bard.interact_radius = 95.0
+		_bard.interacted.connect(_talk_to_bard)
+		_bard_rig = _attach_npc_rig(_bard)
+
+	if SaveManager.is_tavern_station_unlocked("caravan"):
+		_caravan = Interactable.create(world, Vector2(1060, 810), MapBuilder.sprite_tex("chest_closed"), "Mercado de Caravana (Rotativo)", 0.95, 22.0)
+		_caravan.sprite.modulate = Color(0.65, 0.98, 0.78)
+		_caravan.interact_radius = 100.0
+		_caravan.interacted.connect(_open_station_panel.bind("caravan"))
+		var car_l: PointLight2D = LightUtil.make_light(Color(0.55, 0.95, 0.72), 0.62, 2.1)
+		car_l.position = Vector2(0, -34)
+		_caravan.add_child(car_l)
+	else:
+		_place_ruin_cluster(Vector2(1060, 820), true)
+
+	if SaveManager.is_tavern_station_unlocked("relics"):
+		_relic_shrine = Interactable.create(world, Vector2(1290, 315), MapBuilder.sprite_tex("altar_2"), "Relicário da Harpa (Glifos)", 0.85, 22.0)
+		_relic_shrine.sprite.modulate = Color(0.90, 0.64, 1.0)
+		_relic_shrine.interact_radius = 100.0
+		_relic_shrine.interacted.connect(_open_station_panel.bind("relics"))
+		var rel_l: PointLight2D = LightUtil.make_light(Color(0.84, 0.52, 1.0), 0.72, 2.2)
+		rel_l.position = Vector2(0, -36)
+		_relic_shrine.add_child(rel_l)
+
+	# Mobília: mesas só aparecem em quantidade nos níveis 2..5; Nv 1 mantém canto com barris velhos e poucas tábuas
+	if t_lvl >= 2:
+		var table_spots: Array = [Vector2(690, 690), Vector2(1010, 720)]
+		if t_lvl >= 3:
+			table_spots.append(Vector2(850, 840))
+		for p in table_spots:
+			MapBuilder.prop(world, p, MapBuilder.sprite_tex("table"), 1.0, 30.0)
+			var tl: PointLight2D = LightUtil.make_light(Color(1.0, 0.75, 0.45), 0.42 + t_lvl * 0.05, 1.8)
+			tl.position = p + Vector2(0, -50)
+			add_child(tl)
+	else:
+		# Nv 1: uma única mesa gasta sem vela + caixotes/barris em abandono
+		var old_tbl: Sprite2D = MapBuilder.prop(world, Vector2(680, 720), MapBuilder.sprite_tex("table"), 0.96, 28.0)
+		old_tbl.modulate = Color(0.68, 0.64, 0.60)
+		_place_ruin_cluster(Vector2(210, 810), true)
+
+	for p in [Vector2(92, 920), Vector2(146, 940), Vector2(1610, 260), Vector2(1590, 940)]:
+		var bsp: Sprite2D = MapBuilder.prop(world, p, MapBuilder.sprite_tex("barrel"), 1.0, 20.0)
+		if t_lvl <= 1:
+			bsp.modulate = Color(0.75, 0.72, 0.70)
+
+	# Tochas na parede norte: Nv 1 tem apenas 1 tocha fraca junto à saída; Nv 2+ acende ambos os lados
+	var torch_xs: Array = [740] if t_lvl <= 1 else [440, 1280]
+	for x in torch_xs:
+		var torch: Sprite2D = MapBuilder.prop(world, Vector2(x, 130), MapBuilder.sprite_tex("torch"), 1.2)
+		PixelFX.spawn(torch, "torch", Vector2(0, -34), {"loop": true, "scale": Vector2(0.45 if t_lvl <= 1 else 0.52, 0.45 if t_lvl <= 1 else 0.52), "modulate": Color(1.15, 0.98, 0.85) if t_lvl <= 1 else Color(1.35, 1.15, 0.95), "z_index": 2})
+		var te := EnvUtil.make_embers(Color(1.0, 0.75, 0.3, 0.85), Color(1.0, 0.3, 0.1, 0.0), 8, Vector2(8, 6), 34.0, 1.2)
 		te.position = Vector2(0, -34)
 		torch.add_child(te)
-		var l: PointLight2D = LightUtil.make_light(Color(1.0, 0.65, 0.3), 1.15, 3.0)
+		var l: PointLight2D = LightUtil.make_light(Color(1.0, 0.65, 0.3), 0.78 if t_lvl <= 1 else 1.15, 2.6 if t_lvl <= 1 else 3.1)
 		torch.add_child(l)
 
-	_build_ambience()
+	_build_ambience(t_lvl)
 
-	# Boneco de Treino (canto sudeste) com base de pedra dedicada
-	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(1300, 670, 160, 140), Color(0.62, 0.56, 0.48), -18, 2.4)
+	# Boneco de Treino (canto sudeste) com base de terra/pedra dedicada e amplo espaço de combate
+	MapBuilder.tiled_lit(self, MapBuilder.tex("floor_ground_dirt" if t_lvl <= 1 else "floor_stone_trimsheet"), Rect2(1320, 725, 200, 175), Color(0.66, 0.60, 0.54) if t_lvl <= 1 else Color(0.62, 0.56, 0.48), -18, 2.4)
 	var dummy := TrainingDummy.new()
-	dummy.position = Vector2(1380, 740)
+	dummy.position = Vector2(1420, 815)
 	world.add_child(dummy)
 
-	# Indicadores '!' discretos acima das estações com upgrade/resgate disponível
+	# Indicadores '!' discretos acima das estações desbloqueadas com ação disponível
 	_badge_forge = _make_station_badge(_forge, -84.0)
 	_badge_altar = _make_station_badge(_altar, -84.0)
-	_badge_board = _make_station_badge(_board, -58.0)
-	_badge_relics = _make_station_badge(_relic_shrine, -66.0)
+	_badge_board = _make_station_badge(_board, -58.0) if _board != null else null
+	_badge_relics = _make_station_badge(_relic_shrine, -66.0) if _relic_shrine != null else null
 
-	hero = _spawn_selected_hero(Vector2(800, 600))
+	hero = _spawn_selected_hero(Vector2(864, 590))
+
+
+func _place_ruin_cluster(pos: Vector2, with_barrel: bool) -> void:
+	var rub1 := Sprite2D.new()
+	rub1.texture = load("res://assets/sprites/game2d/decals/rubble_0.png")
+	rub1.position = pos + Vector2(-18, 8)
+	rub1.scale = Vector2(1.4, 1.4)
+	rub1.modulate = Color(0.72, 0.68, 0.66, 0.92)
+	rub1.z_index = -16
+	add_child(rub1)
+	var rub2 := Sprite2D.new()
+	rub2.texture = load("res://assets/sprites/game2d/decals/rubble_1.png")
+	rub2.position = pos + Vector2(22, -6)
+	rub2.scale = Vector2(1.3, 1.3)
+	rub2.modulate = Color(0.68, 0.64, 0.62, 0.9)
+	rub2.z_index = -16
+	add_child(rub2)
+	if with_barrel:
+		var br: Sprite2D = MapBuilder.prop(world, pos, MapBuilder.sprite_tex("barrel"), 0.95, 18.0)
+		br.modulate = Color(0.68, 0.64, 0.60)
 
 
 func _spawn_selected_hero(pos: Vector2) -> HeroBase:
@@ -353,25 +487,32 @@ func select_hero(hero_id: String) -> void:
 	_show_hint("Herói selecionado: %s. Teste suas armas/skills no Boneco de Treino!" % hlabel)
 
 
-func _build_ambience() -> void:
-	# Feixes quentes das janelas altas, névoa de fumaça leve e decalques de uso (manchas, palha)
+func _build_ambience(t_lvl: int = 1) -> void:
+	# Feixes de luz das janelas (fracos no Nv 1, mais quentes do Nv 2 em diante), névoa, manchas/palha e teias
 	var wi: int = 0
-	for x in [200, 1100, 1400]:
-		Ambience.add_light_shaft(self, Vector2(x, 112), 400.0, 120.0 if x < 800 else -110.0, 46.0, 170.0, Color(1.0, 0.8, 0.5), 0.13, wi * 2.3)
+	for x in [220, 1180, 1500]:
+		var alpha: float = 0.04 if t_lvl <= 1 else (0.09 if t_lvl == 2 else 0.13)
+		var col: Color = Color(0.68, 0.78, 0.96) if t_lvl <= 1 else Color(1.0, 0.8, 0.5)
+		Ambience.add_light_shaft(self, Vector2(x, 112), 420.0, 120.0 if x < 864 else -110.0, 44.0, 160.0, col, alpha, wi * 2.3)
 		wi += 1
-	Ambience.add_ground_fog(self, Rect2(0, WALL_H, ROOM.size.x, ROOM.size.y - WALL_H), Color(1.0, 0.82, 0.6), 0.07)
+	Ambience.add_ground_fog(self, Rect2(0, WALL_H, ROOM.size.x, ROOM.size.y - WALL_H), Color(0.70, 0.72, 0.80) if t_lvl <= 1 else Color(1.0, 0.82, 0.6), 0.10 if t_lvl <= 1 else 0.07)
 	var avoid := func(p: Vector2) -> bool:
-		for c in [Vector2(300, 470), Vector2(1300, 470), Vector2(800, WALL_H)]:
+		for c in [Vector2(280, 505), Vector2(1400, 505), Vector2(864, WALL_H), Vector2(1420, 815)]:
 			if p.distance_to(c) < 130.0:
 				return true
-		for t in [Vector2(640, 640), Vector2(960, 700), Vector2(800, 820)]:
-			if p.distance_to(t) < 60.0:
+		for t in [Vector2(690, 690), Vector2(1010, 720), Vector2(850, 840)]:
+			if p.distance_to(t) < 65.0:
 				return true
-		return Rect2(88, 180, 280, 90).has_point(p)
-	Ambience.scatter_decals(self, Rect2(60, WALL_H + 30, ROOM.size.x - 120, ROOM.size.y - WALL_H - 90), {"stain": 3, "straw": 4}, {"stain": 2, "straw": 2}, 26, 77, avoid, Color(1.0, 0.95, 0.9, 0.9), -17)
-	var web_mod := Color(0.95, 0.88, 0.78, 0.4)
-	Ambience.add_cobweb(self, Vector2(0, WALL_H), false, false, web_mod)
-	Ambience.add_cobweb(self, Vector2(ROOM.size.x, WALL_H), true, false, web_mod)
+		return Rect2(88, 190, 340, 100).has_point(p)
+	var decal_count: int = 44 if t_lvl <= 1 else (30 if t_lvl == 2 else 20)
+	var decal_weights: Dictionary = {"stain": 4, "straw": 5, "crack": 3} if t_lvl <= 1 else {"stain": 3, "straw": 3}
+	Ambience.scatter_decals(self, Rect2(60, WALL_H + 30, ROOM.size.x - 120, ROOM.size.y - WALL_H - 90), decal_weights, {"stain": 2, "straw": 2, "crack": 2}, decal_count, 77, avoid, Color(0.9, 0.88, 0.86, 0.92), -17)
+	var web_mod := Color(0.88, 0.86, 0.84, 0.62 if t_lvl <= 1 else (0.35 if t_lvl <= 3 else 0.14))
+	Ambience.add_cobweb(self, Vector2(48, WALL_H), false, false, web_mod)
+	Ambience.add_cobweb(self, Vector2(ROOM.size.x - 48, WALL_H), true, false, web_mod)
+	if t_lvl <= 2:
+		Ambience.add_cobweb(self, Vector2(48, ROOM.size.y - 48), false, true, web_mod)
+		Ambience.add_cobweb(self, Vector2(ROOM.size.x - 48, ROOM.size.y - 48), true, true, web_mod)
 
 
 func _attach_npc_rig(it: Interactable) -> CharacterRig2D:
@@ -498,7 +639,7 @@ func _talk_to_garrett(_h: Node) -> void:
 	elif lore_n >= 3:
 		line = "Garrett: Você já reuniu %d fragmentos da Crônica da Harpa. As histórias antigas estão voltando." % lore_n
 	elif wins == 0:
-		line = "Garrett: Ainda não trouxe nenhuma vitória para casa, hã? A Cozinha está sempre aberta."
+		line = "Garrett: A estalagem ainda está caindo aos pedaços. Junte Ouro e Sucata e veja o Livro de Obras ao lado."
 	else:
 		line = "Garrett: %d vitórias e ainda de pé — isso merece um gole de hidromel." % wins
 	_show_hint(line)
@@ -587,7 +728,8 @@ func _build_ui() -> void:
 	hud.add_child(top)
 	var vb := VBoxContainer.new()
 	top.add_child(vb)
-	vb.add_child(UIKit.label("Taverna Lion's Harp", 23, UIKit.C_GOLD))
+	_title_label = UIKit.label("Taverna Lion's Harp · Nv %d (%s)" % [SaveManager.get_tavern_level(), String(SaveManager.get_tavern_tier_def().get("name", ""))], 22, UIKit.C_GOLD)
+	vb.add_child(_title_label)
 	_res_label = UIKit.label("", 17)
 	vb.add_child(_res_label)
 	_prog_label = UIKit.label("", 13, UIKit.C_MUTED)
@@ -663,9 +805,12 @@ func _build_ui() -> void:
 func _process(delta: float) -> void:
 	_flicker += delta
 	var forge_lvl: int = SaveManager.get_value("forge_level")
-	_forge_light.energy = (0.3 + forge_lvl * 0.45) * (0.9 + 0.1 * sin(_flicker * 11.0))
+	var t_lvl: int = SaveManager.get_tavern_level()
+	var base_f: float = 0.16 if t_lvl <= 1 else 0.30
+	_forge_light.energy = (base_f + forge_lvl * 0.45) * (0.9 + 0.1 * sin(_flicker * 11.0))
 	var altar_lvl: int = SaveManager.get_value("altar_level")
-	_altar_light.energy = (0.2 + altar_lvl * 0.4) * (0.92 + 0.08 * sin(_flicker * 3.0))
+	var base_a: float = 0.12 if t_lvl <= 1 else 0.22
+	_altar_light.energy = (base_a + altar_lvl * 0.4) * (0.92 + 0.08 * sin(_flicker * 3.0))
 	if _kitchen_light != null:
 		_kitchen_light.energy = 0.52 * (0.92 + 0.08 * sin(_flicker * 8.5 + 1.2))
 	var flashes_on: bool = bool(SaveManager.get_setting("flashes"))
@@ -685,7 +830,8 @@ func _process(delta: float) -> void:
 		var meal_txt: String = ("  ·  Refeição: " + String(MEALS[meal_id]["title"])) if (meal_id != "" and MEALS.has(meal_id)) else ""
 		var g_id: String = String(SaveManager.data.get("active_glyph", ""))
 		var g_txt: String = ("  ·  " + String(SaveManager.RELIC_GLYPHS[g_id]["title"])) if (g_id != "" and SaveManager.RELIC_GLYPHS.has(g_id)) else ""
-		_prog_label.text = "Forja Nv %d (+%d%% dano)  ·  Altar Nv %d (+%d HP)%s%s" % [forge_lvl, forge_lvl * 10, altar_lvl, altar_lvl * 15, meal_txt, g_txt]
+		var tier_n: String = String(SaveManager.get_tavern_tier_def().get("name", ""))
+		_prog_label.text = "Taverna Nv %d/5 (%s)  ·  Forja Nv %d (+%d%% dano)  ·  Altar Nv %d (+%d HP)%s%s" % [SaveManager.get_tavern_level(), tier_n, forge_lvl, forge_lvl * 10, altar_lvl, altar_lvl * 15, meal_txt, g_txt]
 	if hero.current_interactable != null and is_instance_valid(hero.current_interactable) and _open_station == "" and not _menu_layer.visible:
 		_prompt_label.text = "[%s] %s" % [GameManager.describe_action("interact"), hero.current_interactable.get_prompt()]
 		_prompt_panel.visible = true
@@ -798,6 +944,14 @@ func _on_buy() -> void:
 	var node: Interactable = _forge if station == "forge" else _altar
 	BurstFX.spawn(world, node.global_position + Vector2(0, -60), Color(1.0, 0.75, 0.3) if station == "forge" else Color(0.5, 0.85, 1.0), 110.0, 24, true, 0.7)
 	_rebuild_station_panel()
+
+
+func _on_renovate_tavern() -> void:
+	if not SaveManager.upgrade_tavern():
+		return
+	AudioManager.play("level_up", 0.9, 0.0)
+	_close_station_panel()
+	GameManager.goto_tavern()
 
 
 func _on_door(_h: Node) -> void:

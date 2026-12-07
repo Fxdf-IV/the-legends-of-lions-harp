@@ -92,11 +92,12 @@ func _process(delta: float) -> void:
 		return
 	var cur_world: Vector2 = global_position
 	var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
-	if dungeon != null and dungeon.has_method("is_point_blocked"):
+	if dungeon != null and (dungeon.has_method("is_point_solid") or dungeon.has_method("is_point_blocked")):
+		var use_solid: bool = dungeon.has_method("is_point_solid")
 		# Varredura em 3 sub-passos ao longo do segmento para evitar tunneling em paredes finas
 		for s in range(1, 4):
 			var sample: Vector2 = prev_world.lerp(cur_world, float(s) / 3.0) + Vector2(0, 42)
-			if dungeon.is_point_blocked(sample):
+			if (dungeon.is_point_solid(sample) if use_solid else dungeon.is_point_blocked(sample)):
 				BurstFX.spawn(get_parent(), sample - Vector2(0, 42), _glow, 16.0, 5, false, 0.25)
 				_release()
 				return

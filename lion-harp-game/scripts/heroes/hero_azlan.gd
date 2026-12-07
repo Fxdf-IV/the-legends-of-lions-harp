@@ -71,6 +71,7 @@ var _atk_anim_key: String = ""
 var _beast_claws: WeaponData
 var _tex_default: Texture2D
 var _tex_ult: Texture2D
+var _beast_aura: Dictionary = {}
 
 
 func _ready() -> void:
@@ -93,6 +94,7 @@ func _build_nodes() -> void:
 	_rig = CharacterRig2D.new()
 	add_child(_rig)
 	_rig.setup(_anim_profile)
+	_beast_aura = AzlanVFX.create_beast_aura(_rig.body_pivot)
 	_populate_rig_animations()
 	_rig.step_triggered.connect(_on_step_triggered)
 
@@ -181,7 +183,7 @@ func _build_beast_claws() -> WeaponData:
 	w.secondary_attr = "DEX"
 	w.reach = 116.0
 	w.knockback = 185.0
-	w.accent_color = Color(1.0, 0.32, 0.18)
+	w.accent_color = AzlanVFX.COL_RUBY_CORE
 	w.proficiency_id = "claws"
 	w.combo_moves = [
 		_make_claw_move("claw_left", 0.30, 7, 22.0, 13, 1.0),
@@ -196,6 +198,10 @@ func _build_beast_claws() -> WeaponData:
 # ─── Configuração e estado específico de Azlan ────────────────────────────────
 func is_ultimate_active() -> bool:
 	return _ult_active
+
+
+func get_beast_aura() -> Dictionary:
+	return _beast_aura
 
 
 func get_ult_time_left() -> float:
@@ -465,9 +471,9 @@ func _animate(delta: float) -> void:
 	var rim_col := Color(1.0, 0.85, 0.65, 0.0)
 	var pulse_t: float = Time.get_ticks_msec() * 0.001
 	if _ult_active:
-		outline_w = 1.5
-		outline_col = Color(1.0, 0.32, 0.14, 0.92)
-		rim_col = Color(1.0, 0.35, 0.12, 0.32 + 0.15 * sin(pulse_t * 10.0))
+		# Forma Bestial sem contorno vermelho sólido: fumaça quente ascendente fica no AzlanVFX
+		outline_w = 0.0
+		rim_col = Color(AzlanVFX.COL_RUBY_CORE.r, 0.18, 0.10, 0.18 + 0.07 * sin(pulse_t * 7.5))
 	elif combat_enabled:
 		var crit_ready: bool = bool(RunData.peek_attack_flag("guaranteed_crit", false))
 		var inf_now: Dictionary = RunData.get_infusion(RunData.active_slot)
@@ -491,15 +497,11 @@ func _animate(delta: float) -> void:
 
 	var flashes_on: bool = bool(SaveManager.get_setting("flashes"))
 	_rig.tick(delta, moving, action_active, extra_scale, tint, outline_w, outline_col, rim_col, flashes_on, 1.5 if _ult_active else 1.0)
-	if _ult_active or combat_enabled:
-		queue_redraw()
+	AzlanVFX.update_beast_aura(_beast_aura, delta, _ult_active, velocity)
 
 
 func _draw() -> void:
-	if _ult_active:
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.38))
-		draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(1.0, 0.35, 0.2, 0.85), 4.0)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	pass
 	if combat_enabled and state != HeroState.DEAD:
 		var ang: float = _atk_facing if _atk_move != null else facing_angle
 		var dir: Vector2 = Vector2.from_angle(ang)
@@ -642,15 +644,20 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, _index: int) -> void:
 		var dust_n: int = int(m_cfg.get("impact_dust", 0))
 		if dust_n > 0:
 			EnvUtil.make_dust_burst(fx_parent, fx_pos, hit_dir, Color(0.84, 0.78, 0.68, 0.58), dust_n)
-	if (shape == "swing_vertical" and style_tag == "axe") or shape == "claw_pounce":
+	if is_claws:
+		AzlanVFX.pulse_beast_roar(_beast_aura, 0.65 if shape == "claw_pounce" else 0.32)
+		AzlanVFX.spawn_claw_impact(fx_parent, fx_pos, shape, _atk_crit_flag)
+	elif shape == "swing_vertical" and style_tag == "axe":
 		AudioManager.play("ground_slam", 0.85, 0.05)
 		PixelFX.spawn(fx_parent, "ground-slam", fx_pos, {
 			"pivot_override": Vector2(144, 164),
 			"scale": Vector2(0.88, 0.78),
-			"modulate": Color(1.35, 0.65, 0.38, 0.95) if is_claws else Color(1.15, 0.98, 0.82, 0.9),
+			"modulate": Color(1.15, 0.98, 0.82, 0.9),
 			"speed_scale": 1.9,
 			"z_index": 5,
 		})
+	if shape == "claw_pounce":
+		AudioManager.play("ground_slam", 0.85, 0.05)
 
 	var arc_rad: float = _move_arc(move, weapon)
 	targets = WeaponHitResolver.resolve_targets_and_fx(get_tree(), fx_parent, origin, fx_pos, _atk_facing, shape, weapon, move, style_tag, _atk_index, fx_col, fx_elem, _atk_crit_flag, arc_rad)
@@ -790,13 +797,10 @@ func _try_active() -> void:
 	var vul_dur: float = 5.0 if lvl >= 3 else 4.0
 	var dmg: float = (16.0 + RunData.get_attribute("DEX") * 2.0 + RunData.get_attribute("FOR") * 0.8) * dmg_mult * RunData.get_forge_damage_mult()
 	var targets: Array = Combat.enemies_in_line(get_tree(), global_position, _skill_dir, ACTIVE_LENGTH, width)
+	var mid_pos: Vector2 = global_position + _skill_dir * (ACTIVE_LENGTH * 0.55) + Vector2(0, -34)
+	AzlanVFX.spawn_iron_pounce(get_parent(), tip_pos, mid_pos, facing_angle, ACTIVE_LENGTH, lvl, _ult_active)
 	if _ult_active:
-		SlashFX.spawn(get_parent(), tip_pos, "claw_cross", facing_angle, deg_to_rad(150.0), 120.0, Color(1.0, 0.35, 0.18))
-		SlashFX.spawn(get_parent(), tip_pos, "active_thrust", facing_angle, 0.0, ACTIVE_LENGTH, Color(1.0, 0.28, 0.16))
-	else:
-		SlashFX.spawn(get_parent(), tip_pos, "active_thrust", facing_angle, 0.0, ACTIVE_LENGTH, Color(1.0, 0.45, 0.3))
-	if lvl >= 3:
-		BurstFX.spawn(get_parent(), global_position + _skill_dir * (ACTIVE_LENGTH * 0.55) + Vector2(0, -34), Color(1.0, 0.58, 0.24), 72.0, 12, true, 0.32)
+		AzlanVFX.pulse_beast_roar(_beast_aura, 0.55)
 	AudioManager.play("active", 0.8)
 	for e in targets:
 		e.apply_vulnerable(vul_dur)
@@ -900,12 +904,12 @@ func _try_ultimate() -> void:
 	punch_zoom(0.09)
 	GameManager.hitstop(0.055)
 	add_shake(11.0)
-	BurstFX.spawn(get_parent(), global_position + Vector2(0, -40), Color(1.0, 0.38, 0.16), 150.0, 26, true, 0.65, "fire-ring")
+	AzlanVFX.spawn_transformation_roar(get_parent(), global_position)
+	AzlanVFX.pulse_beast_roar(_beast_aura, 1.35)
 	if _rig != null:
 		_rig.impulse_squash(Vector2(1.32, 0.74))
 		_rig.trigger_white_flash(0.12)
 		_rig.set_manual_frame("raged_idle_" + _facing_dir, 0)
-	queue_redraw()
 	EventBus.emit_signal("ultimate_activated")
 	EventBus.emit_signal("hint_requested", "DESAFIANDO A MORTE — Forma Bestial! Imortal, garras exclusivas e cura por golpe!", 2.4)
 
@@ -922,10 +926,9 @@ func _end_ultimate() -> void:
 		_rig.impulse_squash(Vector2(0.9, 1.08))
 		_rig.trigger_white_flash(0.06)
 	if state != HeroState.DEAD:
-		BurstFX.spawn(get_parent(), global_position + Vector2(0, -40), Color(1.0, 0.5, 0.25), 50.0, 10, false, 0.35)
+		AzlanVFX.spawn_transformation_fade(get_parent(), global_position)
 	if _rig != null:
 		_rig.set_manual_frame(_anim_prefix() + "idle_" + _facing_dir, 0)
-	queue_redraw()
 	EventBus.emit_signal("ultimate_deactivated")
 
 

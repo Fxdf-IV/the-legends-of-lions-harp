@@ -51,10 +51,28 @@ func _run() -> void:
 	SaveManager.data["selected_hero"] = "azlan"
 	RunData.dev_all_heroes = true
 
-	print("== Taverna")
-	SaveManager.data["gold"] = 200
-	SaveManager.data["scrap"] = 200
+	print("== Taverna (Nível 1 Pobre -> Nível 5 Elite)")
+	SaveManager.data["gold"] = 1200
+	SaveManager.data["scrap"] = 600
 	SaveManager.data["xp"] = 500
+	var tavern_lv1: Node = load("res://scenes/tavern/tavern.tscn").instantiate()
+	add_child(tavern_lv1)
+	await frames(15)
+	check(SaveManager.get_tavern_level() == 1, "Taverna inicia no Nível 1 (Ruína Humilde)")
+	check(tavern_lv1._forge != null and tavern_lv1._altar != null and tavern_lv1._renovation != null, "Taverna Nv 1 mantém Forja, Altar e Livro de Obras ativos")
+	check(tavern_lv1._kitchen == null and tavern_lv1._board == null and tavern_lv1._chronicle == null and tavern_lv1._hero_room == null and tavern_lv1._caravan == null and tavern_lv1._relic_shrine == null, "Taverna Nv 1 mantém alas avançadas bloqueadas em ruínas")
+	check(SaveManager.get_tavern_patron_capacity(1) == 0 and SaveManager.get_tavern_patron_capacity(5) == 9, "SaveManager reserva capacidade progressiva de NPCs frequentadores (0 -> 9)")
+	tavern_lv1._open_station_panel(tavern_lv1.hero, "renovation")
+	await frames(2)
+	check(tavern_lv1._panel_box.get_child_count() >= 5, "Painel de Reforma da Taverna exibe os 5 níveis")
+	tavern_lv1._close_station_panel()
+	tavern_lv1.queue_free()
+	await frames(4)
+
+	while SaveManager.get_tavern_level() < SaveManager.MAX_TAVERN_LEVEL:
+		SaveManager.upgrade_tavern()
+	check(SaveManager.get_tavern_level() == 5, "Taverna evolui do Nível 1 até o Nível 5 (Salão de Elite)")
+
 	var tavern: Node = load("res://scenes/tavern/tavern.tscn").instantiate()
 	add_child(tavern)
 	await frames(20)
@@ -202,6 +220,10 @@ func _run() -> void:
 	print("== Demo 1.6 (AzlanBalance JSON + Overlay F8 + Curva DES + SFX 44.1 kHz + Anchors)")
 	await _azlan_polish_checks()
 	_balance_telemetry_check()
+	print("== Herói #02 Edwin (Sprites 2.5D Humano/Anão + Retratos + Ícones + VFX + Shaders)")
+	await _edwin_assets_vfx_checks()
+	print("== Mapas & Level Design (Taverna 5 Níveis + Cripta Sombria Gatekeeper)")
+	await _map_redesign_checks()
 
 	Input.action_release("attack")
 	Input.action_release("move_right")
@@ -1015,9 +1037,19 @@ func _wave14_biomes_and_killstreak_run() -> void:
 	SaveManager.data["preferred_mode"] = "short"
 	SaveManager.data["preferred_biome"] = 1
 	SaveManager.save_game()
-	var d: Node = await _make_dungeon()
+	var d_base: Node = await _make_dungeon()
+	_pick_choice(d_base, 0)
+	check(d_base.arena_preset == 0 and d_base.biome_name == "Cripta Sombria" and d_base._biome_shrine != null, "Entrada padrão consolida no bioma base Cripta Sombria com Santuário")
+	get_tree().paused = false
+	d_base.queue_free()
+	await frames(5)
+
+	var d: Node = load("res://scenes/dungeon/dungeon.tscn").instantiate()
+	d.arena_preset = 1
+	add_child(d)
+	await frames(3)
 	_pick_choice(d, 0)
-	check(d.arena_preset == 1 and d.biome_name == "Salão das Colunas Gélidas" and d._biome_shrine != null, "Seletor de Bioma fixa Salão das Colunas Gélidas e cria Santuário de Bioma")
+	check(d.arena_preset == 1 and d.biome_name == "Salão das Colunas Gélidas" and d._biome_shrine != null, "DungeonBiomes preset 1 constrói Salão das Colunas Gélidas e Santuário Glacial")
 
 	d._on_biome_shrine(d.hero)
 	check(RunData.shrine_buff_id == "frost" and RunData.shrine_buff_time > 0.0 and RunData.get_attack_speed_mult() > 1.2, "Santuário Glacial concede +25% velocidade de ataque")
@@ -1079,6 +1111,7 @@ func _wave15_difficulty_compendium_accessibility() -> void:
 	})
 	check(("Frenesi Imparável" in ach_titles) and ("Lenda da Harpa" in ach_titles), "Conquistas #9 (Frenesi Imparável) e #10 (Lenda da Harpa) desbloqueiam")
 
+	SaveManager.data["tavern_level"] = 5
 	var tav: Node = load("res://scenes/tavern/tavern.tscn").instantiate()
 	add_child(tav)
 	await frames(10)
@@ -1097,6 +1130,7 @@ func _wave15_difficulty_compendium_accessibility() -> void:
 	tav._close_station_panel()
 	tav.queue_free()
 	await frames(4)
+	SaveManager.data["tavern_level"] = 1
 
 	SaveManager.data["achievements"] = []
 	SaveManager.data["difficulty"] = "normal"
@@ -1158,6 +1192,35 @@ func _azlan_polish_checks() -> void:
 	await frames(1)
 	check(lance_ok, "BladeTrailFX.spawn_lance cria feixe simetrico 2D com shader elemental")
 
+	var portrait_raged: Texture2D = load("res://assets/ui/azlan_portrait_raged.png")
+	var aura_shader: Shader = load("res://assets/shaders/beast_rage_aura.gdshader")
+	var az: HeroAzlan = HeroAzlan.new()
+	az.combat_enabled = false
+	add_child(az)
+	await frames(2)
+	RunData.ultimate_charge = 100.0
+	az._try_ultimate()
+	await frames(8)
+	var aura_ctx: Dictionary = az.get_beast_aura()
+	var back_aura: Sprite2D = aura_ctx.get("back_aura")
+	var back_mat: ShaderMaterial = aura_ctx.get("back_mat")
+	var out_w: float = float(az._rig.entity_material.get_shader_parameter("outline_width"))
+	var aura_ok: bool = (
+		portrait_raged != null
+		and aura_shader != null
+		and az.is_ultimate_active()
+		and back_aura != null
+		and back_aura.visible
+		and back_mat != null
+		and float(back_mat.get_shader_parameter("intensity")) > 0.2
+		and is_zero_approx(out_w)
+	)
+	az._end_ultimate()
+	az.queue_free()
+	RunData.ultimate_charge = 0.0
+	await frames(2)
+	check(aura_ok, "Forma Bestial do Azlan usa fumaça quente AzlanVFX sem contorno vermelho sólido (outline_width=0)")
+
 
 func _balance_telemetry_check() -> void:
 	SaveManager.data["selected_hero"] = "azlan"
@@ -1187,3 +1250,94 @@ func _balance_telemetry_check() -> void:
 		if dps < 18.0 or dps > 120.0:
 			dps_ok = false
 	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 15 armas (5/5 Heróis GDD)")
+
+
+func _edwin_assets_vfx_checks() -> void:
+	var tex_h: Texture2D = load("res://assets/sprites/game2d/edwin.png")
+	var tex_d: Texture2D = load("res://assets/sprites/game2d/edwin_dwarf.png")
+	check(tex_h != null and tex_d != null, "Sprites base de Edwin (Humano e Anão) carregam")
+
+	var rig := CharacterRig2D.new()
+	add_child(rig)
+	rig.setup(EdwinAnimData.build_anim_profile(false))
+	EdwinAnimData.populate_rig(rig, tex_h, tex_d)
+	var anims_ok: bool = rig.has_anchors()
+	for dir in ["down", "up", "side"]:
+		for prefix in ["", "dwarf_"]:
+			if not rig.sprite.sprite_frames.has_animation(prefix + "walk_" + dir) or rig.sprite.sprite_frames.get_frame_count(prefix + "walk_" + dir) != 4:
+				anims_ok = false
+			if not rig.sprite.sprite_frames.has_animation(prefix + "attack_" + dir) or rig.sprite.sprite_frames.get_frame_count(prefix + "attack_" + dir) != 4:
+				anims_ok = false
+	var tip_ok: bool = rig.get_weapon_tip_local("attack_side", 2) != Vector2.ZERO
+	rig.queue_free()
+	check(anims_ok and tip_ok, "EdwinAnimData registra 24 animações (Humano + Anão 4 quadros) e anim_anchors.json")
+
+	var ui_paths: Array[String] = [
+		"res://assets/ui/edwin_portrait.png",
+		"res://assets/ui/edwin_portrait_dwarf.png",
+		"res://assets/ui/icons/icon_blink.png",
+		"res://assets/ui/icons/icon_mana_flow.png",
+		"res://assets/ui/icons/icon_shockwave.png",
+		"res://assets/ui/icons/icon_wild_surge.png",
+		"res://assets/sprites/game2d/spell_flame_dart.png",
+		"res://assets/sprites/game2d/spell_arcane_missile.png",
+		"res://assets/sprites/game2d/spell_galvanic_touch.png",
+		"res://assets/sprites/game2d/spell_glacial_ray.png",
+		"res://assets/sprites/game2d/spell_chromatic_orb.png",
+		"res://assets/sprites/game2d/spell_ember_cone.png",
+		"res://assets/sprites/game2d/spell_arcane_bonfire.png",
+		"res://assets/sprites/game2d/spell_chill_touch.png",
+	]
+	var ui_ok := true
+	for p in ui_paths:
+		if load(p) == null:
+			ui_ok = false
+	check(ui_ok, "Retratos (Normal/Anão), 4 ícones de kit e 8 ícones de magias de Edwin carregam")
+
+	var fx_host := Node2D.new()
+	add_child(fx_host)
+	var pfx_names: Array[String] = [
+		"wild-cast-orb", "arcane-shockwave", "arcane-grease", "wild-arcane-circle",
+		"arcane-bonfire", "glacial-spike-ray", "polymorph-poof", "arcane-blink-burst",
+		"prismatic-spray-beam", "galvanic-chain", "wild-ignition", "chill-touch-impact",
+		"chromatic-orb", "arcane-missile-bolt",
+	]
+	var pfx_ok := true
+	for fn in pfx_names:
+		var spr: AnimatedSprite2D = PixelFX.spawn(fx_host, fn, Vector2.ZERO)
+		if spr == null:
+			pfx_ok = false
+	EdwinVFX.spawn_blink(fx_host, Vector2.ZERO, Vector2(96, 0), true)
+	EdwinVFX.spawn_shockwave(fx_host, Vector2.ZERO, 165.0, true)
+	for sp in ["flame_dart", "arcane_missile", "chromatic_orb", "glacial_ray", "ember_cone", "arcane_bonfire", "galvanic_touch", "chill_touch"]:
+		EdwinVFX.spawn_spell_fx(fx_host, sp, Vector2.ZERO, 0.0, Vector2(110, 0), true)
+	for out_id in ["meteor_swarm", "prismatic_spray", "spontaneous_ignition", "grease_and_missiles", "polymorph_dwarf"]:
+		EdwinVFX.spawn_wild_surge(fx_host, out_id, Vector2.ZERO, 0.0, {"duration": 0.2})
+	var mat_ok: bool = EdwinVFX.make_mirror_material() != null
+	await frames(2)
+	fx_host.queue_free()
+	await frames(2)
+	check(pfx_ok and mat_ok, "14 PixelFX de Edwin, EdwinVFX (8 magias + 5 surtos) e shaders carregam sem erro")
+
+
+func _map_redesign_checks() -> void:
+	SaveManager.data["selected_hero"] = "azlan"
+	SaveManager.data["preferred_mode"] = "short"
+	var d: Node = await _make_dungeon()
+	_pick_choice(d, 0)
+	check(d.arena_preset == 0 and d._use_abyss and d.ARENA.size.x >= 4000.0 and d._walkable_rects.size() >= 10, "Cripta Sombria usa layout amplo não-retangular com setores e pontes sobre abismo")
+	check(d.is_point_blocked(Vector2(100.0, 100.0)) and not d.is_point_solid(Vector2(1472.0, 1180.0)), "Abismo bloqueia caminhada mas permite linha de visão/projéteis entre plataformas")
+	var bridge_nav: Vector2 = d.get_nav_direction(Vector2(2304.0, 1536.0), Vector2(576.0, 1440.0))
+	check(bridge_nav.length() > 0.5, "ArenaGridNav navega através das pontes entre Átrio Central e Platô Oeste")
+	check(d._resonance_pillars.size() == 3, "Cripta Sombria cria 3 Pilares de Ressonância da Harpa")
+	var rp0: Node2D = d._resonance_pillars[0]
+	var gold0: int = RunData.gold
+	rp0.state = "active"
+	rp0.add_kill_boost()
+	var boosted: bool = float(rp0.progress) >= 0.09
+	rp0._complete()
+	await frames(2)
+	check(boosted and String(rp0.state) == "done" and RunData.gold >= gold0 + 25 and d._resonance_done == 1, "Pilar de Ressonância acelera com abate e concede Ouro/XP/Ult ao concluir")
+	get_tree().paused = false
+	d.queue_free()
+	await frames(5)

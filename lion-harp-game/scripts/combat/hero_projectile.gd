@@ -80,10 +80,11 @@ func _process(delta: float) -> void:
 	var prev_pos: Vector2 = position
 	var next_pos: Vector2 = position + dir * speed * delta
 	var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
-	if dungeon != null and dungeon.has_method("is_point_blocked"):
+	if dungeon != null and (dungeon.has_method("is_point_solid") or dungeon.has_method("is_point_blocked")):
+		var use_solid: bool = dungeon.has_method("is_point_solid")
 		for step_i in range(1, 4):
 			var check_p: Vector2 = prev_pos.lerp(next_pos, float(step_i) / 3.0)
-			if dungeon.is_point_blocked(check_p):
+			if (dungeon.is_point_solid(check_p) if use_solid else dungeon.is_point_blocked(check_p)):
 				_detonate(check_p, null)
 				_release()
 				return

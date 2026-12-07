@@ -10,7 +10,7 @@ var _grid: AStarGrid2D = null
 var _region: Rect2i = Rect2i(0, 0, 40, 26)
 
 
-func build(arena: Rect2, inner: Rect2, blocks: Array, pillars: Array) -> void:
+func build(arena: Rect2, inner: Rect2, blocks: Array, pillars: Array, walkable_rects: Array = []) -> void:
 	var cols: int = maxi(4, int(ceil(arena.size.x / CELL_SIZE)))
 	var rows: int = maxi(4, int(ceil(arena.size.y / CELL_SIZE)))
 	_region = Rect2i(0, 0, cols, rows)
@@ -24,10 +24,19 @@ func build(arena: Rect2, inner: Rect2, blocks: Array, pillars: Array) -> void:
 	g.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	g.update()
 
+	var use_walk_rects: bool = not walkable_rects.is_empty()
 	for y in range(rows):
 		for x in range(cols):
 			var center := Vector2((x + 0.5) * CELL_SIZE, (y + 0.5) * CELL_SIZE)
-			var solid: bool = not inner.has_point(center)
+			var walkable: bool = false
+			if use_walk_rects:
+				for wr in walkable_rects:
+					if (wr as Rect2).has_point(center):
+						walkable = true
+						break
+			else:
+				walkable = inner.has_point(center)
+			var solid: bool = not walkable
 			if not solid:
 				var cell_rect := Rect2(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE)
 				for b in blocks:

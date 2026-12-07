@@ -10,7 +10,46 @@ const TMP_FILE: String = "lions_harp_save.tmp"
 const BAK_FILE: String = "lions_harp_save.bak"
 const ACTIVE_SLOT_FILE: String = "active_slot.txt"
 const MAX_SLOTS: int = 1
-const SAVE_VERSION: int = 4
+const SAVE_VERSION: int = 5
+const MAX_TAVERN_LEVEL: int = 5
+
+const TAVERN_TIERS: Dictionary = {
+	1: {
+		"name": "Ruína Humilde",
+		"desc": "Taverna em estado precário: apenas Forja improvisada, Altar gasto, Boneco de Treino e saída.",
+		"stations": ["forge", "altar", "door"],
+		"patron_slots": 0,
+		"cost": {},
+	},
+	2: {
+		"name": "Pouso Reerguido",
+		"desc": "Abre Cozinha do Taverneiro e Mural de Contratos; janelas reparadas e iluminação mais quente.",
+		"stations": ["kitchen", "board"],
+		"patron_slots": 2,
+		"cost": {"gold": 45, "scrap": 25},
+	},
+	3: {
+		"name": "Salão Vivo",
+		"desc": "Restaura Crônica da Harpa e Quarto do Herói com tapete central e estantes.",
+		"stations": ["chronicle", "hero_room"],
+		"patron_slots": 4,
+		"cost": {"gold": 90, "scrap": 45},
+	},
+	4: {
+		"name": "Estalagem Próspera",
+		"desc": "Atrai o Bardo Orfeo e o Mercado de Caravana rotativo.",
+		"stations": ["caravan", "bard"],
+		"patron_slots": 6,
+		"cost": {"gold": 150, "scrap": 70},
+	},
+	5: {
+		"name": "Salão de Elite",
+		"desc": "Acabamento nobre da Lion's Harp e Relicário da Harpa (Glifos) restaurado.",
+		"stations": ["relics"],
+		"patron_slots": 9,
+		"cost": {"gold": 240, "scrap": 110},
+	},
+}
 
 var active_slot: int = 1
 
@@ -206,6 +245,7 @@ func _default_data() -> Dictionary:
 		"relics": 0,
 		"forge_level": 0,
 		"altar_level": 0,
+		"tavern_level": 1,
 		"runs": 0,
 		"wins": 0,
 		"best_time": 0.0,
@@ -304,6 +344,7 @@ func _sanitize(raw_in: Dictionary) -> Dictionary:
 		clean[key] = maxi(0, int(raw.get(key, 0)))
 	for key in ["forge_level", "altar_level"]:
 		clean[key] = clampi(int(raw.get(key, 0)), 0, MAX_UPGRADE_LEVEL)
+	clean["tavern_level"] = clampi(int(raw.get("tavern_level", 1)), 1, MAX_TAVERN_LEVEL)
 	clean["best_time"] = maxf(0.0, float(raw.get("best_time", 0.0)))
 	var s: Variant = raw.get("settings", {})
 	if typeof(s) == TYPE_DICTIONARY:
@@ -478,6 +519,9 @@ func _migrate(raw: Dictionary) -> Dictionary:
 			migrated["bestiary"] = {}
 		if not migrated.has("lore_fragments"):
 			migrated["lore_fragments"] = []
+	if version < 5:
+		if not migrated.has("tavern_level"):
+			migrated["tavern_level"] = 1
 	migrated["version"] = SAVE_VERSION
 	return migrated
 
@@ -646,6 +690,50 @@ func purchase_upgrade(station: String) -> bool:
 	data[station + "_level"] = get_value(station + "_level") + 1
 	save_game()
 	return true
+
+
+func get_tavern_level() -> int:
+	return clampi(int(data.get("tavern_level", 1)), 1, MAX_TAVERN_LEVEL)
+
+
+func get_tavern_tier_def(level: int = -1) -> Dictionary:
+	var lv: int = get_tavern_level() if level < 0 else clampi(level, 1, MAX_TAVERN_LEVEL)
+	return TAVERN_TIERS.get(lv, TAVERN_TIERS[1])
+
+
+func get_tavern_upgrade_cost() -> Dictionary:
+	var lv: int = get_tavern_level()
+	if lv >= MAX_TAVERN_LEVEL:
+		return {}
+	return (TAVERN_TIERS.get(lv + 1, {}) as Dictionary).get("cost", {})
+
+
+func upgrade_tavern() -> bool:
+	var lv: int = get_tavern_level()
+	if lv >= MAX_TAVERN_LEVEL:
+		return false
+	var cost: Dictionary = get_tavern_upgrade_cost()
+	if not can_afford(cost):
+		return false
+	for res in cost.keys():
+		data[res] = get_value(res) - int(cost[res])
+	data["tavern_level"] = lv + 1
+	save_game()
+	return true
+
+
+func is_tavern_station_unlocked(station_id: String) -> bool:
+	var lv: int = get_tavern_level()
+	for i in range(1, lv + 1):
+		var tdef: Dictionary = TAVERN_TIERS.get(i, {})
+		var st: Array = tdef.get("stations", [])
+		if station_id in st:
+			return true
+	return false
+
+
+func get_tavern_patron_capacity(level: int = -1) -> int:
+	return int(get_tavern_tier_def(level).get("patron_slots", 0))
 
 
 # ─── Cozinha (refeições) ─────────────────────────────────────────────────────

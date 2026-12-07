@@ -18,6 +18,8 @@ static func build_station(tavern: Node, box: VBoxContainer, station: String) -> 
 			_build_caravan_panel(tavern, box)
 		"relics":
 			_build_relic_shrine_panel(tavern, box)
+		"renovation":
+			_build_renovation_panel(tavern, box)
 		"door":
 			_build_door_panel(tavern, box)
 		_:
@@ -376,21 +378,39 @@ static func _build_caravan_panel(tavern: Node, box: VBoxContainer) -> void:
 	_add_close_button(tavern, box)
 
 
+static func _build_renovation_panel(tavern: Node, box: VBoxContainer) -> void:
+	var cur_lvl: int = SaveManager.get_tavern_level()
+	var tdef: Dictionary = SaveManager.get_tavern_tier_def(cur_lvl)
+	box.add_child(UIKit.label("Reforma da Taverna", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	box.add_child(UIKit.label("Nível atual: %d / %d — %s" % [cur_lvl, SaveManager.MAX_TAVERN_LEVEL, String(tdef.get("name", ""))], 18, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	for lv in range(1, SaveManager.MAX_TAVERN_LEVEL + 1):
+		var d: Dictionary = SaveManager.get_tavern_tier_def(lv)
+		var state_tag: String = "[ATIVO]" if lv == cur_lvl else ("[CONCLUÍDO]" if lv < cur_lvl else "[BLOQUEADO]")
+		var col: Color = Color(0.55, 1.0, 0.65) if lv <= cur_lvl else UIKit.C_MUTED
+		var line := UIKit.label("Nv %d · %s %s — %s" % [lv, String(d.get("name", "")), state_tag, String(d.get("desc", ""))], 13, col, HORIZONTAL_ALIGNMENT_LEFT, 0)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.custom_minimum_size = Vector2(480, 0)
+		box.add_child(line)
+	var cost: Dictionary = SaveManager.get_tavern_upgrade_cost()
+	var btn := UIKit.button("", 18, 360)
+	if cost.is_empty():
+		btn.text = "Taverna no Nível Máximo (Elite)"
+		btn.disabled = true
+	else:
+		btn.text = "Reformar para Nv %d (%d Ouro · %d Sucata)" % [cur_lvl + 1, int(cost.get("gold", 0)), int(cost.get("scrap", 0))]
+		btn.disabled = not SaveManager.can_afford(cost)
+		if btn.disabled:
+			box.add_child(UIKit.label("Faltam recursos — conquiste Ouro e Sucata na Dungeon.", 14, UIKit.C_RED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	btn.pressed.connect(func(): tavern.call("_on_renovate_tavern"))
+	box.add_child(btn)
+	_add_close_button(tavern, box)
+	if not btn.disabled:
+		btn.grab_focus.call_deferred()
+
+
 static func _build_door_panel(tavern: Node, box: VBoxContainer) -> void:
 	box.add_child(UIKit.label("Partir para a Dungeon", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
-	box.add_child(UIKit.label("Escolha o formato, bioma e dificuldade da incursão:", 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
-	var pref_b: int = clampi(int(SaveManager.data.get("preferred_biome", -1)), -1, 2)
-	var b_names := {-1: "Aleatório", 0: "Cripta Sombria", 1: "Colunas Gélidas", 2: "Catacumbas da Peste"}
-	var b_bio := UIKit.button("Bioma: %s (Alternar)" % String(b_names.get(pref_b, "Aleatório")), 16, 430)
-	b_bio.pressed.connect(func():
-		var cur_b: int = clampi(int(SaveManager.data.get("preferred_biome", -1)), -1, 2)
-		var next_b: int = -1 if cur_b >= 2 else (cur_b + 1)
-		SaveManager.data["preferred_biome"] = next_b
-		SaveManager.save_game()
-		AudioManager.play("ui_click", 0.75, 0.0)
-		tavern.call("_rebuild_station_panel")
-	)
-	box.add_child(b_bio)
+	box.add_child(UIKit.label("Mapa atual: Cripta Sombria (Dungeon Base) · Escolha dificuldade e formato:", 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
 
 	var diff_order := ["normal", "veteran", "nightmare"]
 	var cur_d: String = String(SaveManager.data.get("difficulty", "normal"))

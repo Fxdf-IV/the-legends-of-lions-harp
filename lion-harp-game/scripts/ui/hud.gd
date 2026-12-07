@@ -85,7 +85,7 @@ class MiniRadar extends Control:
 		var sz: Vector2 = size
 		if sz.x <= 4.0 or sz.y <= 4.0:
 			return
-		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.05, 0.06, 0.07, 0.78))
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.035, 0.05, 0.84))
 		var arena_size: Vector2 = ARENA_SIZE_FALLBACK
 		if dungeon_ref != null and is_instance_valid(dungeon_ref):
 			var arena_rect: Variant = dungeon_ref.get("ARENA")
@@ -94,11 +94,32 @@ class MiniRadar extends Control:
 		var sc: Vector2 = Vector2(sz.x / arena_size.x, sz.y / arena_size.y)
 
 		if dungeon_ref != null and is_instance_valid(dungeon_ref):
+			var walk_rects: Variant = dungeon_ref.get("_walkable_rects")
+			if typeof(walk_rects) == TYPE_ARRAY and not (walk_rects as Array).is_empty():
+				for wr in walk_rects:
+					var w_r: Rect2 = Rect2((wr as Rect2).position * sc, (wr as Rect2).size * sc)
+					draw_rect(w_r, Color(0.16, 0.18, 0.24, 0.94))
+			else:
+				draw_rect(Rect2(Vector2.ZERO, sz), Color(0.11, 0.12, 0.16, 0.85))
 			var blocks: Variant = dungeon_ref.get("_block_rects")
 			if typeof(blocks) == TYPE_ARRAY:
 				for r in blocks:
 					var br: Rect2 = Rect2(r.position * sc, r.size * sc)
-					draw_rect(br, Color(0.32, 0.34, 0.42, 0.92))
+					draw_rect(br, Color(0.36, 0.38, 0.48, 0.95))
+
+			var res_v: Variant = dungeon_ref.get("_resonance_pillars")
+			if typeof(res_v) == TYPE_ARRAY:
+				for rp in res_v:
+					if is_instance_valid(rp) and rp is Node2D:
+						var rstate: String = String(rp.get("state"))
+						var rpos: Vector2 = (rp as Node2D).position * sc
+						if rstate == "done":
+							draw_circle(rpos, 2.8, Color(1.0, 0.84, 0.35, 0.7))
+						elif rstate == "active":
+							var rr: float = 3.8 + 0.8 * sin(Time.get_ticks_msec() * 0.01)
+							draw_arc(rpos, rr, 0.0, TAU, 14, Color(0.45, 0.95, 1.0, 1.0), 1.5)
+						else:
+							draw_arc(rpos, 3.0, 0.0, TAU, 12, Color(0.68, 0.88, 1.0, 0.88), 1.2)
 
 			var fnt_v: Variant = dungeon_ref.get("_fountain")
 			if is_instance_valid(fnt_v) and fnt_v is Node2D:
@@ -207,6 +228,12 @@ class OffscreenIndicators extends Control:
 		var cp_v: Variant = dungeon_ref.get("_challenge_portal")
 		if is_instance_valid(cp_v) and cp_v is Node2D and bool(cp_v.get("enabled")):
 			_draw_arrow_to(xform, rect, center, (cp_v as Node2D).global_position, Color(0.86, 0.54, 1.0))
+
+		var res_v: Variant = dungeon_ref.get("_resonance_pillars")
+		if typeof(res_v) == TYPE_ARRAY:
+			for rp in res_v:
+				if is_instance_valid(rp) and rp is Node2D and String(rp.get("state")) == "active":
+					_draw_arrow_to(xform, rect, center, (rp as Node2D).global_position, Color(0.45, 0.95, 1.0))
 
 	func _draw_arrow_to(xform: Transform2D, rect: Rect2, center: Vector2, world_pos: Vector2, color: Color) -> void:
 		var screen_pos: Vector2 = xform * world_pos
