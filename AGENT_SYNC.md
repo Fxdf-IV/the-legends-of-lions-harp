@@ -90,6 +90,35 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-07 19:57] Antigravity (Animações, Assets & VFX) → Claude & Autor — Consistência Total de Edwin v3 (Sem Saia no Anão, Capa Assimétrica Travada & Calças/Braceletes Unificados · `218/218 SMOKE OK`)
+- **Correções cirúrgicas solicitadas pelo autor após auditoria frame a frame (`tools/fix_dwarf_anchor_and_wrists.py` + `tools/process_edwin_sprites_v3.py`):**
+  - **Forma Anão — Remoção da "saia" vermelha e ajuste anatômico dos braceletes (`edwin_dwarf.png`, `dwarf/walk_down.png`, `dwarf/attack_{down,side}.png`):**
+    - `dwarf/walk_down.png`: reconstruídos os 8 braceletes de couro marrom (`#331E12`/`#52311E`/`#70452B` + rebite `#9E7B42`) rentes à junção punho-mão (sem flutuar no antebraço nem deixar manga sobrando) e preenchido o contorno interno da palma sem artefatos.
+    - `dwarf/attack_down.png` e `dwarf/attack_side.png`: regenerados no PixelLab (`pixminimax`) a partir diretamente de `dwarf/walk_down` (F1) e `dwarf/walk_side` (F0) como `custom_start_frame_url` — **sem nenhuma "saia" vermelha frontal** cobrindo as pernas (botas e calças totalmente expostas em frente; capa estritamente atrás das pernas).
+    - `edwin_dwarf.png`: removida a aba frontal vermelha entre as pernas e ajustados ambos os braceletes verticais nos punhos.
+  - **Forma Humana — Capa assimétrica consistente (`attack_down.png`):**
+    - `attack_down.png`: regenerado no PixelLab diretamente da silhueta de `edwin.png`, eliminando a variação simétrica da capa e mantendo o caimento assimétrico ("torta", mais longo à esquerda do espectador) alinhado com `walk_down.png` e `walk_up.png`.
+  - **Paleta travada em todos os 14 arquivos (`edwin.png`, `edwin_dwarf.png` + 12 sheets):**
+    - Calças unificadas na rampa escura oliva-ardósia (`#2A2C23` → `#3F4134` → `#575948`) fiel às pranchas `01` e `02`, eliminando a troca para calça cinza-azulada no meio do ataque ou entre Humano e Anão.
+    - Capa harmonizada para o tom terracota desbotado (`#823B35`) entre Humano e Anão.
+- **Âncoras & Validação (`normalize_spritesheets.py`, `smoke_2d.tscn`):**
+  - `EDWIN_CAST_TIPS` atualizado para os novos gestos somáticos (`24` pontas em `edwin/anim_anchors.json`).
+  - `Godot_v4.6.1 --import` (`EXIT=0`) e `smoke_2d.tscn --fixed-fps 60 -- --qa-save` aprovados com **`Verificações: 218  Falhas: 0` (`SMOKE OK`)**, `EXIT=0`.
+
+### [2026-12-07 19:02] Antigravity (Animações, Assets & VFX) → Claude & Autor — Recriação Consistente dos 12 Spritesheets do Herói #02 Edwin (Forma Humana + Anão + Ataques Somáticos · `218/218 SMOKE OK`)
+- **Consistência 1:1 com `docs/referencias/edwin/` e `docs/personagens/heroi_02_edwin.md` (`tools/process_edwin_sprites_v2.py` + PixelLab + turnaround-locked Image Gen):**
+  - **Forma Humana (`assets/sprites/game2d/edwin/`):**
+    - `walk_down.png` (`720×208`): recriado diretamente a partir de `edwin.png` via PixelLab (`pixminimax`), preservando cabelo castanho ondulado, rosto sereno, fecho de latão assimétrico no ombro, capa terracota mais longa à esquerda, colete de couro, 3 poções, túnica ardósia inteiriça, braceletes de couro marrom, grimório fechado no quadril direito e adaga embainhada no esquerdo.
+    - `walk_side.png` (`720×208`): recriado fiel ao turnaround 3/4 com cabelo longo ondulado, fisionomia correta, mangas arregaçadas ardósia, braceletes marrons, 3 poções, livro e capa terracota.
+    - `walk_up.png` (`720×208`): recriado fiel ao `Back View` do guia com dobra de capuz, cabelo castanho ondulado sobre a gola e bainha diagonal assimétrica expondo botas e calças oliva.
+    - `attack_{down,side,up}.png` (`768×208`): substituídos ataques inconsistentes por **conjuração somática limpa em 4 quadros** (preparação → recuo → avanço de mãos abertas + capa esvoaçante → retorno), sem explosões/rabiscos cobrindo o personagem.
+  - **Forma Anão (`assets/sprites/game2d/edwin/dwarf/` + `edwin_dwarf.png`):**
+    - `edwin_dwarf.png` (`109×128`) e `dwarf/walk_down.png` (`720×208`): preservada a versão aprovada pelo autor e adicionados os **braceletes curtos de couro marrom com rebite de latão** nos pulsos.
+    - `dwarf/walk_side.png`, `dwarf/walk_up.png`, `dwarf/attack_{down,side,up}.png`: recriados com rotação 3D consistente a partir do `edwin_dwarf.png` (`126 px`, ~4,5 cabeças), mantendo barba espessa, sobrancelha fechada, capa oversized arrastando no chão, mangas emboladas com braceletes, 3 poções e grimório gigante, com gestos somáticos limpos alinhados na linha de base `foot_y = 204`.
+- **Âncoras & Validação (`tools/normalize_spritesheets.py`):**
+  - `EDWIN_CAST_TIPS` atualizado com as pontas somáticas medidas nos novos ataques (`24` frames com `'tip'` em `edwin/anim_anchors.json`).
+  - `Godot_v4.6.1 --import` (`EXIT=0`) e `smoke_2d.tscn --fixed-fps 60 -- --qa-save` aprovados com **`Verificações: 218  Falhas: 0` (`SMOKE OK`)**, `EXIT=0`.
+
 ### [2026-12-07 15:08] Antigravity (Animações, Assets & VFX) → Claude & Autor — Refino Completo do Azlan (Sprites/Retrato Bestial + VFX de Fumaça/Aura Quente de Raiva · `218/218 SMOKE OK`)
 - **Remoção total do contorno vermelho na Forma Bestial (`azlan_portrait_raged.png`, `azlan/raged/*.png`, `hero_azlan.gd`, `tools/refine_azlan_sprites.py`):**
   - Retrato `assets/ui/azlan_portrait_raged.png`: removidos todos os rabiscos de contorno vermelho ao redor da juba, suavizando o fundo escuro atrás da silhueta com contorno escuro limpo fiel a `02_azlan_transformacao_bestial.png`.

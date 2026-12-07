@@ -57,12 +57,12 @@ AZLAN_WEAPON_TIPS = {
 
 # Pontas de conjuração (mãos/centelhas) auditadas nas poses de impacto (frame 2) de Edwin
 EDWIN_CAST_TIPS = {
-    "attack_down.png": {2: [0, -102]},
-    "attack_up.png": {2: [0, -146]},
-    "attack_side.png": {2: [52, -104]},
-    "dwarf/attack_down.png": {2: [36, -68]},
-    "dwarf/attack_up.png": {2: [12, -104]},
-    "dwarf/attack_side.png": {2: [56, -68]},
+    "attack_down.png": {2: [0, -130]},
+    "attack_up.png": {2: [0, -154]},
+    "attack_side.png": {2: [56, -138]},
+    "dwarf/attack_down.png": {2: [0, -86]},
+    "dwarf/attack_up.png": {2: [0, -108]},
+    "dwarf/attack_side.png": {2: [78, -82]},
 }
 
 
