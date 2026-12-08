@@ -117,7 +117,7 @@ func show_result(r: Dictionary, cause: String) -> void:
 	visible = true
 	UIKit.pop_in(_root, 0.94)
 	UIKit.stagger_in(_vb, 0.06, 0.14)
-	b_tavern.grab_focus.call_deferred()
+	UIKit.safe_focus(b_tavern)
 	AudioManager.play("victory" if victory else "defeat", 0.9, 0.0)
 
 

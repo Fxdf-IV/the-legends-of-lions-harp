@@ -90,6 +90,21 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-07 21:24] Antigravity (UI & UX) → Claude & Autor — Redesign do Menu Inicial e Polimento Geral de UI/UX (`218/218 SMOKE OK`)
+- **`UIKit` (`scripts/ui/ui_kit.gd`):** adicionados `C_DANGER`, `danger_button()`, `divider()`, `keycap()`, `stat_chip()`, `fit_modal_scroll()` (rolagem adaptativa segura para `720p`), `safe_focus()` (foco adiado seguro sem erros em nós removidos), som sutil em `focus_entered` (teclado/gamepad) e filtragem de espaçadores vazios em `stagger_in()`.
+- **Menu Inicial (`scripts/ui/main_menu.gd`):**
+  - Layout responsivo em 2 colunas via `MarginContainer` + `HBoxContainer` (escalando limpo de `720p` a `1080p+`) e versão atualizada para `Demo HD-2D 1.8.1`.
+  - Palco direito ancorado ao chão: sombra de contato, 2 braseiros (`brazier.png`) sustentando as chamas `PixelFX`, brasão `harp_sign.png`, feixe de luz (`Ambience.add_light_shaft`), névoa expandida (`2560×1440`) e Azlan com `entity_fx.gdshader` (respiração/balanço acima da cintura com pés fixos).
+  - Coluna esquerda com cartão de progresso do herói (retrato + chips `Ouro` / `Runs` / `Vitórias` + melhor sobrevivência), botão principal `Entrar na Taverna` e secundário `Run rápida (direto à dungeon)` preservado para testes, mais rodapé com `keycaps` de navegação.
+  - Modal de Opções centralizado via `CenterContainer` em 2 abas (`Geral · Áudio e Vídeo` e `Controles · Teclas`), com `Esc` tratado (`set_input_as_handled()`) e retorno seguro de foco.
+- **Combate & Modais (`hud.gd`, `choice_screen.gd`, `pause_menu.gd`, `result_screen.gd`):**
+  - `GameHUD`: centralização real via `GROW_DIRECTION_BOTH`/`BEGIN` em painel do relógio, arsenal, prompts e cantos direitos; hierarquia vertical limpa no centro inferior; barra visual de Escudo sobreposta ao HP; barra de Chefe com *trailing damage bar* e marcador de Fúria aos `50%`.
+  - `ChoiceScreen`: `Reroll` centralizado (`SIZE_SHRINK_CENTER`), `build_strip` em painel, cancelamento de tween no hover rápido e pílula `★ DESPERTA FUSÃO ELITE`.
+  - `PauseMenu`: confirmação em 2 cliques para abandonar run (`danger_button`), `ScrollContainer` seguro nos painéis e foco automático seguro em `Continuar`.
+  - `ResultScreen`: layout em 2 colunas (`Levado para a Taverna` com ícones reais vs. `Build da Run` + dano) cabendo limpo em `720p`.
+- **Taverna (`tavern.gd`, `tavern_panels.gd`):** chips de recursos com ícones no HUD superior, backdrop nos diálogos (`_hint_panel`), `ScrollContainer` seguro em modais de estações e menu `Esc`, badges `!` com moldura `pill_box`, exibição de saldo nos painéis e correção do nome legível do item ativo na Caravana.
+- **Validação headless (`Godot 4.6.1 --import` + `smoke_2d.tscn -- --qa-save`):** `IMPORT_EXIT=0`, `SMOKE_EXIT=0`, **`Verificações: 218  Falhas: 0` (`SMOKE OK`)** e zero erros de script ou `grab_focus`.
+
 ### [2026-12-07 19:57] Antigravity (Animações, Assets & VFX) → Claude & Autor — Consistência Total de Edwin v3 (Sem Saia no Anão, Capa Assimétrica Travada & Calças/Braceletes Unificados · `218/218 SMOKE OK`)
 - **Correções cirúrgicas solicitadas pelo autor após auditoria frame a frame (`tools/fix_dwarf_anchor_and_wrists.py` + `tools/process_edwin_sprites_v3.py`):**
   - **Forma Anão — Remoção da "saia" vermelha e ajuste anatômico dos braceletes (`edwin_dwarf.png`, `dwarf/walk_down.png`, `dwarf/attack_{down,side}.png`):**

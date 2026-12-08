@@ -102,7 +102,7 @@ func open() -> void:
 	UIKit.fit_modal_scroll.call_deferred(_left_scroll, _left_body, 360.0)
 	UIKit.fit_modal_scroll.call_deferred(_right_scroll, _right_body, 430.0)
 	if _b_resume != null:
-		_b_resume.grab_focus.call_deferred()
+		UIKit.safe_focus(_b_resume)
 
 
 func _build_sheet_text() -> String:

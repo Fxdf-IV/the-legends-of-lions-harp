@@ -85,7 +85,7 @@ func _ready() -> void:
 	_build_options_modal()
 	_refresh_progress_ui()
 
-	_b_play.grab_focus.call_deferred()
+	UIKit.safe_focus(_b_play)
 	UIKit.stagger_in(left, 0.06, 0.10)
 	_azlan.modulate.a = 0.0
 	var tw: Tween = _azlan.create_tween()
@@ -411,7 +411,7 @@ func _rebuild_options() -> void:
 	footer.add_child(b_close)
 
 	UIKit.fit_modal_scroll.call_deferred(scroll, body, 390.0)
-	b_close.grab_focus.call_deferred()
+	UIKit.safe_focus(b_close)
 
 
 func _on_reset(b: Button) -> void:
@@ -469,6 +469,6 @@ func _close_options() -> void:
 	if _sub_panel != null:
 		_sub_panel.visible = false
 	if _b_opt != null and is_instance_valid(_b_opt):
-		_b_opt.grab_focus.call_deferred()
+		UIKit.safe_focus(_b_opt)
 	elif _b_play != null and is_instance_valid(_b_play):
-		_b_play.grab_focus.call_deferred()
+		UIKit.safe_focus(_b_play)

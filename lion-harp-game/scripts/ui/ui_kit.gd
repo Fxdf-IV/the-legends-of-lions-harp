@@ -298,6 +298,15 @@ static func fit_modal_scroll(scroll: ScrollContainer, content: Control, max_h: f
 	scroll.custom_minimum_size.y = maxf(60.0, h)
 
 
+static func safe_focus(ctrl: Control) -> void:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	var cb := func():
+		if is_instance_valid(ctrl) and ctrl.is_inside_tree() and ctrl.is_visible_in_tree():
+			ctrl.grab_focus()
+	cb.call_deferred()
+
+
 static func primary_button(text: String, size: int = 24, min_width: float = 320.0) -> Button:
 	var b: Button = button(text, size, min_width)
 	b.add_theme_font_override("font", title_font())

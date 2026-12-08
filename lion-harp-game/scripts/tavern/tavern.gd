@@ -65,17 +65,25 @@ var _forge_fx: AnimatedSprite2D
 var _forge_embers: CPUParticles2D
 var _altar_embers: CPUParticles2D
 var _res_label: Label
+var _res_chips: HBoxContainer
+var _last_res_key: String = ""
 var _prog_label: Label
+var _hint_panel: PanelContainer
 var _hint_label: Label
+var _hint_tw: Tween
 var _prompt_panel: PanelContainer
 var _prompt_label: Label
-var _badge_forge: Label
-var _badge_altar: Label
-var _badge_board: Label
-var _badge_relics: Label
+var _badge_forge: Control
+var _badge_altar: Control
+var _badge_board: Control
+var _badge_relics: Control
 var _panel_layer: CanvasLayer
+var _station_panel: PanelContainer
+var _panel_scroll: ScrollContainer
 var _panel_box: VBoxContainer
 var _menu_layer: CanvasLayer
+var _menu_panel: PanelContainer
+var _b_menu_back: Button
 var _open_station: String = ""
 var _chronicle_tab: String = "history"
 var _flicker: float = 0.0
@@ -723,57 +731,91 @@ func _build_ui() -> void:
 	var hud := CanvasLayer.new()
 	hud.layer = 10
 	add_child(hud)
-	var top := UIKit.panel(Color(0.08, 0.06, 0.05, 0.85))
+	var top := UIKit.panel(Color(0.08, 0.06, 0.05, 0.88))
 	top.position = Vector2(16, 14)
 	hud.add_child(top)
 	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
 	top.add_child(vb)
-	_title_label = UIKit.label("Taverna Lion's Harp · Nv %d (%s)" % [SaveManager.get_tavern_level(), String(SaveManager.get_tavern_tier_def().get("name", ""))], 22, UIKit.C_GOLD)
+	_title_label = UIKit.label("Taverna Lion's Harp · Nv %d (%s)" % [SaveManager.get_tavern_level(), String(SaveManager.get_tavern_tier_def().get("name", ""))], 21, UIKit.C_GOLD)
 	vb.add_child(_title_label)
-	_res_label = UIKit.label("", 17)
+	_res_chips = HBoxContainer.new()
+	_res_chips.add_theme_constant_override("separation", 6)
+	vb.add_child(_res_chips)
+	_res_label = UIKit.label("", 15)
+	_res_label.visible = false
 	vb.add_child(_res_label)
 	_prog_label = UIKit.label("", 13, UIKit.C_MUTED)
 	vb.add_child(_prog_label)
-	var help := UIKit.label("WASD andar · [%s] interagir · [Esc] menu" % GameManager.describe_action("interact"), 15, UIKit.C_MUTED)
-	help.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	help.offset_left = 18
-	help.offset_top = -36
-	help.offset_right = 18
-	help.offset_bottom = -36
-	hud.add_child(help)
-	_hint_label = UIKit.label("", 20, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 6)
-	_hint_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_hint_label.offset_left = -450
-	_hint_label.offset_right = 450
-	_hint_label.offset_top = -78
-	_hint_label.offset_bottom = -44
-	hud.add_child(_hint_label)
+
+	var help_row := HBoxContainer.new()
+	help_row.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	help_row.offset_left = 18
+	help_row.offset_top = -38
+	help_row.offset_right = 560
+	help_row.offset_bottom = -12
+	help_row.add_theme_constant_override("separation", 6)
+	help_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(help_row)
+	help_row.add_child(UIKit.keycap("WASD", 11))
+	help_row.add_child(UIKit.label("Mover", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
+	help_row.add_child(UIKit.keycap(GameManager.describe_action("interact"), 11))
+	help_row.add_child(UIKit.label("Interagir", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
+	help_row.add_child(UIKit.keycap("Esc", 11))
+	help_row.add_child(UIKit.label("Menu", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
+
+	_hint_panel = PanelContainer.new()
+	_hint_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 18, 9))
+	_hint_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hint_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hint_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hint_panel.offset_left = 0
+	_hint_panel.offset_right = 0
+	_hint_panel.offset_top = -54
+	_hint_panel.offset_bottom = -54
+	_hint_panel.custom_minimum_size = Vector2(560, 0)
+	_hint_panel.visible = false
+	_hint_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(_hint_panel)
+	_hint_label = UIKit.label("", 17, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_label.custom_minimum_size = Vector2(520, 0)
+	_hint_panel.add_child(_hint_label)
+
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_gold", 12, 18, 7))
 	_prompt_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt_panel.offset_left = -220
-	_prompt_panel.offset_right = 220
-	_prompt_panel.offset_top = -124
-	_prompt_panel.offset_bottom = -86
+	_prompt_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_prompt_panel.offset_left = 0
+	_prompt_panel.offset_right = 0
+	_prompt_panel.offset_top = -114
+	_prompt_panel.offset_bottom = -114
 	_prompt_panel.visible = false
+	_prompt_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(_prompt_panel)
 	_prompt_label = UIKit.label("", 17, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	_prompt_panel.add_child(_prompt_label)
 
-	# Painel de estação (modal)
+	# Painel de estação (modal com scroll seguro para 720p)
 	_panel_layer = CanvasLayer.new()
 	_panel_layer.layer = 20
 	add_child(_panel_layer)
-	_panel_layer.add_child(UIKit.dim_rect(0.55))
+	_panel_layer.add_child(UIKit.dim_rect(0.62))
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_panel_layer.add_child(center)
-	var panel := UIKit.panel()
-	panel.custom_minimum_size = Vector2(520, 0)
-	center.add_child(panel)
+	_station_panel = UIKit.panel()
+	_station_panel.custom_minimum_size = Vector2(560, 0)
+	center.add_child(_station_panel)
+	_panel_scroll = ScrollContainer.new()
+	_panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_panel_scroll.custom_minimum_size = Vector2(536, 200)
+	_station_panel.add_child(_panel_scroll)
 	_panel_box = VBoxContainer.new()
-	_panel_box.add_theme_constant_override("separation", 12)
-	panel.add_child(_panel_box)
+	_panel_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_panel_box.add_theme_constant_override("separation", 11)
+	_panel_scroll.add_child(_panel_box)
 	_panel_layer.visible = false
 
 	add_child(BalanceOverlay.new())
@@ -782,21 +824,33 @@ func _build_ui() -> void:
 	_menu_layer = CanvasLayer.new()
 	_menu_layer.layer = 30
 	add_child(_menu_layer)
-	_menu_layer.add_child(UIKit.dim_rect(0.55))
+	_menu_layer.add_child(UIKit.dim_rect(0.62))
 	var c2 := CenterContainer.new()
 	c2.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_menu_layer.add_child(c2)
-	var mp := UIKit.panel()
-	c2.add_child(mp)
+	_menu_panel = UIKit.panel()
+	_menu_panel.custom_minimum_size = Vector2(390, 0)
+	c2.add_child(_menu_panel)
 	var mvb := VBoxContainer.new()
-	mvb.add_theme_constant_override("separation", 12)
-	mp.add_child(mvb)
-	mvb.add_child(UIKit.label("Taverna", 32, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
-	var b_back := UIKit.button("Continuar")
-	b_back.pressed.connect(_close_menu)
-	mvb.add_child(b_back)
-	OptionsBuilder.add_options(mvb)
-	var b_menu := UIKit.button("Menu principal")
+	mvb.add_theme_constant_override("separation", 10)
+	_menu_panel.add_child(mvb)
+	mvb.add_child(UIKit.label("Taverna", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	_b_menu_back = UIKit.primary_button("Continuar", 20, 320)
+	_b_menu_back.pressed.connect(_close_menu)
+	mvb.add_child(_b_menu_back)
+	mvb.add_child(UIKit.divider())
+	var m_scroll := ScrollContainer.new()
+	m_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	m_scroll.custom_minimum_size = Vector2(350, 360)
+	mvb.add_child(m_scroll)
+	var m_opts := VBoxContainer.new()
+	m_opts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	m_opts.add_theme_constant_override("separation", 8)
+	m_scroll.add_child(m_opts)
+	OptionsBuilder.add_options(m_opts)
+	UIKit.fit_modal_scroll.call_deferred(m_scroll, m_opts, 380.0)
+	mvb.add_child(UIKit.divider())
+	var b_menu := UIKit.button("Menu principal", 18, 320)
 	b_menu.pressed.connect(func(): GameManager.goto_menu())
 	mvb.add_child(b_menu)
 	_menu_layer.visible = false
@@ -820,7 +874,20 @@ func _process(delta: float) -> void:
 		_garrett_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
 	if _bard_rig != null:
 		_bard_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
-	_res_label.text = "Ouro %d   ·   Sucata %d   ·   XP %d   ·   Relíquias %d" % [SaveManager.get_value("gold"), SaveManager.get_value("scrap"), SaveManager.get_value("xp"), SaveManager.get_value("relics")]
+	var g_val: int = SaveManager.get_value("gold")
+	var s_val: int = SaveManager.get_value("scrap")
+	var x_val: int = SaveManager.get_value("xp")
+	var r_val: int = SaveManager.get_value("relics")
+	_res_label.text = "Ouro %d   ·   Sucata %d   ·   XP %d   ·   Relíquias %d" % [g_val, s_val, x_val, r_val]
+	var res_key: String = "%d|%d|%d|%d" % [g_val, s_val, x_val, r_val]
+	if _res_chips != null and res_key != _last_res_key:
+		_last_res_key = res_key
+		for c in _res_chips.get_children():
+			c.queue_free()
+		_res_chips.add_child(UIKit.stat_chip("gold", "Ouro %d" % g_val, UIKit.C_GOLD, 14))
+		_res_chips.add_child(UIKit.stat_chip("shield", "Sucata %d" % s_val, UIKit.C_TEXT, 14))
+		_res_chips.add_child(UIKit.stat_chip("star", "XP %d" % x_val, Color(0.55, 0.88, 1.0), 14))
+		_res_chips.add_child(UIKit.stat_chip("trophy", "Relíquias %d" % r_val, Color(0.86, 0.56, 1.0), 14))
 	var badge_y_bob: float = sin(_flicker * 4.5) * 4.0
 	for bl in [_badge_forge, _badge_altar, _badge_board, _badge_relics]:
 		if bl != null and bl.visible:
@@ -849,6 +916,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_menu_layer.visible = true
 			hero.input_locked = true
+			if _menu_panel != null:
+				UIKit.pop_in(_menu_panel, 0.96)
+			if _b_menu_back != null:
+				UIKit.safe_focus(_b_menu_back)
 
 
 func _close_menu() -> void:
@@ -858,21 +929,31 @@ func _close_menu() -> void:
 
 func _show_hint(text: String) -> void:
 	_hint_label.text = text
-	_hint_label.modulate.a = 1.0
-	var tw: Tween = create_tween()
-	tw.tween_interval(5.0)
-	tw.tween_property(_hint_label, "modulate:a", 0.0, 0.8)
+	if _hint_panel != null:
+		_hint_panel.visible = true
+		_hint_panel.modulate.a = 1.0
+	if _hint_tw != null and _hint_tw.is_running():
+		_hint_tw.kill()
+	_hint_tw = create_tween()
+	_hint_tw.tween_interval(5.0)
+	if _hint_panel != null:
+		_hint_tw.tween_property(_hint_panel, "modulate:a", 0.0, 0.8)
+		_hint_tw.tween_callback(func(): _hint_panel.visible = false)
 
 
-func _make_station_badge(station: Interactable, y_off: float) -> Label:
-	var lbl := UIKit.label("!", 22, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 5)
-	lbl.position = Vector2(-12, y_off)
-	lbl.custom_minimum_size = Vector2(24, 24)
-	lbl.z_index = 12
-	lbl.visible = false
-	lbl.set_meta("base_y", y_off)
-	station.add_child(lbl)
-	return lbl
+func _make_station_badge(station: Interactable, y_off: float) -> Control:
+	var pill := PanelContainer.new()
+	pill.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.24, 0.16, 0.04, 0.96), UIKit.C_GOLD, 8, 1))
+	pill.position = Vector2(-13, y_off)
+	pill.custom_minimum_size = Vector2(26, 24)
+	pill.z_index = 12
+	pill.visible = false
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.set_meta("base_y", y_off)
+	var lbl := UIKit.label("!", 17, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	pill.add_child(lbl)
+	station.add_child(pill)
+	return pill
 
 
 func _refresh_station_badges() -> void:
@@ -920,6 +1001,8 @@ func _open_station_panel(_hero: Node, station: String) -> void:
 	hero.input_locked = true
 	_rebuild_station_panel()
 	_panel_layer.visible = true
+	if _station_panel != null:
+		UIKit.pop_in(_station_panel, 0.96)
 
 
 func _close_station_panel() -> void:
@@ -931,8 +1014,11 @@ func _close_station_panel() -> void:
 
 func _rebuild_station_panel() -> void:
 	for c in _panel_box.get_children():
+		_panel_box.remove_child(c)
 		c.queue_free()
 	TavernPanels.build_station(self, _panel_box, _open_station)
+	if _panel_scroll != null:
+		UIKit.fit_modal_scroll.call_deferred(_panel_scroll, _panel_box, 510.0)
 
 
 func _on_buy() -> void:

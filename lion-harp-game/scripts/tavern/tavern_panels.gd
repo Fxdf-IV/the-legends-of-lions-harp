@@ -48,6 +48,13 @@ static func _build_upgrade_panel(tavern: Node, box: VBoxContainer, station: Stri
 	var total: int = level * (10 if station == "forge" else 15)
 	box.add_child(UIKit.label(String(def["effect"]) % total, 17, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
 	var cost: Dictionary = SaveManager.get_upgrade_cost(station)
+	var bal_row := HBoxContainer.new()
+	bal_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	bal_row.add_theme_constant_override("separation", 8)
+	bal_row.add_child(UIKit.stat_chip("gold", "Ouro: %d" % SaveManager.get_value("gold"), UIKit.C_GOLD, 14))
+	bal_row.add_child(UIKit.stat_chip("shield", "Sucata: %d" % SaveManager.get_value("scrap"), UIKit.C_TEXT, 14))
+	bal_row.add_child(UIKit.stat_chip("star", "XP: %d" % SaveManager.get_value("xp"), Color(0.55, 0.88, 1.0), 14))
+	box.add_child(bal_row)
 	var buy := UIKit.button("", 20, 320)
 	if cost.is_empty():
 		buy.text = "Nível máximo alcançado"
@@ -65,17 +72,22 @@ static func _build_upgrade_panel(tavern: Node, box: VBoxContainer, station: Stri
 	box.add_child(buy)
 	_add_close_button(tavern, box)
 	if not buy.disabled:
-		buy.grab_focus.call_deferred()
+		UIKit.safe_focus(buy)
 
 
 static func _build_kitchen_panel(tavern: Node, box: VBoxContainer) -> void:
 	var meals: Dictionary = tavern.MEALS
 	box.add_child(UIKit.label("Cozinha do Taverneiro", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
-	box.add_child(UIKit.label("Compre uma refeição em Ouro para fortalecer a próxima run.", 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
+	var gold_now: int = SaveManager.get_value("gold")
+	var k_head := HBoxContainer.new()
+	k_head.alignment = BoxContainer.ALIGNMENT_CENTER
+	k_head.add_theme_constant_override("separation", 10)
+	k_head.add_child(UIKit.label("Compre uma refeição para a próxima run.", 15, UIKit.C_MUTED))
+	k_head.add_child(UIKit.stat_chip("gold", "%d Ouro" % gold_now, UIKit.C_GOLD, 14))
+	box.add_child(k_head)
 	var active_meal: String = String(SaveManager.data.get("active_meal", ""))
 	if active_meal != "" and meals.has(active_meal):
 		box.add_child(UIKit.label("Refeição ativa: %s" % String(meals[active_meal]["title"]), 17, Color(0.55, 1.0, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 3))
-	var gold_now: int = SaveManager.get_value("gold")
 	for meal_id in ["stew", "mead", "bread"]:
 		var m: Dictionary = meals[meal_id]
 		var cost: int = int(m["cost"])
@@ -357,12 +369,23 @@ static func _build_caravan_panel(tavern: Node, box: VBoxContainer) -> void:
 	box.add_child(UIKit.label("Mercado de Caravana", 30, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
 	var runs_done: int = SaveManager.get_value("runs")
 	var next_rot: int = 3 - (runs_done % 3)
-	box.add_child(UIKit.label("Estoque rotativo da caravana (muda em %d run(s))." % next_rot, 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
-	var active_c: String = String(SaveManager.data.get("caravan_buff", ""))
-	if active_c != "":
-		box.add_child(UIKit.label("Item preparado para a próxima run: %s" % active_c, 15, Color(0.55, 1.0, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 2))
 	var gold_now: int = SaveManager.get_value("gold")
-	for item in SaveManager.get_caravan_offers():
+	var c_head := HBoxContainer.new()
+	c_head.alignment = BoxContainer.ALIGNMENT_CENTER
+	c_head.add_theme_constant_override("separation", 10)
+	c_head.add_child(UIKit.label("Estoque rotativo (muda em %d run(s))." % next_rot, 15, UIKit.C_MUTED))
+	c_head.add_child(UIKit.stat_chip("gold", "%d Ouro" % gold_now, UIKit.C_GOLD, 14))
+	box.add_child(c_head)
+	var active_c: String = String(SaveManager.data.get("caravan_buff", ""))
+	var offers: Array = SaveManager.get_caravan_offers()
+	if active_c != "":
+		var active_title: String = active_c
+		for entry in SaveManager.CARAVAN_POOL:
+			if String(entry.get("id", "")) == active_c:
+				active_title = String(entry.get("title", active_c))
+				break
+		box.add_child(UIKit.label("Item preparado para a próxima run: %s" % active_title, 15, Color(0.55, 1.0, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 2))
+	for item in offers:
 		var iid: String = String(item["id"])
 		var cost: int = int(item["cost"])
 		var b := UIKit.button("%s (%d Ouro)" % [String(item["title"]), cost], 16, 440)
@@ -405,7 +428,7 @@ static func _build_renovation_panel(tavern: Node, box: VBoxContainer) -> void:
 	box.add_child(btn)
 	_add_close_button(tavern, box)
 	if not btn.disabled:
-		btn.grab_focus.call_deferred()
+		UIKit.safe_focus(btn)
 
 
 static func _build_door_panel(tavern: Node, box: VBoxContainer) -> void:
@@ -431,8 +454,9 @@ static func _build_door_panel(tavern: Node, box: VBoxContainer) -> void:
 		tavern.call("_rebuild_station_panel")
 	)
 	box.add_child(b_diff)
+	box.add_child(UIKit.divider())
 
-	var b_demo := UIKit.button("Demo 15 min (3 Chefes · Kit Nv 3)", 18, 430)
+	var b_demo := UIKit.primary_button("Demo 15 min (3 Chefes · Kit Nv 3)", 18, 430)
 	b_demo.pressed.connect(func(): tavern.call("enter_dungeon_now", "demo"))
 	box.add_child(b_demo)
 	var b_short := UIKit.button("Run Curta 5:30 (1 Chefe · Treino rápido)", 18, 430)
@@ -442,4 +466,4 @@ static func _build_door_panel(tavern: Node, box: VBoxContainer) -> void:
 	b_endless.pressed.connect(func(): tavern.call("enter_dungeon_now", "endless"))
 	box.add_child(b_endless)
 	_add_close_button(tavern, box, "Cancelar [Esc]")
-	b_demo.grab_focus.call_deferred()
+	UIKit.safe_focus(b_demo)
