@@ -13,6 +13,7 @@ var _tex_portrait_normal: Texture2D
 var _tex_portrait_raged: Texture2D
 var _hp_bar: ProgressBar
 var _hp_trail_bar: ProgressBar
+var _shield_bar: ProgressBar
 var _hp_trail_val: float = 1.0
 var _hp_label: Label
 var _stats_label: Label
@@ -51,6 +52,8 @@ var _plasma_label: Label
 var _beast_label: Label
 var _boss_box: VBoxContainer
 var _boss_bar: ProgressBar
+var _boss_trail_bar: ProgressBar
+var _boss_trail_val: float = 1.0
 var _boss_name: Label
 var _hint_panel: PanelContainer
 var _hint_label: Label
@@ -296,7 +299,10 @@ func _ready() -> void:
 			_tex_portrait_raged = load(HeroAzlan.SPRITE_DIR + "azlan_raged.png")
 	else:
 		var portrait_file: String = "mage.png" if RunData.hero_type == "mage" else ("rogue.png" if RunData.hero_type == "rogue" else ("paladin.png" if RunData.hero_type == "paladin" else "cleric.png"))
-		_tex_portrait_normal = load(HeroAzlan.SPRITE_DIR + portrait_file)
+		if RunData.hero_type == "mage" and UIKit.ui_tex("edwin_portrait.png") != null:
+			_tex_portrait_normal = UIKit.ui_tex("edwin_portrait.png")
+		else:
+			_tex_portrait_normal = load(HeroAzlan.SPRITE_DIR + portrait_file)
 		_tex_portrait_raged = _tex_portrait_normal
 	_build()
 	EventBus.hint_requested.connect(show_hint)
@@ -366,7 +372,7 @@ func _build() -> void:
 	_hp_label = UIKit.label("100 / 100", 16)
 	row.add_child(_hp_label)
 
-	# Trailing damage bar atrás da barra de vida real
+	# Trailing damage bar + barra de vida + sobrecarga de escudo
 	var hp_stack := Control.new()
 	hp_stack.custom_minimum_size = Vector2(246, 16)
 	hp_vb.add_child(hp_stack)
@@ -378,6 +384,12 @@ func _build() -> void:
 	_hp_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hp_bar.value = 1.0
 	hp_stack.add_child(_hp_bar)
+	_shield_bar = UIKit.bar(Color(0.45, 0.88, 1.0, 0.72), Vector2(246, 5), Color(0, 0, 0, 0))
+	_shield_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_shield_bar.offset_top = -5
+	_shield_bar.value = 0.0
+	_shield_bar.visible = false
+	hp_stack.add_child(_shield_bar)
 
 	_stats_label = UIKit.label("FOR 0 · DEX 0 · CON 0", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	hp_vb.add_child(_stats_label)
@@ -418,11 +430,11 @@ func _build() -> void:
 	_shrine_pill = shrine_b.pill
 	_shrine_label = shrine_b.label
 
-	# Medalhão do Relógio & Chefe (centro superior)
+	# Medalhão do Relógio & Chefe (centro superior — centralização real em qualquer largura)
 	var t_panel := PanelContainer.new()
 	t_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 14, 8))
-	_place(t_panel, Control.PRESET_CENTER_TOP, Vector2(-150, 14))
-	t_panel.custom_minimum_size = Vector2(300, 0)
+	_place_center(t_panel, true, 14.0)
+	t_panel.custom_minimum_size = Vector2(308, 0)
 	root.add_child(t_panel)
 	var tbox := VBoxContainer.new()
 	tbox.add_theme_constant_override("separation", 2)
@@ -436,13 +448,33 @@ func _build() -> void:
 	tbox.add_child(_boss_box)
 	_boss_name = UIKit.label("ZUMBI ELITE", 14, Color(0.92, 0.62, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
 	_boss_box.add_child(_boss_name)
-	_boss_bar = UIKit.bar(Color(0.65, 0.22, 0.8), Vector2(268, 12))
-	_boss_box.add_child(_boss_bar)
+	var boss_stack := Control.new()
+	boss_stack.custom_minimum_size = Vector2(276, 13)
+	_boss_box.add_child(boss_stack)
+	_boss_trail_bar = UIKit.bar(Color(0.98, 0.85, 0.55, 0.85), Vector2(276, 13))
+	_boss_trail_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_boss_trail_bar.value = 1.0
+	boss_stack.add_child(_boss_trail_bar)
+	_boss_bar = UIKit.bar(Color(0.65, 0.22, 0.8), Vector2(276, 13), Color(0, 0, 0, 0))
+	_boss_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	boss_stack.add_child(_boss_bar)
+	# Marcador de 50% (limiar de Fúria do Chefe)
+	var fury_tick := ColorRect.new()
+	fury_tick.color = Color(1.0, 0.94, 0.78, 0.72)
+	fury_tick.set_anchors_preset(Control.PRESET_VCENTER_WIDE)
+	fury_tick.anchor_left = 0.5
+	fury_tick.anchor_right = 0.5
+	fury_tick.offset_left = -1
+	fury_tick.offset_right = 1
+	fury_tick.offset_top = 1
+	fury_tick.offset_bottom = -1
+	fury_tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	boss_stack.add_child(fury_tick)
 
-	# Recursos (topo-direito com ícones pixel-art)
+	# Recursos (topo-direito ancorado à direita)
 	var res_panel := PanelContainer.new()
 	res_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 12, 9))
-	_place(res_panel, Control.PRESET_TOP_RIGHT, Vector2(-194, 16))
+	_place_corner_right(res_panel, true, Vector2(-16, 16))
 	res_panel.custom_minimum_size = Vector2(178, 0)
 	root.add_child(res_panel)
 	var res_vb := VBoxContainer.new()
@@ -461,10 +493,10 @@ func _build() -> void:
 	kills_hb.add_child(_kills_label)
 	res_vb.add_child(kills_hb)
 
-	# Arsenal (inferior central — slots enxutos com moldura 9-slice)
+	# Arsenal (inferior central — centralização real e respiro vertical)
 	var slots_box := HBoxContainer.new()
 	slots_box.add_theme_constant_override("separation", 8)
-	_place(slots_box, Control.PRESET_CENTER_BOTTOM, Vector2(-248, -82))
+	_place_center(slots_box, false, -16.0)
 	root.add_child(slots_box)
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var p := PanelContainer.new()
@@ -497,13 +529,13 @@ func _build() -> void:
 		slots_box.add_child(p)
 		_slots.append({"panel": p, "icon": icon, "name": nm, "inf": inf, "inf_icon": inf_ico})
 
-	_plasma_label = UIKit.label("FUSÃO ELITE: PLASMA", 14, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_plasma_label, Control.PRESET_CENTER_BOTTOM, Vector2(-250, -108))
-	_plasma_label.custom_minimum_size = Vector2(500, 0)
+	_plasma_label = UIKit.label("FUSÃO ELITE: PLASMA", 13, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER)
+	_place_center(_plasma_label, false, -92.0)
+	_plasma_label.custom_minimum_size = Vector2(520, 0)
 	_plasma_label.visible = false
 	root.add_child(_plasma_label)
-	_beast_label = UIKit.label("FORMA BESTIAL ATIVA — IMORTAL · GOLPES CURAM", 14, Color(1.0, 0.45, 0.25), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_beast_label, Control.PRESET_CENTER_BOTTOM, Vector2(-320, -108))
+	_beast_label = UIKit.label("FORMA BESTIAL ATIVA — IMORTAL · GOLPES CURAM", 13, Color(1.0, 0.45, 0.25), HORIZONTAL_ALIGNMENT_CENTER)
+	_place_center(_beast_label, false, -92.0)
 	_beast_label.custom_minimum_size = Vector2(640, 0)
 	_beast_label.visible = false
 	root.add_child(_beast_label)
@@ -519,10 +551,10 @@ func _build() -> void:
 	_active_slot = _make_skill_slot(ab_row, "active", GameManager.describe_action("active_skill"), Color(1.0, 0.58, 0.35))
 	_ult_slot = _make_skill_slot(ab_row, "ult", GameManager.describe_action("ultimate"), Color(1.0, 0.42, 0.25))
 
-	# Minimapa Tático (canto inferior direito)
+	# Minimapa Tático (canto inferior direito ancorado à direita)
 	var radar_panel := PanelContainer.new()
 	radar_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 10, 8))
-	_place(radar_panel, Control.PRESET_BOTTOM_RIGHT, Vector2(-194, -148))
+	_place_corner_right(radar_panel, false, Vector2(-16, -16))
 	radar_panel.custom_minimum_size = Vector2(178, 132)
 	root.add_child(radar_panel)
 	var r_vb := VBoxContainer.new()
@@ -537,21 +569,21 @@ func _build() -> void:
 	_radar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	r_vb.add_child(_radar)
 
-	# Banner de dica e prompt de interação (posicionamento limpo longe do centro do personagem)
+	# Banner de dica e prompt de interação (hierarquia vertical limpa sem sobrepor)
 	_hint_panel = PanelContainer.new()
 	_hint_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 18, 8))
-	_place(_hint_panel, Control.PRESET_CENTER_BOTTOM, Vector2(-420, -184))
-	_hint_panel.custom_minimum_size = Vector2(840, 0)
+	_place_center(_hint_panel, false, -172.0)
+	_hint_panel.custom_minimum_size = Vector2(720, 0)
 	_hint_panel.visible = false
 	root.add_child(_hint_panel)
-	_hint_label = UIKit.label("", 16, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	_hint_label = UIKit.label("", 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	_hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_hint_panel.add_child(_hint_label)
 
 	_prompt_panel = PanelContainer.new()
 	_prompt_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_gold", 12, 16, 6))
-	_place(_prompt_panel, Control.PRESET_CENTER_BOTTOM, Vector2(-220, -132))
-	_prompt_panel.custom_minimum_size = Vector2(440, 0)
+	_place_center(_prompt_panel, false, -120.0)
+	_prompt_panel.custom_minimum_size = Vector2(360, 0)
 	_prompt_panel.visible = false
 	root.add_child(_prompt_panel)
 	_prompt_label = UIKit.label("", 16, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4)
@@ -657,6 +689,30 @@ func _place(c: Control, preset: Control.LayoutPreset, offset: Vector2) -> void:
 	c.grow_vertical = Control.GROW_DIRECTION_END
 
 
+func _place_center(c: Control, is_top: bool, y_offset: float) -> void:
+	c.set_anchors_preset(Control.PRESET_CENTER_TOP if is_top else Control.PRESET_CENTER_BOTTOM)
+	c.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	c.grow_vertical = Control.GROW_DIRECTION_END if is_top else Control.GROW_DIRECTION_BEGIN
+	c.offset_left = 0.0
+	c.offset_right = 0.0
+	if is_top:
+		c.offset_top = y_offset
+		c.offset_bottom = y_offset
+	else:
+		c.offset_top = y_offset
+		c.offset_bottom = y_offset
+
+
+func _place_corner_right(c: Control, is_top: bool, margin: Vector2) -> void:
+	c.set_anchors_preset(Control.PRESET_TOP_RIGHT if is_top else Control.PRESET_BOTTOM_RIGHT)
+	c.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	c.grow_vertical = Control.GROW_DIRECTION_END if is_top else Control.GROW_DIRECTION_BEGIN
+	c.offset_left = margin.x
+	c.offset_right = margin.x
+	c.offset_top = margin.y
+	c.offset_bottom = margin.y
+
+
 func _process(delta: float) -> void:
 	_pulse_t += delta
 	var ult_on: bool = hero != null and is_instance_valid(hero) and hero.is_ultimate_active()
@@ -691,6 +747,10 @@ func _process(delta: float) -> void:
 			UIKit.set_bar_color(_hp_bar, Color(0.84, 0.20, 0.20))
 
 	var sh_val: int = int(ceil(float(hero.call("get_shield_hp")))) if (hero != null and is_instance_valid(hero) and hero.has_method("get_shield_hp")) else 0
+	if _shield_bar != null:
+		_shield_bar.visible = sh_val > 0
+		if sh_val > 0:
+			_shield_bar.value = clampf(float(sh_val) / maxf(1.0, float(RunData.max_hp)), 0.0, 1.0)
 	_hp_label.text = ("%d / %d (+%d)" % [int(ceil(maxf(RunData.hp, 0.0))), RunData.max_hp, sh_val]) if sh_val > 0 else ("%d / %d" % [int(ceil(maxf(RunData.hp, 0.0))), RunData.max_hp])
 	if RunData.hero_type == "mage":
 		_stats_label.text = "INT %d  ·  WIS %d  ·  CHA %d" % [RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA")]
@@ -794,10 +854,18 @@ func _process(delta: float) -> void:
 				_boss_name.add_theme_color_override("font_color", tcol)
 			_timer_sub.text = "Derrote: %s" % bname
 			_boss_box.visible = true
-			_boss_bar.value = clampf(_boss.hp / _boss.max_hp, 0.0, 1.0)
+			var bfrac: float = clampf(_boss.hp / maxf(1.0, _boss.max_hp), 0.0, 1.0)
+			_boss_bar.value = bfrac
+			if _boss_trail_val < bfrac:
+				_boss_trail_val = bfrac
+			else:
+				_boss_trail_val = lerpf(_boss_trail_val, bfrac, minf(1.0, delta * 3.5))
+			if _boss_trail_bar != null:
+				_boss_trail_bar.value = _boss_trail_val
 			_boss_name.text = bname.to_upper() + ("  · FÚRIA" if _boss.enraged else "")
 		else:
 			_boss_box.visible = false
+			_boss_trail_val = 1.0
 			if RunData.boss_defeated:
 				_timer_sub.text = "Chefe derrotado!"
 			else:
@@ -817,7 +885,7 @@ func _process(delta: float) -> void:
 		if s.get("active", -1) != int(active):
 			s["active"] = int(active)
 			s["panel"].add_theme_stylebox_override("panel", UIKit.tex_box("panel_gold" if active else "panel_frame", 12, 10, 7))
-		s["panel"].modulate = Color(0.45, 0.35, 0.35, 0.75) if beast_override else Color.WHITE
+		s["panel"].modulate = Color(0.45, 0.35, 0.35, 0.75) if beast_override else (Color.WHITE if w != null else Color(0.76, 0.78, 0.8, 0.65))
 		s["name"].text = w.weapon_name if w != null else "— vazio —"
 		s["name"].add_theme_color_override("font_color", UIKit.C_TEXT if w != null else UIKit.C_MUTED)
 		var icon: TextureRect = s["icon"]

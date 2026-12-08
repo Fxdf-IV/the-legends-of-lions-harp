@@ -9,6 +9,13 @@ signal abandon_requested()
 var _root: Control
 var _controls_label: Label
 var _build_label: Label
+var _b_resume: Button
+var _b_abandon: Button
+var _confirm_abandon: bool = false
+var _left_scroll: ScrollContainer
+var _left_body: VBoxContainer
+var _right_scroll: ScrollContainer
+var _right_body: VBoxContainer
 
 
 func _ready() -> void:
@@ -17,53 +24,85 @@ func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
-	_root.add_child(UIKit.dim_rect(0.6))
+	_root.add_child(UIKit.dim_rect(0.65))
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 24)
+	hb.add_theme_constant_override("separation", 20)
 	center.add_child(hb)
 
 	var left := UIKit.panel()
+	left.custom_minimum_size = Vector2(360, 0)
 	hb.add_child(left)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 12)
+	vb.add_theme_constant_override("separation", 10)
 	left.add_child(vb)
-	vb.add_child(UIKit.label("PAUSADO", 36, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
-	var b_resume := UIKit.button("Continuar")
-	b_resume.pressed.connect(close)
-	vb.add_child(b_resume)
-	OptionsBuilder.add_options(vb)
-	var b_abandon := UIKit.button("Abandonar run (conta como derrota)")
-	b_abandon.pressed.connect(_on_abandon)
-	vb.add_child(b_abandon)
+	vb.add_child(UIKit.label("PAUSADO", 32, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 6))
+	_b_resume = UIKit.primary_button("Continuar", 20, 300)
+	_b_resume.pressed.connect(close)
+	vb.add_child(_b_resume)
+	vb.add_child(UIKit.divider())
+	_left_scroll = ScrollContainer.new()
+	_left_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_left_scroll.custom_minimum_size = Vector2(330, 340)
+	vb.add_child(_left_scroll)
+	_left_body = VBoxContainer.new()
+	_left_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_left_body.add_theme_constant_override("separation", 8)
+	_left_scroll.add_child(_left_body)
+	OptionsBuilder.add_options(_left_body)
+	vb.add_child(UIKit.divider(UIKit.C_RED, 0.35))
+	_b_abandon = UIKit.danger_button("Abandonar run (derrota)", 16, 300)
+	_b_abandon.pressed.connect(_on_abandon)
+	vb.add_child(_b_abandon)
 
 	var mid := UIKit.panel()
+	mid.custom_minimum_size = Vector2(320, 0)
 	hb.add_child(mid)
 	var vb2 := VBoxContainer.new()
+	vb2.add_theme_constant_override("separation", 8)
 	mid.add_child(vb2)
-	vb2.add_child(UIKit.label("Controles", 24, UIKit.C_GOLD))
-	_controls_label = UIKit.label("", 16, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	vb2.add_child(UIKit.label("Controles", 22, UIKit.C_GOLD))
+	vb2.add_child(UIKit.divider())
+	_controls_label = UIKit.label("", 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	_controls_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	vb2.add_child(_controls_label)
 
 	var right := UIKit.panel()
-	right.custom_minimum_size = Vector2(260, 0)
+	right.custom_minimum_size = Vector2(310, 0)
 	hb.add_child(right)
 	var vb3 := VBoxContainer.new()
-	vb3.add_theme_constant_override("separation", 4)
+	vb3.add_theme_constant_override("separation", 8)
 	right.add_child(vb3)
-	vb3.add_child(UIKit.label("Ficha da Build", 24, UIKit.C_GOLD))
-	_build_label = UIKit.label("", 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
-	vb3.add_child(_build_label)
+	vb3.add_child(UIKit.label("Ficha da Build", 22, UIKit.C_GOLD))
+	vb3.add_child(UIKit.divider())
+	_right_scroll = ScrollContainer.new()
+	_right_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_right_scroll.custom_minimum_size = Vector2(280, 400)
+	vb3.add_child(_right_scroll)
+	_right_body = VBoxContainer.new()
+	_right_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_right_body.add_theme_constant_override("separation", 4)
+	_right_scroll.add_child(_right_body)
+	_build_label = UIKit.label("", 14, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	_build_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_right_body.add_child(_build_label)
 	visible = false
 
 
 func open() -> void:
+	_confirm_abandon = false
+	if _b_abandon != null:
+		_b_abandon.text = "Abandonar run (derrota)"
 	_controls_label.text = OptionsBuilder.controls_text()
 	_build_label.text = _build_sheet_text()
 	visible = true
 	UIKit.pop_in(_root)
+	UIKit.fit_modal_scroll.call_deferred(_left_scroll, _left_body, 360.0)
+	UIKit.fit_modal_scroll.call_deferred(_right_scroll, _right_body, 430.0)
+	if _b_resume != null:
+		_b_resume.grab_focus.call_deferred()
 
 
 func _build_sheet_text() -> String:
@@ -162,11 +201,18 @@ func _build_sheet_text() -> String:
 func close() -> void:
 	if not visible:
 		return
+	_confirm_abandon = false
 	visible = false
 	resumed.emit()
 
 
 func _on_abandon() -> void:
+	if not _confirm_abandon:
+		_confirm_abandon = true
+		if _b_abandon != null:
+			_b_abandon.text = "Confirmar abandono?"
+		return
+	_confirm_abandon = false
 	visible = false
 	abandon_requested.emit()
 

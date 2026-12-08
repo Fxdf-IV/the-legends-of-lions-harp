@@ -31,21 +31,30 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 18)
 	center.add_child(vb)
-	_build_strip = UIKit.label("", 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2)
-	vb.add_child(_build_strip)
+	var strip_panel := UIKit.panel(Color(0.07, 0.10, 0.11, 0.90))
+	strip_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	vb.add_child(strip_panel)
+	_build_strip = UIKit.label("", 14, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	strip_panel.add_child(_build_strip)
 	_title = UIKit.label("", 40, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 8)
 	vb.add_child(_title)
-	_subtitle = UIKit.label("", 18, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_subtitle = UIKit.label("", 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 	vb.add_child(_subtitle)
 	_cards_box = HBoxContainer.new()
 	_cards_box.add_theme_constant_override("separation", 22)
 	_cards_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_child(_cards_box)
-	_reroll_button = UIKit.button("Reroll", 15, 160)
+	_reroll_button = UIKit.button("Reroll", 15, 200)
+	_reroll_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_reroll_button.pressed.connect(_on_reroll_pressed)
 	_reroll_button.visible = false
 	vb.add_child(_reroll_button)
-	vb.add_child(UIKit.label("[1/2/3] Escolher", 13, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2))
+	var hint_hb := HBoxContainer.new()
+	hint_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hint_hb.add_theme_constant_override("separation", 6)
+	vb.add_child(hint_hb)
+	hint_hb.add_child(UIKit.keycap("1 / 2 / 3", 11))
+	hint_hb.add_child(UIKit.label("Escolher carta", 13, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2))
 	visible = false
 
 
@@ -95,10 +104,15 @@ func _focus_button_safe(b: Button) -> void:
 func _tween_scale(c: Control, target: float) -> void:
 	if not is_instance_valid(c):
 		return
+	if c.has_meta("_hover_tw"):
+		var old_tw: Tween = c.get_meta("_hover_tw") as Tween
+		if old_tw != null and old_tw.is_running():
+			old_tw.kill()
 	var tw: Tween = c.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(c, "scale", Vector2.ONE * target, 0.1).set_ease(Tween.EASE_OUT)
+	c.set_meta("_hover_tw", tw)
 
 
 func is_open() -> bool:
@@ -169,10 +183,17 @@ func _make_card(index: int, opt: Dictionary) -> Control:
 	t.custom_minimum_size = Vector2(268, 0)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(t)
-	var sep := HSeparator.new()
-	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sep := UIKit.divider(accent, 0.45, 1)
 	vb.add_child(sep)
-	var d := UIKit.label(String(opt.get("desc", "")), 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0)
+	var desc_s: String = String(opt.get("desc", ""))
+	if "Fusão" in desc_s or "Plasma" in desc_s or "Gelo-Trovão" in desc_s or "Veneno Ácido" in desc_s:
+		var syn := PanelContainer.new()
+		syn.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.22, 0.16, 0.04, 0.92), UIKit.C_GOLD, 8, 2))
+		syn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		syn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		syn.add_child(UIKit.label("★ DESPERTA FUSÃO ELITE", 11, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2))
+		vb.add_child(syn)
+	var d := UIKit.label(desc_s, 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size = Vector2(268, 0)
 	d.size_flags_vertical = Control.SIZE_EXPAND_FILL

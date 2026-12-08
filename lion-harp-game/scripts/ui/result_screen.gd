@@ -21,7 +21,7 @@ func _ready() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(center)
 	var panel := UIKit.panel()
-	panel.custom_minimum_size = Vector2(560, 0)
+	panel.custom_minimum_size = Vector2(780, 0)
 	center.add_child(panel)
 	_vb = VBoxContainer.new()
 	_vb.add_theme_constant_override("separation", 10)
@@ -36,15 +36,38 @@ func show_result(r: Dictionary, cause: String) -> void:
 	var extracted: bool = bool(r.get("extracted", false))
 	var title_text: String = "EXTRAÇÃO SEGURA" if extracted else ("VITÓRIA" if victory else "DERROTA")
 	var title_col: Color = Color(0.45, 0.95, 1.0) if extracted else (UIKit.C_GOLD if victory else UIKit.C_RED)
-	_vb.add_child(UIKit.label(title_text, 44, title_col, HORIZONTAL_ALIGNMENT_CENTER, 8))
-	_vb.add_child(UIKit.label(cause, 17, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-	_vb.add_child(HSeparator.new())
+	_vb.add_child(UIKit.label(title_text, 40, title_col, HORIZONTAL_ALIGNMENT_CENTER, 8))
+	_vb.add_child(UIKit.label(cause, 16, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
+	_vb.add_child(UIKit.divider())
 	var mode_s: String = String(r.get("mode", ""))
 	var mode_label: String = "Modo Infinito" if mode_s == "endless" else ("Demo 15m" if mode_s == "demo" else "Curta 5:30")
 	var diff_s: String = String(r.get("difficulty", "normal"))
 	var diff_tag: String = " · Veterano" if diff_s == "veteran" else (" · Pesadelo" if diff_s == "nightmare" else "")
-	var stats: String = "Tempo: %s    Nível: %d    Abates: %d    %s%s" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0)), mode_label, diff_tag]
-	_vb.add_child(UIKit.label(stats, 18, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+	var stats: String = "Tempo: %s   ·   Nível: %d   ·   Abates: %d   ·   %s%s" % [UIKit.format_time(float(r.get("time", 0.0))), int(r.get("level", 1)), int(r.get("kills", 0)), mode_label, diff_tag]
+	_vb.add_child(UIKit.label(stats, 16, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER))
+
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	_vb.add_child(cols)
+
+	# Coluna esquerda: Espólio, Contratos, Relíquias e Conquistas
+	var rew_panel := UIKit.panel(Color(0.08, 0.12, 0.13, 0.92))
+	rew_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(rew_panel)
+	var rew_vb := VBoxContainer.new()
+	rew_vb.add_theme_constant_override("separation", 8)
+	rew_panel.add_child(rew_vb)
+	rew_vb.add_child(UIKit.label("Levado para a Taverna", 19, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 3))
+	rew_vb.add_child(UIKit.divider())
+	rew_vb.add_child(_reward_row("gold", "Ouro", int(r.get("gold_found", 0)), int(r.get("gold", 0)), UIKit.C_GOLD))
+	rew_vb.add_child(_reward_row("shield", "Sucata", int(r.get("scrap_found", 0)), int(r.get("scrap", 0)), UIKit.C_TEXT))
+	rew_vb.add_child(_reward_row("star", "XP da taverna", int(r.get("xp_found", 0)), int(r.get("xp", 0)), Color(0.55, 0.88, 1.0)))
+	if int(r.get("difficulty_relic", 0)) > 0:
+		rew_vb.add_child(UIKit.stat_chip("trophy", "+%d Relíquia (Vitória Pesadelo)" % int(r.get("difficulty_relic", 0)), UIKit.C_GOLD, 15))
+	if not victory:
+		var loss_lbl := UIKit.label("Derrota: ouro da run perdido · 40% da sucata · 50% do XP", 13, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0)
+		loss_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rew_vb.add_child(loss_lbl)
 	var fusions: Array = r.get("fusions", [])
 	if fusions.is_empty() and bool(r.get("plasma", false)):
 		fusions = ["plasma"]
@@ -52,31 +75,40 @@ func show_result(r: Dictionary, cause: String) -> void:
 		var fnames: Array = []
 		for fid in fusions:
 			fnames.append(String(RunData.ELEMENT_NAMES.get(String(fid), String(fid))).to_upper())
-		_vb.add_child(UIKit.label("◆ Fusões Elite: %s" % " · ".join(fnames), 17, RunData.ELEMENT_COLORS.get(String(fusions[0]), RunData.ELEMENT_COLORS["plasma"]), HORIZONTAL_ALIGNMENT_CENTER))
+		var flbl := UIKit.label("◆ Fusões Elite: %s" % " · ".join(fnames), 14, RunData.ELEMENT_COLORS.get(String(fusions[0]), RunData.ELEMENT_COLORS["plasma"]), HORIZONTAL_ALIGNMENT_CENTER)
+		flbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rew_vb.add_child(flbl)
 	var completed_c: Array = r.get("completed_contracts", [])
 	if not completed_c.is_empty():
-		_vb.add_child(UIKit.label("★ Contratos concluídos: " + " · ".join(completed_c), 15, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2))
-	_vb.add_child(HSeparator.new())
-	_vb.add_child(UIKit.label("Build da Run", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 4))
-	_vb.add_child(UIKit.label(_build_summary_text(r), 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 0))
+		var clbl := UIKit.label("★ Contratos: " + " · ".join(completed_c), 13, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2)
+		clbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rew_vb.add_child(clbl)
+
+	# Coluna direita: Build & Breakdown de Dano
+	var build_panel := UIKit.panel(Color(0.08, 0.12, 0.13, 0.92))
+	build_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cols.add_child(build_panel)
+	var build_vb := VBoxContainer.new()
+	build_vb.add_theme_constant_override("separation", 6)
+	build_panel.add_child(build_vb)
+	build_vb.add_child(UIKit.label("Build da Run", 19, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 3))
+	build_vb.add_child(UIKit.divider())
+	var sum_lbl := UIKit.label(_build_summary_text(r), 14, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	build_vb.add_child(sum_lbl)
 	var dmg_text: String = _build_damage_text()
 	if dmg_text != "":
-		_vb.add_child(UIKit.label(dmg_text, 14, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 0))
-	_vb.add_child(HSeparator.new())
-	if int(r.get("difficulty_relic", 0)) > 0:
-		_vb.add_child(UIKit.label("✦ +%d Relíquia (Vitória Pesadelo)" % int(r.get("difficulty_relic", 0)), 16, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	_vb.add_child(UIKit.label("Levado para a taverna", 22, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER))
-	_vb.add_child(_reward_row("Ouro", int(r.get("gold_found", 0)), int(r.get("gold", 0))))
-	_vb.add_child(_reward_row("Sucata", int(r.get("scrap_found", 0)), int(r.get("scrap", 0))))
-	_vb.add_child(_reward_row("XP da taverna", int(r.get("xp_found", 0)), int(r.get("xp", 0))))
-	if not victory:
-		_vb.add_child(UIKit.label("Derrota: ouro da run perdido · 40% da sucata · 50% do XP", 15, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER))
-	_vb.add_child(HSeparator.new())
+		build_vb.add_child(UIKit.divider(UIKit.C_BORDER, 0.45))
+		var dmg_lbl := UIKit.label(dmg_text, 13, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 0)
+		dmg_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		build_vb.add_child(dmg_lbl)
+
+	_vb.add_child(UIKit.divider())
 	var hb := HBoxContainer.new()
 	hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	hb.add_theme_constant_override("separation", 14)
 	_vb.add_child(hb)
-	var b_tavern := UIKit.button("Voltar à Taverna", 20, 230)
+	var b_tavern := UIKit.primary_button("Voltar à Taverna", 20, 240)
 	b_tavern.pressed.connect(func(): tavern_requested.emit())
 	hb.add_child(b_tavern)
 	var b_retry := UIKit.button("Nova run", 20, 180)
@@ -84,8 +116,8 @@ func show_result(r: Dictionary, cause: String) -> void:
 	hb.add_child(b_retry)
 	visible = true
 	UIKit.pop_in(_root, 0.94)
-	UIKit.stagger_in(_vb, 0.07, 0.18)
-	b_tavern.grab_focus()
+	UIKit.stagger_in(_vb, 0.06, 0.14)
+	b_tavern.grab_focus.call_deferred()
 	AudioManager.play("victory" if victory else "defeat", 0.9, 0.0)
 
 
@@ -180,8 +212,15 @@ func _build_damage_text() -> String:
 	return "Dano: " + " · ".join(parts)
 
 
-func _reward_row(res_name: String, found: int, kept: int) -> Label:
-	var text: String = "%s: +%d" % [res_name, kept]
+func _reward_row(icon_name: String, res_name: String, found: int, kept: int, col: Color) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.add_child(UIKit.ui_icon(icon_name, 16))
+	var lbl_name := UIKit.label(res_name, 16, col)
+	lbl_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(lbl_name)
+	var val_txt: String = "+%d" % kept
 	if found != kept:
-		text = "%s: +%d  (encontrado %d)" % [res_name, kept, found]
-	return UIKit.label(text, 19, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER)
+		val_txt = "+%d  (de %d)" % [kept, found]
+	row.add_child(UIKit.label(val_txt, 16, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT))
+	return row

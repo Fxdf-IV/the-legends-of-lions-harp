@@ -16,6 +16,8 @@ const C_FIRE: Color = Color(0.933, 0.608, 0.333)
 const C_BTN: Color = Color(0.125, 0.180, 0.188, 0.96)
 const C_BTN_HOVER: Color = Color(0.173, 0.247, 0.255, 0.99)
 const C_BTN_PRESSED: Color = Color(0.212, 0.298, 0.302, 1.0)
+const C_DANGER: Color = Color(0.32, 0.09, 0.10, 0.96)
+const C_DANGER_HOVER: Color = Color(0.46, 0.13, 0.14, 0.99)
 
 const UI_DIR: String = "res://assets/ui/"
 const FONTS_DIR: String = "res://assets/fonts/"
@@ -145,11 +147,13 @@ static func pop_in(root: Control, from_scale: float = 0.965) -> void:
 	tw.tween_property(root, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-# Revela filhos de um container em sequência (resultado, listas).
+# Revela filhos de um container em sequência (resultado, listas), ignorando espaçadores vazios.
 static func stagger_in(container: Control, step: float = 0.06, start: float = 0.12) -> void:
 	var i: int = 0
 	for c in container.get_children():
 		if not (c is CanvasItem):
+			continue
+		if c.get_class() == "Control":
 			continue
 		(c as CanvasItem).modulate.a = 0.0
 		var tw: Tween = c.create_tween()
@@ -227,9 +231,71 @@ static func button(text: String, size: int = 20, min_width: float = 260.0) -> Bu
 	b.add_theme_stylebox_override("pressed", tex_box("btn_pressed", 12, 14, 8))
 	b.add_theme_stylebox_override("focus", tex_box("btn_hover", 12, 14, 8))
 	b.add_theme_stylebox_override("disabled", tex_box("btn_normal", 12, 14, 8, Color(0.65, 0.65, 0.65, 0.72)))
-	b.mouse_entered.connect(func(): AudioManager.play("ui_click", 0.25, 0.0))
+	b.set_meta("_created_ms", Time.get_ticks_msec())
+	b.mouse_entered.connect(func(): AudioManager.play("ui_click", 0.22, 0.0))
+	b.focus_entered.connect(func():
+		if b.is_visible_in_tree() and Time.get_ticks_msec() - int(b.get_meta("_created_ms", 0)) > 180:
+			AudioManager.play("ui_click", 0.18, 0.0)
+	)
 	b.pressed.connect(func(): AudioManager.play("ui_click", 0.6, 0.0))
 	return b
+
+
+static func danger_button(text: String, size: int = 18, min_width: float = 240.0) -> Button:
+	var b: Button = button(text, size, min_width)
+	b.add_theme_color_override("font_color", Color(0.98, 0.80, 0.76))
+	b.add_theme_color_override("font_hover_color", Color(1.0, 0.94, 0.92))
+	b.add_theme_color_override("font_focus_color", Color(1.0, 0.94, 0.92))
+	b.add_theme_stylebox_override("normal", style_box(C_DANGER, Color(0.68, 0.25, 0.25), 2, 6, 10))
+	b.add_theme_stylebox_override("hover", style_box(C_DANGER_HOVER, C_RED, 2, 6, 10))
+	b.add_theme_stylebox_override("focus", style_box(C_DANGER_HOVER, C_RED, 2, 6, 10))
+	b.add_theme_stylebox_override("pressed", style_box(Color(0.22, 0.06, 0.07, 1.0), C_RED, 2, 6, 10))
+	return b
+
+
+static func divider(accent: Color = C_GOLD, alpha: float = 0.35, thickness: int = 1) -> HSeparator:
+	var sep := HSeparator.new()
+	var line := StyleBoxLine.new()
+	line.color = Color(accent.r, accent.g, accent.b, alpha)
+	line.thickness = thickness
+	line.grow_begin = 0.0
+	line.grow_end = 0.0
+	sep.add_theme_stylebox_override("separator", line)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return sep
+
+
+static func keycap(text: String, size: int = 12, accent: Color = C_GOLD) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", pill_box(Color(0.07, 0.09, 0.11, 0.94), Color(accent.r, accent.g, accent.b, 0.65), 7, 2))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lbl := label(text, size, accent, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	lbl.add_theme_font_override("font", body_font(true))
+	p.add_child(lbl)
+	return p
+
+
+static func stat_chip(icon_name: String, text: String, col: Color = C_TEXT, icon_px: int = 15, bg_col: Color = Color(0.08, 0.11, 0.12, 0.9)) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", pill_box(bg_col, Color(C_BORDER.r, C_BORDER.g, C_BORDER.b, 0.72), 9, 4))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 5)
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(ui_icon(icon_name, icon_px))
+	var lbl := label(text, 13, col, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(lbl)
+	p.add_child(hb)
+	p.set_meta("label", lbl)
+	return p
+
+
+static func fit_modal_scroll(scroll: ScrollContainer, content: Control, max_h: float = 540.0) -> void:
+	if scroll == null or content == null or not is_instance_valid(scroll) or not is_instance_valid(content):
+		return
+	var h: float = minf(content.get_combined_minimum_size().y + 4.0, max_h)
+	scroll.custom_minimum_size.y = maxf(60.0, h)
 
 
 static func primary_button(text: String, size: int = 24, min_width: float = 320.0) -> Button:
