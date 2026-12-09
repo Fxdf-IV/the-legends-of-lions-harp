@@ -1,856 +1,2679 @@
 {
  "frames": [
   {
-   "filename": "arcane-grease 0.png",
+   "filename": "arcane-grease 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 1.png",
+   "filename": "arcane-grease 1",
    "frame": {
-    "x": 132,
+    "x": 176,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 2.png",
+   "filename": "arcane-grease 2",
    "frame": {
-    "x": 264,
+    "x": 352,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 3.png",
-   "frame": {
-    "x": 396,
-    "y": 0,
-    "w": 132,
-    "h": 66
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 132,
-    "h": 66
-   },
-   "sourceSize": {
-    "w": 132,
-    "h": 66
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
-  },
-  {
-   "filename": "arcane-grease 4.png",
+   "filename": "arcane-grease 3",
    "frame": {
     "x": 528,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 5.png",
+   "filename": "arcane-grease 4",
    "frame": {
-    "x": 660,
+    "x": 704,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 6.png",
+   "filename": "arcane-grease 5",
    "frame": {
-    "x": 0,
-    "y": 66,
-    "w": 132,
-    "h": 66
+    "x": 880,
+    "y": 0,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 7.png",
+   "filename": "arcane-grease 6",
    "frame": {
-    "x": 132,
-    "y": 66,
-    "w": 132,
-    "h": 66
+    "x": 1056,
+    "y": 0,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 8.png",
+   "filename": "arcane-grease 7",
    "frame": {
-    "x": 264,
-    "y": 66,
-    "w": 132,
-    "h": 66
+    "x": 1232,
+    "y": 0,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 9.png",
+   "filename": "arcane-grease 8",
    "frame": {
-    "x": 396,
-    "y": 66,
-    "w": 132,
-    "h": 66
+    "x": 1408,
+    "y": 0,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 10.png",
-   "frame": {
-    "x": 528,
-    "y": 66,
-    "w": 132,
-    "h": 66
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 132,
-    "h": 66
-   },
-   "sourceSize": {
-    "w": 132,
-    "h": 66
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
-  },
-  {
-   "filename": "arcane-grease 11.png",
-   "frame": {
-    "x": 660,
-    "y": 66,
-    "w": 132,
-    "h": 66
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 132,
-    "h": 66
-   },
-   "sourceSize": {
-    "w": 132,
-    "h": 66
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
-  },
-  {
-   "filename": "arcane-grease 12.png",
+   "filename": "arcane-grease 9",
    "frame": {
     "x": 0,
-    "y": 132,
-    "w": 132,
-    "h": 66
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 13.png",
+   "filename": "arcane-grease 10",
    "frame": {
-    "x": 132,
-    "y": 132,
-    "w": 132,
-    "h": 66
+    "x": 176,
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 14.png",
+   "filename": "arcane-grease 11",
    "frame": {
-    "x": 264,
-    "y": 132,
-    "w": 132,
-    "h": 66
+    "x": 352,
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 15.png",
-   "frame": {
-    "x": 396,
-    "y": 132,
-    "w": 132,
-    "h": 66
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 132,
-    "h": 66
-   },
-   "sourceSize": {
-    "w": 132,
-    "h": 66
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
-  },
-  {
-   "filename": "arcane-grease 16.png",
+   "filename": "arcane-grease 12",
    "frame": {
     "x": 528,
-    "y": 132,
-    "w": 132,
-    "h": 66
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 17.png",
+   "filename": "arcane-grease 13",
    "frame": {
-    "x": 660,
-    "y": 132,
-    "w": 132,
-    "h": 66
+    "x": 704,
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 18.png",
+   "filename": "arcane-grease 14",
    "frame": {
-    "x": 0,
-    "y": 198,
-    "w": 132,
-    "h": 66
+    "x": 880,
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 19.png",
+   "filename": "arcane-grease 15",
    "frame": {
-    "x": 132,
-    "y": 198,
-    "w": 132,
-    "h": 66
+    "x": 1056,
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 20.png",
+   "filename": "arcane-grease 16",
    "frame": {
-    "x": 264,
-    "y": 198,
-    "w": 132,
-    "h": 66
+    "x": 1232,
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 21.png",
+   "filename": "arcane-grease 17",
    "frame": {
-    "x": 396,
-    "y": 198,
-    "w": 132,
-    "h": 66
+    "x": 1408,
+    "y": 100,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 22.png",
-   "frame": {
-    "x": 528,
-    "y": 198,
-    "w": 132,
-    "h": 66
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 132,
-    "h": 66
-   },
-   "sourceSize": {
-    "w": 132,
-    "h": 66
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
-  },
-  {
-   "filename": "arcane-grease 23.png",
-   "frame": {
-    "x": 660,
-    "y": 198,
-    "w": 132,
-    "h": 66
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 132,
-    "h": 66
-   },
-   "sourceSize": {
-    "w": 132,
-    "h": 66
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
-  },
-  {
-   "filename": "arcane-grease 24.png",
+   "filename": "arcane-grease 18",
    "frame": {
     "x": 0,
-    "y": 264,
-    "w": 132,
-    "h": 66
+    "y": 200,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 25.png",
+   "filename": "arcane-grease 19",
    "frame": {
-    "x": 132,
-    "y": 264,
-    "w": 132,
-    "h": 66
+    "x": 176,
+    "y": 200,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 26.png",
+   "filename": "arcane-grease 20",
    "frame": {
-    "x": 264,
-    "y": 264,
-    "w": 132,
-    "h": 66
+    "x": 352,
+    "y": 200,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 27.png",
-   "frame": {
-    "x": 396,
-    "y": 264,
-    "w": 132,
-    "h": 66
-   },
-   "rotated": false,
-   "trimmed": false,
-   "spriteSourceSize": {
-    "x": 0,
-    "y": 0,
-    "w": 132,
-    "h": 66
-   },
-   "sourceSize": {
-    "w": 132,
-    "h": 66
-   },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
-  },
-  {
-   "filename": "arcane-grease 28.png",
+   "filename": "arcane-grease 21",
    "frame": {
     "x": 528,
-    "y": 264,
-    "w": 132,
-    "h": 66
+    "y": 200,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 29.png",
+   "filename": "arcane-grease 22",
    "frame": {
-    "x": 660,
-    "y": 264,
-    "w": 132,
-    "h": 66
+    "x": 704,
+    "y": 200,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 30.png",
+   "filename": "arcane-grease 23",
    "frame": {
-    "x": 0,
-    "y": 330,
-    "w": 132,
-    "h": 66
+    "x": 880,
+    "y": 200,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
-   },
-   "duration": 83
+   "duration": 33
   },
   {
-   "filename": "arcane-grease 31.png",
+   "filename": "arcane-grease 24",
    "frame": {
-    "x": 132,
-    "y": 330,
-    "w": 132,
-    "h": 66
+    "x": 1056,
+    "y": 200,
+    "w": 176,
+    "h": 100
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
    "sourceSize": {
-    "w": 132,
-    "h": 66
+    "w": 176,
+    "h": 100
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.9090909090909091
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 25",
+   "frame": {
+    "x": 1232,
+    "y": 200,
+    "w": 176,
+    "h": 100
    },
-   "duration": 83
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 26",
+   "frame": {
+    "x": 1408,
+    "y": 200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 27",
+   "frame": {
+    "x": 0,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 28",
+   "frame": {
+    "x": 176,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 29",
+   "frame": {
+    "x": 352,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 30",
+   "frame": {
+    "x": 528,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 31",
+   "frame": {
+    "x": 704,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 32",
+   "frame": {
+    "x": 880,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 33",
+   "frame": {
+    "x": 1056,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 34",
+   "frame": {
+    "x": 1232,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 35",
+   "frame": {
+    "x": 1408,
+    "y": 300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 36",
+   "frame": {
+    "x": 0,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 37",
+   "frame": {
+    "x": 176,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 38",
+   "frame": {
+    "x": 352,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 39",
+   "frame": {
+    "x": 528,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 40",
+   "frame": {
+    "x": 704,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 41",
+   "frame": {
+    "x": 880,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 42",
+   "frame": {
+    "x": 1056,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 43",
+   "frame": {
+    "x": 1232,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 44",
+   "frame": {
+    "x": 1408,
+    "y": 400,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 45",
+   "frame": {
+    "x": 0,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 46",
+   "frame": {
+    "x": 176,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 47",
+   "frame": {
+    "x": 352,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 48",
+   "frame": {
+    "x": 528,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 49",
+   "frame": {
+    "x": 704,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 50",
+   "frame": {
+    "x": 880,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 51",
+   "frame": {
+    "x": 1056,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 52",
+   "frame": {
+    "x": 1232,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 53",
+   "frame": {
+    "x": 1408,
+    "y": 500,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 54",
+   "frame": {
+    "x": 0,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 55",
+   "frame": {
+    "x": 176,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 56",
+   "frame": {
+    "x": 352,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 57",
+   "frame": {
+    "x": 528,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 58",
+   "frame": {
+    "x": 704,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 59",
+   "frame": {
+    "x": 880,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 60",
+   "frame": {
+    "x": 1056,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 61",
+   "frame": {
+    "x": 1232,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 62",
+   "frame": {
+    "x": 1408,
+    "y": 600,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 63",
+   "frame": {
+    "x": 0,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 64",
+   "frame": {
+    "x": 176,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 65",
+   "frame": {
+    "x": 352,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 66",
+   "frame": {
+    "x": 528,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 67",
+   "frame": {
+    "x": 704,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 68",
+   "frame": {
+    "x": 880,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 69",
+   "frame": {
+    "x": 1056,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 70",
+   "frame": {
+    "x": 1232,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 71",
+   "frame": {
+    "x": 1408,
+    "y": 700,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 72",
+   "frame": {
+    "x": 0,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 73",
+   "frame": {
+    "x": 176,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 74",
+   "frame": {
+    "x": 352,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 75",
+   "frame": {
+    "x": 528,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 76",
+   "frame": {
+    "x": 704,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 77",
+   "frame": {
+    "x": 880,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 78",
+   "frame": {
+    "x": 1056,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 79",
+   "frame": {
+    "x": 1232,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 80",
+   "frame": {
+    "x": 1408,
+    "y": 800,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 81",
+   "frame": {
+    "x": 0,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 82",
+   "frame": {
+    "x": 176,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 83",
+   "frame": {
+    "x": 352,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 84",
+   "frame": {
+    "x": 528,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 85",
+   "frame": {
+    "x": 704,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 86",
+   "frame": {
+    "x": 880,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 87",
+   "frame": {
+    "x": 1056,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 88",
+   "frame": {
+    "x": 1232,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 89",
+   "frame": {
+    "x": 1408,
+    "y": 900,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 90",
+   "frame": {
+    "x": 0,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 91",
+   "frame": {
+    "x": 176,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 92",
+   "frame": {
+    "x": 352,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 93",
+   "frame": {
+    "x": 528,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 94",
+   "frame": {
+    "x": 704,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 95",
+   "frame": {
+    "x": 880,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 96",
+   "frame": {
+    "x": 1056,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 97",
+   "frame": {
+    "x": 1232,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 98",
+   "frame": {
+    "x": 1408,
+    "y": 1000,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 99",
+   "frame": {
+    "x": 0,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 100",
+   "frame": {
+    "x": 176,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 101",
+   "frame": {
+    "x": 352,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 102",
+   "frame": {
+    "x": 528,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 103",
+   "frame": {
+    "x": 704,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 104",
+   "frame": {
+    "x": 880,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 105",
+   "frame": {
+    "x": 1056,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 106",
+   "frame": {
+    "x": 1232,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 107",
+   "frame": {
+    "x": 1408,
+    "y": 1100,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 108",
+   "frame": {
+    "x": 0,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 109",
+   "frame": {
+    "x": 176,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 110",
+   "frame": {
+    "x": 352,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 111",
+   "frame": {
+    "x": 528,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 112",
+   "frame": {
+    "x": 704,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 113",
+   "frame": {
+    "x": 880,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 114",
+   "frame": {
+    "x": 1056,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 115",
+   "frame": {
+    "x": 1232,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 116",
+   "frame": {
+    "x": 1408,
+    "y": 1200,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 117",
+   "frame": {
+    "x": 0,
+    "y": 1300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 118",
+   "frame": {
+    "x": 176,
+    "y": 1300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-grease 119",
+   "frame": {
+    "x": 352,
+    "y": 1300,
+    "w": 176,
+    "h": 100
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 176,
+    "h": 100
+   },
+   "sourceSize": {
+    "w": 176,
+    "h": 100
+   },
+   "duration": 33
   }
  ],
  "meta": {
-  "app": "pixellab-vfx-workbench",
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
   "image": "arcane-grease.png",
   "format": "RGBA8888",
+  "size": {
+   "w": 1584,
+   "h": 1400
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "arcane-grease",
+    "from": 0,
+    "to": 119,
+    "direction": "forward"
+   }
+  ],
   "pixelfx": {
-   "id": "edwin/arcane-grease",
-   "name": "arcane-grease",
-   "fps": 12,
+   "id": "nature/toxic-puddle",
+   "name": "Toxic puddle",
+   "fps": 30,
    "loop": true,
-   "frames": 32,
+   "frames": 120,
    "frameSize": [
-    132,
-    66
+    176,
+    100
    ],
    "pivot": [
-    66,
-    60
-   ]
+    88,
+    86
+   ],
+   "columns": 9
   }
  }
 }

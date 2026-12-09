@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_cm"]
+[ext_resource type="Texture2D" path="res://assets/sprites/game2d/spell_glacial_ray.png" id="3_ico"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2_cm")
+body_animation = "glacial_ray"
+weapon_animation = "spell/glacial_ray"
+duration = 0.36
+damage_frame = 7
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 12
+damage_multiplier = 1.0
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2_cm")
+body_animation = "glacial_ray"
+weapon_animation = "spell/glacial_ray"
+duration = 0.38
+damage_frame = 7
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 13
+damage_multiplier = 1.12
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("2_cm")
+body_animation = "glacial_ray"
+weapon_animation = "spell/glacial_ray"
+duration = 0.46
+damage_frame = 9
+movement_impulse = Vector2(-12, 0)
+can_cancel_after_frame = 17
+damage_multiplier = 1.38
+
+[resource]
+script = ExtResource("1_wd")
+weapon_name = "Raio Glacial"
+weapon_type = 8
+sprite = ExtResource("3_ico")
+hand_offset = Vector2(0, 0)
+proficiency_required = ["mage"]
+combo_moves = [SubResource("m0"), SubResource("m1"), SubResource("m2")]
+base_damage = 15.0
+primary_attr = "INT"
+secondary_attr = "WIS"
+reach = 390.0
+knockback = 130.0
+accent_color = Color(0.514, 0.796, 0.831, 1)
+proficiency_id = "staves"

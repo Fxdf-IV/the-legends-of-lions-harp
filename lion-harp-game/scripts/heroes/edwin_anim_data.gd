@@ -13,30 +13,34 @@ const IMPACT_FRAME: Dictionary = {
 	"dwarf_attack": 2,
 }
 
+# `windup_pow` baixo faz a conjuração SAIR DEPRESSA do quadro parado (F0) e chegar ao
+# quadro de carga (F1); `hold_ratio` alto SEGURA o quadro bom — a passada aberta com a
+# capa voando (F2) — em vez de passar voando por ele. Com 4 quadros desenhados, onde o
+# tempo é gasto importa mais do que quantos são.
 const MOVE_PROFILES: Dictionary = {
 	"cast_quick": {
-		"windup_pow": 1.45, "hold_ratio": 0.30,
+		"windup_pow": 1.05, "hold_ratio": 0.56,
 		"squash_windup": Vector2(0.95, 1.06), "squash_impact": Vector2(1.10, 0.91),
 		"recoil_windup": -3.0, "recoil_impact": -5.5, "lean_impact": -0.07,
 		"smear_px": 14.0, "smear_dur": 0.08, "shudder": 0.0, "ghosts": 0,
 		"hitstop": 0.0, "cam_kick": 1.8, "zoom_punch": 0.0, "impact_dust": 0,
 	},
 	"cast_heavy": {
-		"windup_pow": 1.70, "hold_ratio": 0.38,
+		"windup_pow": 1.15, "hold_ratio": 0.62,
 		"squash_windup": Vector2(0.93, 1.08), "squash_impact": Vector2(1.13, 0.89),
 		"recoil_windup": -4.0, "recoil_impact": -8.0, "lean_impact": -0.10,
 		"smear_px": 18.0, "smear_dur": 0.095, "shudder": 1.6, "ghosts": 0,
 		"hitstop": 0.022, "cam_kick": 3.0, "zoom_punch": 0.012, "impact_dust": 4,
 	},
 	"cast_aoe": {
-		"windup_pow": 1.80, "hold_ratio": 0.42,
+		"windup_pow": 1.20, "hold_ratio": 0.60,
 		"squash_windup": Vector2(0.94, 1.07), "squash_impact": Vector2(1.14, 0.88),
 		"recoil_windup": -3.5, "recoil_impact": -9.0, "lean_impact": -0.11,
 		"smear_px": 20.0, "smear_dur": 0.10, "shudder": 2.2, "ghosts": 1,
 		"hitstop": 0.030, "cam_kick": 3.8, "zoom_punch": 0.016, "impact_dust": 8,
 	},
 	"dwarf_cast": {
-		"windup_pow": 1.50, "hold_ratio": 0.34,
+		"windup_pow": 1.00, "hold_ratio": 0.58,
 		"squash_windup": Vector2(1.06, 0.94), "squash_impact": Vector2(1.14, 0.86),
 		"recoil_windup": -2.5, "recoil_impact": -6.5, "lean_impact": -0.09,
 		"smear_px": 12.0, "smear_dur": 0.08, "shudder": 1.4, "ghosts": 0,
@@ -59,8 +63,10 @@ static func build_anim_profile(is_dwarf: bool = false) -> CharacterAnimProfile:
 	p.backpedal_lean_amp = -0.05 if is_dwarf else -0.04
 	p.idle_breath_amp = 0.020 if is_dwarf else 0.017
 	p.idle_breath_speed = 3.2 if is_dwarf else 2.6
-	p.idle_sway_px = 0.8
-	p.walk_sway_px = 1.25
+	# A capa de lã é ~12–14% da silhueta (guia §2.2): tecido pesado balança mais que
+	# a média do elenco acima da cintura, e menos ainda na forma Anão (capa arrastando).
+	p.idle_sway_px = 1.0 if is_dwarf else 1.15
+	p.walk_sway_px = 1.55 if is_dwarf else 1.85
 	p.turn_hysteresis = 0.14
 	p.spring_stiffness = 285.0 if is_dwarf else 255.0
 	p.spring_damping = 20.0 if is_dwarf else 21.0

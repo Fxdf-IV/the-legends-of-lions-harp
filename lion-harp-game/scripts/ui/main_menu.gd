@@ -432,9 +432,14 @@ func _refresh_progress_ui() -> void:
 	var h_name: String = String(h_meta.get("name", "Azlan"))
 	var h_title: String = String(h_meta.get("title", "Leonino Fighter"))
 	if _azlan != null:
-		_azlan.texture = load("res://assets/sprites/game2d/%s.png" % h_id)
-	if _profile_portrait != null and h_id == "azlan":
-		_profile_portrait.texture = UIKit.ui_tex("azlan_portrait.png")
+		var hero_sprite_name: String = "edwin" if h_id == "mage" else h_id
+		_azlan.texture = load("res://assets/sprites/game2d/%s.png" % hero_sprite_name)
+	if _profile_portrait != null:
+		var p_file: String = String(h_meta.get("portrait", ""))
+		if p_file != "" and UIKit.ui_tex(p_file) != null:
+			_profile_portrait.texture = UIKit.ui_tex(p_file)
+		elif h_id == "azlan":
+			_profile_portrait.texture = UIKit.ui_tex("azlan_portrait.png")
 	if _hero_name_lbl != null:
 		_hero_name_lbl.text = "%s · %s" % [h_name, h_title]
 

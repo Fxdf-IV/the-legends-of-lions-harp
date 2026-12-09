@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_cm"]
+[ext_resource type="Texture2D" path="res://assets/sprites/game2d/spell_chromatic_orb.png" id="3_ico"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2_cm")
+body_animation = "chromatic_orb"
+weapon_animation = "spell/chromatic_orb"
+duration = 0.42
+damage_frame = 8
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 14
+damage_multiplier = 1.10
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2_cm")
+body_animation = "chromatic_orb"
+weapon_animation = "spell/chromatic_orb"
+duration = 0.42
+damage_frame = 8
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 14
+damage_multiplier = 1.20
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("2_cm")
+body_animation = "chromatic_orb"
+weapon_animation = "spell/chromatic_orb"
+duration = 0.50
+damage_frame = 10
+movement_impulse = Vector2(-18, 0)
+can_cancel_after_frame = 19
+damage_multiplier = 1.50
+
+[resource]
+script = ExtResource("1_wd")
+weapon_name = "Orbe Cromático"
+weapon_type = 10
+sprite = ExtResource("3_ico")
+hand_offset = Vector2(0, 0)
+proficiency_required = ["mage"]
+combo_moves = [SubResource("m0"), SubResource("m1"), SubResource("m2")]
+base_damage = 18.0
+primary_attr = "INT"
+secondary_attr = "CHA"
+reach = 480.0
+knockback = 165.0
+accent_color = Color(0.78, 0.651, 1, 1)
+proficiency_id = "orbs"

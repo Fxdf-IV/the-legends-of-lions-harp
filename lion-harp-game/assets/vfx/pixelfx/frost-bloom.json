@@ -1,856 +1,2041 @@
 {
  "frames": [
   {
-   "filename": "frost-bloom 0.png",
+   "filename": "frost-bloom 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 1.png",
+   "filename": "frost-bloom 1",
    "frame": {
-    "x": 144,
+    "x": 264,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 2.png",
+   "filename": "frost-bloom 2",
    "frame": {
-    "x": 288,
+    "x": 528,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 3.png",
+   "filename": "frost-bloom 3",
    "frame": {
-    "x": 432,
+    "x": 792,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 4.png",
+   "filename": "frost-bloom 4",
    "frame": {
-    "x": 576,
+    "x": 1056,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 5.png",
+   "filename": "frost-bloom 5",
    "frame": {
-    "x": 720,
+    "x": 1320,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 6.png",
+   "filename": "frost-bloom 6",
    "frame": {
-    "x": 0,
-    "y": 72,
-    "w": 144,
-    "h": 72
+    "x": 1584,
+    "y": 0,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 7.png",
+   "filename": "frost-bloom 7",
    "frame": {
-    "x": 144,
-    "y": 72,
-    "w": 144,
-    "h": 72
+    "x": 0,
+    "y": 112,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 8.png",
+   "filename": "frost-bloom 8",
    "frame": {
-    "x": 288,
-    "y": 72,
-    "w": 144,
-    "h": 72
+    "x": 264,
+    "y": 112,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 9.png",
+   "filename": "frost-bloom 9",
    "frame": {
-    "x": 432,
-    "y": 72,
-    "w": 144,
-    "h": 72
+    "x": 528,
+    "y": 112,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 10.png",
+   "filename": "frost-bloom 10",
    "frame": {
-    "x": 576,
-    "y": 72,
-    "w": 144,
-    "h": 72
+    "x": 792,
+    "y": 112,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 11.png",
+   "filename": "frost-bloom 11",
    "frame": {
-    "x": 720,
-    "y": 72,
-    "w": 144,
-    "h": 72
+    "x": 1056,
+    "y": 112,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 12.png",
+   "filename": "frost-bloom 12",
    "frame": {
-    "x": 0,
-    "y": 144,
-    "w": 144,
-    "h": 72
+    "x": 1320,
+    "y": 112,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 13.png",
+   "filename": "frost-bloom 13",
    "frame": {
-    "x": 144,
-    "y": 144,
-    "w": 144,
-    "h": 72
+    "x": 1584,
+    "y": 112,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 14.png",
+   "filename": "frost-bloom 14",
    "frame": {
-    "x": 288,
-    "y": 144,
-    "w": 144,
-    "h": 72
+    "x": 0,
+    "y": 224,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 15.png",
+   "filename": "frost-bloom 15",
    "frame": {
-    "x": 432,
-    "y": 144,
-    "w": 144,
-    "h": 72
+    "x": 264,
+    "y": 224,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 16.png",
+   "filename": "frost-bloom 16",
    "frame": {
-    "x": 576,
-    "y": 144,
-    "w": 144,
-    "h": 72
+    "x": 528,
+    "y": 224,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 17.png",
+   "filename": "frost-bloom 17",
    "frame": {
-    "x": 720,
-    "y": 144,
-    "w": 144,
-    "h": 72
+    "x": 792,
+    "y": 224,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 18.png",
+   "filename": "frost-bloom 18",
    "frame": {
-    "x": 0,
-    "y": 216,
-    "w": 144,
-    "h": 72
+    "x": 1056,
+    "y": 224,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 19.png",
+   "filename": "frost-bloom 19",
    "frame": {
-    "x": 144,
-    "y": 216,
-    "w": 144,
-    "h": 72
+    "x": 1320,
+    "y": 224,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 20.png",
+   "filename": "frost-bloom 20",
    "frame": {
-    "x": 288,
-    "y": 216,
-    "w": 144,
-    "h": 72
+    "x": 1584,
+    "y": 224,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 21.png",
+   "filename": "frost-bloom 21",
    "frame": {
-    "x": 432,
-    "y": 216,
-    "w": 144,
-    "h": 72
+    "x": 0,
+    "y": 336,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 22.png",
+   "filename": "frost-bloom 22",
    "frame": {
-    "x": 576,
-    "y": 216,
-    "w": 144,
-    "h": 72
+    "x": 264,
+    "y": 336,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 23.png",
+   "filename": "frost-bloom 23",
    "frame": {
-    "x": 720,
-    "y": 216,
-    "w": 144,
-    "h": 72
+    "x": 528,
+    "y": 336,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 24.png",
+   "filename": "frost-bloom 24",
    "frame": {
-    "x": 0,
-    "y": 288,
-    "w": 144,
-    "h": 72
+    "x": 792,
+    "y": 336,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 25.png",
+   "filename": "frost-bloom 25",
    "frame": {
-    "x": 144,
-    "y": 288,
-    "w": 144,
-    "h": 72
+    "x": 1056,
+    "y": 336,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 26.png",
+   "filename": "frost-bloom 26",
    "frame": {
-    "x": 288,
-    "y": 288,
-    "w": 144,
-    "h": 72
+    "x": 1320,
+    "y": 336,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 27.png",
+   "filename": "frost-bloom 27",
    "frame": {
-    "x": 432,
-    "y": 288,
-    "w": 144,
-    "h": 72
+    "x": 1584,
+    "y": 336,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 28.png",
+   "filename": "frost-bloom 28",
    "frame": {
-    "x": 576,
-    "y": 288,
-    "w": 144,
-    "h": 72
+    "x": 0,
+    "y": 448,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 29.png",
+   "filename": "frost-bloom 29",
    "frame": {
-    "x": 720,
-    "y": 288,
-    "w": 144,
-    "h": 72
+    "x": 264,
+    "y": 448,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 30.png",
+   "filename": "frost-bloom 30",
    "frame": {
-    "x": 0,
-    "y": 360,
-    "w": 144,
-    "h": 72
+    "x": 528,
+    "y": 448,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
-   },
-   "duration": 111
+   "duration": 33
   },
   {
-   "filename": "frost-bloom 31.png",
+   "filename": "frost-bloom 31",
    "frame": {
-    "x": 144,
-    "y": 360,
-    "w": 144,
-    "h": 72
+    "x": 792,
+    "y": 448,
+    "w": 264,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
    "sourceSize": {
-    "w": 144,
-    "h": 72
+    "w": 264,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.7777777777777778
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 32",
+   "frame": {
+    "x": 1056,
+    "y": 448,
+    "w": 264,
+    "h": 112
    },
-   "duration": 111
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 33",
+   "frame": {
+    "x": 1320,
+    "y": 448,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 34",
+   "frame": {
+    "x": 1584,
+    "y": 448,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 35",
+   "frame": {
+    "x": 0,
+    "y": 560,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 36",
+   "frame": {
+    "x": 264,
+    "y": 560,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 37",
+   "frame": {
+    "x": 528,
+    "y": 560,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 38",
+   "frame": {
+    "x": 792,
+    "y": 560,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 39",
+   "frame": {
+    "x": 1056,
+    "y": 560,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 40",
+   "frame": {
+    "x": 1320,
+    "y": 560,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 41",
+   "frame": {
+    "x": 1584,
+    "y": 560,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 42",
+   "frame": {
+    "x": 0,
+    "y": 672,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 43",
+   "frame": {
+    "x": 264,
+    "y": 672,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 44",
+   "frame": {
+    "x": 528,
+    "y": 672,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 45",
+   "frame": {
+    "x": 792,
+    "y": 672,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 46",
+   "frame": {
+    "x": 1056,
+    "y": 672,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 47",
+   "frame": {
+    "x": 1320,
+    "y": 672,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 48",
+   "frame": {
+    "x": 1584,
+    "y": 672,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 49",
+   "frame": {
+    "x": 0,
+    "y": 784,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 50",
+   "frame": {
+    "x": 264,
+    "y": 784,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 51",
+   "frame": {
+    "x": 528,
+    "y": 784,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 52",
+   "frame": {
+    "x": 792,
+    "y": 784,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 53",
+   "frame": {
+    "x": 1056,
+    "y": 784,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 54",
+   "frame": {
+    "x": 1320,
+    "y": 784,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 55",
+   "frame": {
+    "x": 1584,
+    "y": 784,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 56",
+   "frame": {
+    "x": 0,
+    "y": 896,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 57",
+   "frame": {
+    "x": 264,
+    "y": 896,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 58",
+   "frame": {
+    "x": 528,
+    "y": 896,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 59",
+   "frame": {
+    "x": 792,
+    "y": 896,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 60",
+   "frame": {
+    "x": 1056,
+    "y": 896,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 61",
+   "frame": {
+    "x": 1320,
+    "y": 896,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 62",
+   "frame": {
+    "x": 1584,
+    "y": 896,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 63",
+   "frame": {
+    "x": 0,
+    "y": 1008,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 64",
+   "frame": {
+    "x": 264,
+    "y": 1008,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 65",
+   "frame": {
+    "x": 528,
+    "y": 1008,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 66",
+   "frame": {
+    "x": 792,
+    "y": 1008,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 67",
+   "frame": {
+    "x": 1056,
+    "y": 1008,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 68",
+   "frame": {
+    "x": 1320,
+    "y": 1008,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 69",
+   "frame": {
+    "x": 1584,
+    "y": 1008,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 70",
+   "frame": {
+    "x": 0,
+    "y": 1120,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 71",
+   "frame": {
+    "x": 264,
+    "y": 1120,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 72",
+   "frame": {
+    "x": 528,
+    "y": 1120,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 73",
+   "frame": {
+    "x": 792,
+    "y": 1120,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 74",
+   "frame": {
+    "x": 1056,
+    "y": 1120,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 75",
+   "frame": {
+    "x": 1320,
+    "y": 1120,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 76",
+   "frame": {
+    "x": 1584,
+    "y": 1120,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 77",
+   "frame": {
+    "x": 0,
+    "y": 1232,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 78",
+   "frame": {
+    "x": 264,
+    "y": 1232,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 79",
+   "frame": {
+    "x": 528,
+    "y": 1232,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 80",
+   "frame": {
+    "x": 792,
+    "y": 1232,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 81",
+   "frame": {
+    "x": 1056,
+    "y": 1232,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 82",
+   "frame": {
+    "x": 1320,
+    "y": 1232,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 83",
+   "frame": {
+    "x": 1584,
+    "y": 1232,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 84",
+   "frame": {
+    "x": 0,
+    "y": 1344,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 85",
+   "frame": {
+    "x": 264,
+    "y": 1344,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 86",
+   "frame": {
+    "x": 528,
+    "y": 1344,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 87",
+   "frame": {
+    "x": 792,
+    "y": 1344,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 88",
+   "frame": {
+    "x": 1056,
+    "y": 1344,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 89",
+   "frame": {
+    "x": 1320,
+    "y": 1344,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "frost-bloom 90",
+   "frame": {
+    "x": 1584,
+    "y": 1344,
+    "w": 264,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 264,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 264,
+    "h": 112
+   },
+   "duration": 33
   }
  ],
  "meta": {
-  "app": "pixellab-vfx-workbench",
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
   "image": "frost-bloom.png",
   "format": "RGBA8888",
+  "size": {
+   "w": 1848,
+   "h": 1456
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "frost-bloom",
+    "from": 0,
+    "to": 90,
+    "direction": "forward"
+   }
+  ],
   "pixelfx": {
-   "id": "edwin/frost-bloom",
-   "name": "frost-bloom",
-   "fps": 9,
+   "id": "ice/ice-spikes",
+   "name": "Ice spikes",
+   "fps": 30,
    "loop": false,
-   "frames": 32,
+   "frames": 91,
    "frameSize": [
-    144,
-    72
+    264,
+    112
    ],
    "pivot": [
-    72,
-    56
-   ]
+    24,
+    96
+   ],
+   "columns": 7
   }
  }
 }

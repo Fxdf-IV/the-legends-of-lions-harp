@@ -62,14 +62,22 @@ static func generate_offers() -> Array:
 	else:
 		_append_prof(offers, used_profs)
 
-	# B) Arma faltante ou proficiência
-	if RunData.hero_type == "mage" and not RunData.has_weapon_type(WeaponData.WeaponType.TOME) and RunData.first_empty_slot() >= 0:
-		offers.append({
-			"kind": "weapon", "path": RunData.WEAPON_TOME,
-			"title": "Tomo de Chamas",
-			"desc": "Nova magia: projéteis explosivos de alto dano em área.",
-			"tag": "ARMA", "color": Color(1.0, 0.56, 0.3),
-		})
+	# B) Arma/Magia faltante ou proficiência
+	if RunData.hero_type == "mage" and RunData.first_empty_slot() >= 0:
+		var cand_spells: Array = []
+		for sd in RunData.EDWIN_SPELLS:
+			if not RunData.has_weapon_path(String(sd["path"])):
+				cand_spells.append(sd)
+		if not cand_spells.is_empty():
+			var pick_sp: Dictionary = cand_spells.pick_random()
+			offers.append({
+				"kind": "weapon", "path": String(pick_sp["path"]),
+				"title": String(pick_sp["title"]),
+				"desc": "Nova magia arcana: %s" % String(pick_sp["desc"]),
+				"tag": "MAGIA", "color": pick_sp["color"],
+			})
+		else:
+			_append_prof(offers, used_profs)
 	elif RunData.hero_type == "rogue" and not RunData.has_weapon_type(WeaponData.WeaponType.BOW) and RunData.first_empty_slot() >= 0:
 		offers.append({
 			"kind": "weapon", "path": RunData.WEAPON_BOW,
@@ -277,19 +285,17 @@ static func generate_chest_offers() -> Array:
 	var used_profs: Array = []
 	if RunData.first_empty_slot() >= 0:
 		if RunData.hero_type == "mage":
-			if not RunData.has_weapon_type(WeaponData.WeaponType.ORB):
+			var cand_chest: Array = []
+			for sd in RunData.EDWIN_SPELLS:
+				if not RunData.has_weapon_path(String(sd["path"])):
+					cand_chest.append(sd)
+			if not cand_chest.is_empty():
+				var pick_c: Dictionary = cand_chest.pick_random()
 				offers.append({
-					"kind": "weapon", "path": RunData.WEAPON_ORB,
-					"title": "Orbe Voltaico",
-					"desc": "Nova magia do baú: disparos velozes múltiplos com alta cadência.",
-					"tag": "BAÚ · ARMA", "color": Color(0.55, 0.88, 1.0),
-				})
-			elif not RunData.has_weapon_type(WeaponData.WeaponType.TOME):
-				offers.append({
-					"kind": "weapon", "path": RunData.WEAPON_TOME,
-					"title": "Tomo de Chamas",
-					"desc": "Nova magia do baú: projéteis ígneos explosivos em área.",
-					"tag": "BAÚ · ARMA", "color": Color(1.0, 0.56, 0.3),
+					"kind": "weapon", "path": String(pick_c["path"]),
+					"title": String(pick_c["title"]),
+					"desc": "Nova magia do baú: %s" % String(pick_c["desc"]),
+					"tag": "BAÚ · MAGIA", "color": pick_c["color"],
 				})
 		elif RunData.hero_type == "rogue":
 			if not RunData.has_weapon_type(WeaponData.WeaponType.CROSSBOW):

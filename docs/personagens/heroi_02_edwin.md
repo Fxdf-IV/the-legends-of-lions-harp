@@ -1,6 +1,6 @@
 # Guia Oficial de Design de Personagem — Herói #02: EDWIN
 
-> **Status:** Documento oficial de design visual e gameplay de **Edwin** (Mago de Magia Selvagem · slot `"mage"`). Ainda **não** implementar em código nem gerar spritesheets finais até autorização explícita do autor.  
+> **Status (08/12/2026):** Design visual e gameplay oficial de **Edwin** (*Mago de Magia Selvagem* · slot `"mage"`) **implementados e desbloqueados na build jogável** (`HeroMage`, `EdwinAnimData`, `EdwinVFX`, 8 recursos `.tres` de magias arcanas e `RunData.PLAYABLE_HEROES = ["azlan", "mage"]`), com capa assimétrica revisada nas 14 pranchas (Humano e Anão), **paleta HD-2D travada nas 12 folhas (§3.6)** e **Aura de Magia Selvagem persistente (§3.7)**, validado em `smoke_2d.tscn` (**221/221 `SMOKE OK`**).  
 > **Padrão Visual Base:** segue rigorosamente a estrutura e os critérios de [`GUIA_DESIGN_PERSONAGENS.md`](../GUIA_DESIGN_PERSONAGENS.md) (complementar a [`DESIGN.md`](../../DESIGN.md), [`GUIA_ANIMACAO_2D.md`](../GUIA_ANIMACAO_2D.md) e [`lions_harp_gdd_v3.0.md`](../../lions_harp_gdd_v3.0.md)).  
 > **Escopo:** Anatomia, proporções, estilo de renderização, arquitetura de paleta, transformação *Polimorfia Selvagem: Anão* e kit de combate **sem armas empunhadas** — armas/focos de slot terão guia próprio dedicado.
 
@@ -108,7 +108,26 @@
 
 - **Forma Humana (`1,78 m` · ~87% de Azlan):** [`edwin.png`](../../lion-harp-game/assets/sprites/game2d/edwin.png) (`74×176`) · [`walk_down.png`](../../lion-harp-game/assets/sprites/game2d/edwin/walk_down.png) · [`walk_side.png`](../../lion-harp-game/assets/sprites/game2d/edwin/walk_side.png) · [`walk_up.png`](../../lion-harp-game/assets/sprites/game2d/edwin/walk_up.png) · [`attack_{down,side,up}.png`](../../lion-harp-game/assets/sprites/game2d/edwin/attack_down.png).
 - **Forma Anão (`1,30 m` · ~63% de Azlan):** [`edwin_dwarf.png`](../../lion-harp-game/assets/sprites/game2d/edwin_dwarf.png) (`109×128`) · [`dwarf/walk_{down,side,up}.png`](../../lion-harp-game/assets/sprites/game2d/edwin/dwarf/walk_down.png) · [`dwarf/attack_{down,side,up}.png`](../../lion-harp-game/assets/sprites/game2d/edwin/dwarf/attack_down.png).
-- **Retratos, Ícones & VFX:** [`edwin_portrait.png`](../../lion-harp-game/assets/ui/edwin_portrait.png) / [`edwin_portrait_dwarf.png`](../../lion-harp-game/assets/ui/edwin_portrait_dwarf.png) (`64×64`), 8 ícones `spell_*.png` (`48×48`), 4 ícones `icon_{blink,mana_flow,shockwave,wild_surge}.png` (`20×20`), [`edwin_anim_data.gd`](../../lion-harp-game/scripts/heroes/edwin_anim_data.gd) e [`edwin_vfx.gd`](../../lion-harp-game/scripts/vfx/edwin_vfx.gd) (com 14+ PixelFX em `assets/vfx/pixelfx/` e shaders `arcane_mirror.gdshader` / `arcane_grease.gdshader`).
+- **Retratos, Ícones & VFX:** [`edwin_portrait.png`](../../lion-harp-game/assets/ui/edwin_portrait.png) / [`edwin_portrait_dwarf.png`](../../lion-harp-game/assets/ui/edwin_portrait_dwarf.png) (`64×64`), 8 ícones `spell_*.png` (`48×48`), 4 ícones `icon_{blink,mana_flow,shockwave,wild_surge}.png` (`20×20`), [`edwin_anim_data.gd`](../../lion-harp-game/scripts/heroes/edwin_anim_data.gd) e [`edwin_vfx.gd`](../../lion-harp-game/scripts/vfx/edwin_vfx.gd) (com 14+ PixelFX em `assets/vfx/pixelfx/` e shaders `arcane_mirror.gdshader` / `arcane_grease.gdshader` / `arcane_wild_aura.gdshader`).
+
+### 3.6 Trava de Paleta HD-2D nas 12 Folhas (08/12/2026)
+
+- **Regra permanente:** toda folha de Edwin deve viver dentro da **paleta-mestre por forma** — derivada das folhas aprovadas pelo autor (`walk_down` + `attack_down` no Humano; `dwarf/walk_up` + `dwarf/attack_up` no Anão) mais as rampas canônicas de §2.3. Folhas geradas com anti-aliasing contínuo **não entram no jogo sem passar pela trava**.
+- **Ferramentas:** [`tools/quantize_edwin_palette.py`](../../tools/quantize_edwin_palette.py) (remapeia por distância RGB ponderada por luma, preserva alfa binário e remove pixels soltos) e [`tools/audit_edwin_assets.py`](../../tools/audit_edwin_assets.py) (auditoria de baseline de pés, movimento entre quadros, conformidade de rampa e componentes soltos).
+- **Resultado:** `8` folhas que haviam saído da geração com `3.659`–`21.615` cores únicas foram travadas em `64`–`126` cores, alinhando Humano e Anão ao mesmo vocabulário cromático e devolvendo flats limpos na leitura em `sprite_scale = 0.5` (silhueta, rosto, poções, grimório e capa preservados 1:1).
+
+### 3.7 Aura de Magia Selvagem (Presença Persistente em Runtime)
+
+O "Ponto Focal Luminoso" violeta de §2.2 (`#9B6DFF`, `<1%` da área) deixou de existir só nas pranchas e ganhou corpo em jogo via [`arcane_wild_aura.gdshader`](../../lion-harp-game/assets/shaders/arcane_wild_aura.gdshader) — a contraparte de Edwin para a aura bestial de Azlan, porém **orbital e instável** em vez de calor ascendente:
+
+| Camada | Papel | Reage a |
+|---|---|---|
+| `ArcaneBackAura` / `ArcaneFrontWisps` | Filetes arcanos girando em torno da capa, do grimório e das mãos nuas | `intensity` = Acúmulos de Mana ÷ teto |
+| `ArcaneGroundGlow` | Halo violeta rente ao chão (substitui o antigo anel plano `draw_arc`) | Fluxo Arcano carregado (pulsa em `#C7A6FF`) |
+| `ArcaneManaMotes` | Centelhas orbitando o torso — a **quantidade conta os Acúmulos** | `4` → `26` partículas conforme a Passiva enche |
+| Uniform `chaos` | Deriva cromática para fora do roxo canônico + bordas trêmulas | `1.0` no Surto de Magia Selvagem · `0.30` na Forma Anão |
+
+Complementos de leitura tátil: brilho violeta nas mãos no quadro de conjuração (`spawn_hand_focus`), mote por Acúmulo ganho (`spawn_mana_mote`), estouro ao encher o Fluxo (`spawn_flow_ready`), rastro de corpo inteiro no Blink (`spawn_blink_trail`, `2`–`6` ghosts do quadro vivo), poeira pesada dos passinhos do Anão (`spawn_dwarf_step`) e os **Reflexos Ilusórios agora copiam o quadro vivo do rig** (andam e conjuram junto com Edwin em vez de ficarem estáticos).
 
 ---
 
@@ -124,6 +143,27 @@
 | **Passiva** | **Fluxo Arcano** | Magias geram Acúmulos de Mana; a cada `X` acúmulos, a próxima Ativa tem poder dobrado. Escala com `+CHA; -INT`. *(Carrega a Ultimate.)* |
 | **Ativa** | **Onda de Choque** | Explosão circular em área + empurrão baseado em `WIS`. Escala com `INT`. |
 | **Ultimate** | **Surto de Magia Selvagem** | Roleta aleatória de **5 resultados** abaixo. Carga: acúmulos de Mana gerados pela Passiva. |
+
+### 4.1.1 Arquétipo de Entrega das 8 Magias (`HeroMage.SPELL_DELIVERY`)
+
+Cada magia declara **explicitamente** como entrega dano. Sem essa tabela, magias chamadas *Toque* acabaram implementadas como tiro de longo alcance — o smoke test agora falha se a declaração divergir do comportamento.
+
+| Magia | Entrega | Alcance | Comportamento |
+|---|---|---:|---|
+| **Dardo de Chamas** | `projectile` | `500` | Dardo rápido com queimadura |
+| **Míssil Arcano** | `projectile` | `520` | 3 projéteis teleguiados |
+| **Orbe Cromático** | `projectile` | `480` | Orbe lento com explosão em área |
+| **Raio Glacial** | `beam` | `390` | **Hitscan**, perfura 4 alvos (`-12%` de dano por alvo) |
+| **Cone de Brasas** | `contact` | `155` | Cone de `46°` |
+| **Fogueira Arcana** | `zone` | `260` | Zona persistente no chão |
+| **Toque Galvânico** | `contact` | `122` | Cone de `56°` + 3 ramos elétricos curtos a partir da mão |
+| **Toque Gelado** | `contact` | `138` | Garra gélida em leque de `62°` (`chill` + `vulnerable`) |
+
+> ⚠️ **Regra de acerto no 2.5D top-down:** toda conta de alcance/colisão sai de `global_position` (**o chão**). A mão (`get_weapon_tip_local`) é **origem visual apenas** — ela fica ~46 px acima do solo e, como no top-down a altura compartilha o eixo da profundidade, medir a partir dela joga os alvos para fora da largura do feixe/cone.
+
+#### Silhueta de Projétil por Magia (`HeroProjectile.VISUAL_BY_SPELL`)
+
+Nenhuma magia usa mais o desenho genérico de círculos concêntricos. Cada projétil tem corpo, rastro afilado que segue o caminho real percorrido, e impacto próprio: `dart` (dardo com cauda de chama), `missile` (losango violeta com faíscas em órbita), `orb` (anel prismático girando), `shard` (estilhaço facetado) e `wisp` (fiapo gélido).
 
 ### 4.2 Tabela Oficial de Probabilidades da Ultimate (`Surto de Magia Selvagem`)
 

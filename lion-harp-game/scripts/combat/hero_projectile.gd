@@ -5,6 +5,16 @@ extends Node2D
 
 static var _pool: Array[HeroProjectile] = []
 
+# O corpo voador é SPRITE da biblioteca `pixelfx`, nunca polígono desenhado em código
+# (docs/GUIA_VFX_2D.md §2.1). Desenhar a forma em GDScript reintroduz borda dura e
+# paleta chapada dentro do combate — foi assim que nasceu a "colagem de revista".
+const SHEET_BY_SPELL: Dictionary = {
+	"flame_dart": "proj-flame-dart",
+	"arcane_missile": "proj-arcane-missile",
+	"chromatic_orb": "proj-chromatic-orb",
+}
+const SHEET_FALLBACK: String = "proj-arcane-missile"
+
 
 static func clear_pool() -> void:
 	for p in _pool:
@@ -24,9 +34,13 @@ var pierce: int = 0
 var aoe_radius: float = 0.0
 var radius: float = 10.0
 var life: float = 1.4
+var homing: float = 0.0
+var effect: String = ""
+var spell_id: String = ""
 var color: Color = Color(0.45, 0.88, 1.0)
 var _hit_ids: Dictionary = {}
-var _t: float = 0.0
+
+var _body: AnimatedSprite2D = null
 
 
 static func spawn(
@@ -61,9 +75,12 @@ static func spawn(
 	pr.knockback = float(opts.get("knockback", 120.0))
 	pr.life = maxf(0.15, float(opts.get("life", 1.25)))
 	pr.radius = float(opts.get("radius", 10.0))
+	pr.homing = maxf(0.0, float(opts.get("homing", 0.0)))
+	pr.effect = String(opts.get("effect", ""))
+	pr.spell_id = String(opts.get("spell_id", ""))
 	pr.color = opts.get("color", Color(0.45, 0.88, 1.0))
 	pr._hit_ids.clear()
-	pr._t = 0.0
+	pr._attach_body(opts)
 	pr.z_index = 14
 	pr.visible = true
 	pr.set_process(true)
@@ -72,11 +89,25 @@ static func spawn(
 
 
 func _process(delta: float) -> void:
-	_t += delta
 	life -= delta
 	if life <= 0.0:
 		_release()
 		return
+	if homing > 0.0:
+		var best_e: Node2D = null
+		var best_d: float = 460.0
+		for e in get_tree().get_nodes_in_group("enemy"):
+			if not is_instance_valid(e) or bool(e.get("dead")) or _hit_ids.has(e.get_instance_id()):
+				continue
+			var d: float = (e as Node2D).global_position.distance_to(global_position)
+			if d < best_d:
+				best_d = d
+				best_e = e as Node2D
+		if best_e != null:
+			var want_ang: float = (best_e.global_position + Vector2(0, -18) - global_position).angle()
+			var cur_ang: float = dir.angle()
+			var diff: float = wrapf(want_ang - cur_ang, -PI, PI)
+			dir = Vector2.from_angle(cur_ang + clampf(diff, -homing * delta, homing * delta))
 	var prev_pos: Vector2 = position
 	var next_pos: Vector2 = position + dir * speed * delta
 	var dungeon: Node = get_tree().get_first_node_in_group("dungeon")
@@ -89,6 +120,8 @@ func _process(delta: float) -> void:
 				_release()
 				return
 	position = next_pos
+	if _body != null and is_instance_valid(_body):
+		_body.rotation = dir.angle()
 
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or bool(e.get("dead")):
@@ -107,11 +140,11 @@ func _process(delta: float) -> void:
 			else:
 				_apply_direct_hit(e, 1.0)
 				if pierce <= 0:
-					BurstFX.spawn(get_parent(), global_position, color, 28.0, 6, false, 0.22)
+					_spawn_impact(global_position)
 					_release()
 					return
 				pierce -= 1
-	queue_redraw()
+				BurstFX.spawn(get_parent(), global_position, color, 20.0, 4, false, 0.16)
 
 
 func _apply_direct_hit(enemy: Node, mult: float) -> void:
@@ -119,6 +152,20 @@ func _apply_direct_hit(enemy: Node, mult: float) -> void:
 		return
 	var h: Node2D = hero_ref if is_instance_valid(hero_ref) else self
 	Combat.hit_with_weapon(h, enemy, damage * mult, slot, crit, dir * knockback)
+	if not is_instance_valid(enemy) or bool(enemy.get("dead")):
+		return
+	match effect:
+		"burn":
+			if enemy.has_method("apply_burn"):
+				enemy.apply_burn(maxf(3.0, damage * 0.25), 2.5)
+		"chill":
+			if enemy.has_method("apply_chill"):
+				enemy.apply_chill(0.38, 3.0)
+		"chill_vuln":
+			if enemy.has_method("apply_chill"):
+				enemy.apply_chill(0.28, 3.0)
+			if enemy.has_method("apply_vulnerable"):
+				enemy.apply_vulnerable(3.0)
 
 
 func _detonate(pos: Vector2, direct_target: Node) -> void:
@@ -138,15 +185,52 @@ func _detonate(pos: Vector2, direct_target: Node) -> void:
 				_apply_direct_hit(e, 0.78)
 
 
-func _draw() -> void:
-	draw_circle(Vector2.ZERO, radius * 1.35, Color(color.r, color.g, color.b, 0.28))
-	draw_circle(Vector2.ZERO, radius * 0.75, color)
-	draw_circle(Vector2.ZERO, radius * 0.36, Color(1.0, 1.0, 1.0, 0.92))
-	draw_line(-dir * radius * 1.9, Vector2.ZERO, Color(color.r, color.g, color.b, 0.65), radius * 0.6)
+# Acerto com assinatura própria por magia (antes todas terminavam no mesmo estouro)
+func _spawn_impact(pos: Vector2) -> void:
+	var world: Node = get_parent()
+	if world == null or not is_instance_valid(world):
+		return
+	match spell_id:
+		"flame_dart":
+			BurstFX.spawn(world, pos, color, 40.0, 9, true, 0.26, "hit-spark")
+			LightUtil.flash_light(world, pos, color, 0.55, 0.95, 0.12)
+		"arcane_missile":
+			BurstFX.spawn(world, pos, color, 34.0, 8, true, 0.24)
+			LightUtil.flash_light(world, pos, color, 0.48, 0.85, 0.10)
+		"chromatic_orb":
+			BurstFX.spawn(world, pos, color, 58.0, 14, true, 0.32, "plasma-explosion")
+			LightUtil.flash_light(world, pos, color, 0.85, 1.25, 0.16)
+		"glacial_ray", "chill_touch":
+			BurstFX.spawn(world, pos, color, 42.0, 10, true, 0.28, "frost-bloom")
+			LightUtil.flash_light(world, pos, color, 0.55, 1.0, 0.14)
+		_:
+			BurstFX.spawn(world, pos, color, 28.0, 6, false, 0.22)
+
+
+# O corpo voador é um AnimatedSprite2D da biblioteca, preso ao projétil e girado
+# na direção do voo. Nada de `_draw()`: a silhueta vem pronta, pintada e com cauda.
+func _attach_body(opts: Dictionary) -> void:
+	if _body != null and is_instance_valid(_body):
+		_body.queue_free()
+		_body = null
+	var sheet: String = String(opts.get("sheet", SHEET_BY_SPELL.get(spell_id, SHEET_FALLBACK)))
+	var body_scale: float = float(opts.get("body_scale", 0.62))
+	# Tinge levemente na cor do elemento sem apagar a rampa própria da folha
+	var tint: Color = color.lerp(Color.WHITE, 0.55)
+	_body = PixelFX.spawn(self, sheet, Vector2.ZERO, {
+		"rotation": dir.angle(),
+		"scale": Vector2(body_scale, body_scale),
+		"modulate": Color(tint.r * 1.25, tint.g * 1.25, tint.b * 1.25, 1.0),
+		"loop": true,
+		"z_index": 1,
+	})
 
 
 func _release() -> void:
 	set_process(false)
+	if _body != null and is_instance_valid(_body):
+		_body.queue_free()
+	_body = null
 	if get_parent() != null:
 		get_parent().remove_child(self)
 	if _pool.size() < 80:

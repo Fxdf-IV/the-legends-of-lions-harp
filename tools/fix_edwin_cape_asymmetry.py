@@ -184,8 +184,67 @@ def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
 
 
+def purge_floating_specks(cell: Image.Image, min_size: int = 28) -> None:
+    """Remove ilhas isoladas pequenas (< min_size pixels opacos) deixadas no ar após recortes."""
+    from collections import deque
+    w, h = cell.size
+    px = cell.load()
+    seen = [[False] * w for _ in range(h)]
+    for y in range(h):
+        for x in range(w):
+            if seen[y][x] or px[x, y][3] < 80:
+                continue
+            comp: list[tuple[int, int]] = []
+            q: deque[tuple[int, int]] = deque([(x, y)])
+            seen[y][x] = True
+            while q:
+                cx, cy = q.popleft()
+                comp.append((cx, cy))
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        if dx == 0 and dy == 0:
+                            continue
+                        nx, ny = cx + dx, cy + dy
+                        if 0 <= nx < w and 0 <= ny < h and not seen[ny][nx] and px[nx, ny][3] >= 80:
+                            seen[ny][nx] = True
+                            q.append((nx, ny))
+            if len(comp) < min_size:
+                for px_x, px_y in comp:
+                    px[px_x, px_y] = (0, 0, 0, 0)
+
+
+def draw_dwarf_side_rear_leg(cell: Image.Image, leg_cx: int, foot_y: int = 203, leg_top_y: int = 166) -> None:
+    """Preenche calça oliva + bota traseira do Anão na visão lateral atrás da capa erguida,
+    evitando que o pé traseiro pareça desconectado quando a capa sobe em diagonal."""
+    leg = Image.new("RGBA", cell.size, (0, 0, 0, 0))
+    px = leg.load()
+    cuff_y = foot_y - 16
+    for y in range(leg_top_y, cuff_y + 1):
+        hw = 7
+        for x in range(leg_cx - hw, leg_cx + hw + 1):
+            if x == leg_cx - hw or x == leg_cx + hw:
+                px[x, y] = OUTLINE
+            elif x <= leg_cx - 2:
+                px[x, y] = PANT_DARK
+            else:
+                px[x, y] = PANT_MID
+    for y in range(cuff_y, foot_y + 1):
+        hw = 7 if y < foot_y - 5 else 8
+        for x in range(leg_cx - hw, leg_cx + hw + 3):
+            is_edge = (x == leg_cx - hw or x == leg_cx + hw + 2 or y == cuff_y or y >= foot_y - 1)
+            if is_edge:
+                px[x, y] = OUTLINE
+            elif y >= foot_y - 4:
+                px[x, y] = BOOT_DARK
+            else:
+                px[x, y] = BOOT_MID if x > leg_cx - 2 else BOOT_DARK
+    composed = Image.alpha_composite(leg, cell)
+    cell.paste(composed, (0, 0))
+
+
 def clean_back_cloak_noise(cell: Image.Image, x0: int, x1: int, y0: int, y1: int) -> None:
-    """Suaviza manchas/ruídos isolados marrons escuros no interior da capa terracota (dwarf/attack_up F2/F3)."""
+    """Limpa manchas marrons escuras ruidosas dentro da capa terracota (dwarf/attack_up F2/F3),
+    convertendo manchas sujas em degraus limpos CLOAK_DARK / CLOAK_BASE."""
     px = cell.load()
     replacements: list[tuple[int, int, tuple[int, int, int, int]]] = []
     for y in range(y0, y1):
@@ -193,28 +252,23 @@ def clean_back_cloak_noise(cell: Image.Image, x0: int, x1: int, y0: int, y1: int
             r, g, b, a = px[x, y]
             if a < 180:
                 continue
-            # Detecta pixel escuro/amarronzado dentro da capa (não é contorno externo próximo ao ar)
-            if r < 115 and (r - g) < 52:
-                near_air = any(px[x + dx, y + dy][3] < 120 for dx in range(-2, 3) for dy in range(-2, 3))
-                if near_air:
-                    continue
-                red_neighbors = []
-                for dx in range(-2, 3):
-                    for dy in range(-2, 3):
-                        nr, ng, nb, na = px[x + dx, y + dy]
-                        if na > 180 and nr >= 115 and (nr - ng) >= 40:
-                            red_neighbors.append((nr, ng, nb, na))
-                if len(red_neighbors) >= 8:
-                    # Preserva linhas de dobra verticais finas (se coluna acima e abaixo também são escuras)
-                    vert_fold = (px[x, y - 1][0] < 105 and px[x, y + 1][0] < 105)
-                    if vert_fold and len(red_neighbors) < 16:
-                        # Ainda assim traz para CLOAK_DARK limpo em vez de marrom sujo
-                        replacements.append((x, y, CLOAK_DARK))
-                    else:
-                        avg_r = sum(c[0] for c in red_neighbors) // len(red_neighbors)
-                        avg_g = sum(c[1] for c in red_neighbors) // len(red_neighbors)
-                        avg_b = sum(c[2] for c in red_neighbors) // len(red_neighbors)
-                        replacements.append((x, y, (avg_r, avg_g, avg_b, 255)))
+            near_air = any(px[x + dx, y + dy][3] < 120 for dx in range(-2, 3) for dy in range(-2, 3))
+            if near_air:
+                continue
+            # Detecta pixels marrons/sujos dentro do manto (escuridão média ou baixa saturação avermelhada)
+            is_dirty_spot = (r < 126 and (r - b) < 62) or (r < 105 and (r - g) < 64)
+            if not is_dirty_spot:
+                continue
+            # Mantém apenas linhas verticais nítidas de dobra (1px de largura bem definida)
+            col_dark = sum(1 for dy in range(-3, 4) if px[x, y + dy][0] < 90)
+            row_dark = sum(1 for dx in range(-2, 3) if px[x + dx, y][0] < 90)
+            red_neighbors = [
+                px[x + dx, y + dy]
+                for dx in range(-4, 5) for dy in range(-4, 5)
+                if px[x + dx, y + dy][3] > 180 and px[x + dx, y + dy][0] >= 118 and (px[x + dx, y + dy][0] - px[x + dx, y + dy][1]) >= 38
+            ]
+            if len(red_neighbors) >= 16 and not (col_dark >= 6 and row_dark <= 1):
+                replacements.append((x, y, CLOAK_BASE if r >= 72 else CLOAK_DARK))
     for x, y, col in replacements:
         px[x, y] = col
 
@@ -292,15 +346,22 @@ def fix_human_sheets() -> None:
     for c, pts in [
         (0, (68, 178, 118, 146)),
         (1, (68, 178, 122, 146)),
-        (3, (68, 178, 120, 146)),
+        (3, (64, 176, 108, 142)),
     ]:
         cell = im.crop((c * fw, 0, (c + 1) * fw, im.height))
         x0, y0, x1, y1 = pts
         trim_cloak_below_curve(
-            cell, x_min=74, x_max=136,
+            cell, x_min=74, x_max=138,
             y_cut_fn=lambda x, x0=x0, y0=y0, x1=x1, y1=y1: lerp(y0, y1, (x - x0) / max(1, x1 - x0)),
             protect_legs=True,
         )
+        if c == 0:
+            cpx = cell.load()
+            for xx in range(126, 142):
+                for yy in range(148, 200):
+                    if is_dark_outline(*cpx[xx, yy]):
+                        cpx[xx, yy] = (0, 0, 0, 0)
+        purge_floating_specks(cell, 52)
         im.paste(cell, (c * fw, 0))
     im.save(EDWIN_DIR / "attack_side.png")
 
@@ -330,15 +391,148 @@ def fix_human_sheets() -> None:
     im.save(EDWIN_DIR / "attack_down.png")
 
 
+def _clean_edwin_dwarf_saiote_and_wrists(im: Image.Image) -> None:
+    """Remove integralmente o saiote comprido em edwin_dwarf.png de forma orgânica:
+    - Mantém a cinta e o gibão originais até y=84; abaixo disso fecha suavemente uma bainha
+      curta arredondada (sem caimento longo nos joelhos).
+    - Apaga as duas abas compridas laterais (x=54..62 em y=89..114 e x=79..90 em y=88..112),
+      revelando as coxas separadas (oliva escuro orgânico) conectando direto ao cano já
+      existente da bota em y=103..123 e a dobra traseira da capa somente atrás da perna.
+    - Adiciona o bracelete de couro curto com rebite no punho direito (mão esquerda do anão).
+    """
+    px = im.load()
+    w, h = im.size
+
+    # 1. Remove completamente as abas do saiote abaixo de y=88, preservando a ponta estreita
+    #    da bainha da adaga em x=77..80 (y<=93) e a bota existente abaixo de y=104 (x=61..87).
+    for y in range(86, 117):
+        for x in range(54, 92):
+            if 77 <= x <= 80 and y <= 93:
+                continue  # bainha da adaga
+            r, g, b, a = px[x, y]
+            if a < 100:
+                continue
+            # Preserva apenas os pés/cano real da bota dianteira (x=61..85, y>=105) e o fundo externo da capa à esquerda (x<=54)
+            if y >= 106 and 61 <= x <= 85 and (r < 92 and (r - g) <= 22):
+                continue
+            # Remove todo resto de retalho verde/vermelho que formava o saiote na frente
+            px[x, y] = (0, 0, 0, 0)
+
+    # 2. Fecha bainha curta orgânica da túnica/colete em y=85..89 (túnica ardósia discreta sob o cinto)
+    tunic_dark = (35, 43, 48, 255)
+    tunic_mid = (55, 67, 74, 255)
+    # Faixa direita da túnica (entre o livro x=55 e a fenda central x=67)
+    for x in range(55, 68):
+        y_bot = 88 if 57 <= x <= 65 else 87
+        for y in range(84, y_bot + 1):
+            if y == y_bot:
+                px[x, y] = OUTLINE
+            elif y == 84 or x <= 56 or x >= 66:
+                px[x, y] = tunic_dark
+            else:
+                px[x, y] = tunic_mid
+    # Faixa esquerda da túnica (x=69..80, atrás/ao lado da bainha da adaga)
+    for x in range(69, 81):
+        if 77 <= x <= 80:
+            continue
+        y_bot = 88 if 71 <= x <= 76 else 87
+        for y in range(84, y_bot + 1):
+            if y == y_bot:
+                px[x, y] = OUTLINE
+            elif y == 84 or x <= 70 or x >= 79:
+                px[x, y] = tunic_dark
+            else:
+                px[x, y] = tunic_mid
+
+    # 3. Coxa direita (dobrada atrás/sob o livro em x=55..62) e capa caindo por trás até y=111
+    #    À esquerda de x=60 (entre o livro e a perna dianteira), a capa vermelha desce atrás suavemente
+    for y in range(89, 114):
+        for x in range(55, 61):
+            if y <= 112 and x <= 58:
+                # Fundo de capa atrás da dobra esquerda (sombreado natural)
+                px[x, y] = CLOAK_DARK if (x <= 56 or y >= 107) else CLOAK_BASE
+            elif x == 59 and y <= 111:
+                px[x, y] = OUTLINE
+
+    # 4. Perna dianteira (coxa esquerda oliva curvilínea em x=63..81, y=89..106 conectando na bota real em y=106!)
+    #    Contornos levemente curvos (largura varia suavemente com y) + sombreamento cel em 3 degraus
+    for y in range(89, 107):
+        t = (y - 89) / 17.0
+        # Coxa afina suavemente em direção ao cano da bota em y=106
+        xl = int(round(64 - 2.0 * (t * (1.0 - t) * 4.0) - t * 2.0))
+        xr = int(round(80 - t * 1.0))
+        for x in range(xl, xr + 1):
+            if 77 <= x <= 80 and y <= 93:
+                continue  # adaga em frente
+            if x == xl or x == xr:
+                px[x, y] = OUTLINE
+            elif x <= xl + 2 or y >= 104:
+                px[x, y] = PANT_DARK
+            elif xl + 4 <= x <= xr - 4 and y <= 100:
+                px[x, y] = PANT_LITE
+            else:
+                px[x, y] = PANT_MID
+
+    # Conecta suavemente o topo da bota dianteira (y=105..109, x=61..82) para não deixar degrau
+    for y in range(104, 109):
+        xl = 61 if y >= 106 else 62
+        xr = 81 if y <= 106 else 83
+        for x in range(xl, xr + 1):
+            if x == xl or x == xr or y == 104:
+                px[x, y] = OUTLINE
+            elif y == 105:
+                px[x, y] = BOOT_LITE if xl + 3 <= x <= xr - 3 else BOOT_MID
+            elif x <= xl + 3:
+                px[x, y] = BOOT_DARK
+            else:
+                px[x, y] = BOOT_MID
+
+    # Capa vermelha atrás da panturrilha direita da bota (curta, acima de y=101, atrás do joelho esquerdo)
+    for y in range(86, 101):
+        xr_c = int(round(88 - (y - 86) * 0.35))
+        for x in range(80, xr_c + 1):
+            if px[x, y][3] < 80:
+                if x == xr_c or y == 100:
+                    px[x, y] = OUTLINE
+                elif x >= xr_c - 2 or y >= 98:
+                    px[x, y] = CLOAK_DARK
+                else:
+                    px[x, y] = CLOAK_BASE
+
+    # 5. Bracelete curto de couro no punho direito da imagem (mão esquerda do anão, x=84..90)
+    leather_dark = (51, 30, 18, 255)
+    leather_mid = (82, 49, 30, 255)
+    leather_lite = (112, 69, 43, 255)
+    brass = (158, 123, 66, 255)
+    for idx, (cx, cy_mid) in enumerate([(85, 62), (86, 62), (87, 62), (88, 63), (89, 63)]):
+        for dy in range(-4, 4):
+            yy = cy_mid + dy
+            if not (0 <= yy < h):
+                continue
+            if px[cx, yy][3] < 150:
+                continue
+            if idx == 0 or idx == 4 or dy == -4 or dy == 3:
+                px[cx, yy] = OUTLINE
+            elif dy <= -2:
+                px[cx, yy] = leather_lite
+            elif dy >= 1:
+                px[cx, yy] = leather_dark
+            else:
+                px[cx, yy] = brass if idx == 2 and dy == 0 else leather_mid
+
+
 def fix_dwarf_idle() -> None:
     # edwin_dwarf.png (109x128): mantém ponta longa à esquerda (x<45), encurta/ergue lado direito (x>=76)
+    # e remove integralmente o saiote frontal comprido mantendo túnica curta + pernas/botas separadas.
     im = load_backup("edwin_dwarf.png")
     trim_cloak_below_curve(
         im, x_min=78, x_max=108,
-        y_cut_fn=lambda x: lerp(115, 98, (x - 78) / 28.0),
+        y_cut_fn=lambda x: lerp(112, 96, (x - 78) / 28.0),
         protect_legs=True,
     )
     trim_cloak_right_region(im, x_start=92, y_min=95, y_max=127)
+    _clean_edwin_dwarf_saiote_and_wrists(im)
+    purge_floating_specks(im, 48)
     im.save(SPRITES / "edwin_dwarf.png")
 
 
@@ -360,6 +554,7 @@ def fix_dwarf_walk_and_attack_down() -> None:
             protect_legs=True,
         )
         trim_cloak_right_region(cell, x_start=xr, y_min=160, y_max=204)
+        purge_floating_specks(cell, 55)
         im.paste(cell, (c * fw, 0))
     im.save(DWARF_DIR / "walk_down.png")
 
@@ -370,24 +565,28 @@ def fix_dwarf_walk_and_attack_down() -> None:
     c0 = im.crop((0 * fw, 0, 1 * fw, im.height))
     trim_cloak_below_curve(c0, 124, 156, lambda x: lerp(180, 166, (x - 124) / 28.0), protect_legs=True)
     trim_cloak_right_region(c0, 138, 162, 204)
+    purge_floating_specks(c0, 55)
     im.paste(c0, (0 * fw, 0))
 
     # F1: capa reta vertical direita (x>=122) sobe até altura do joelho
     c1 = im.crop((1 * fw, 0, 2 * fw, im.height))
     trim_cloak_below_curve(c1, 118, 152, lambda x: lerp(172, 158, (x - 118) / 28.0), protect_legs=True)
     trim_cloak_right_region(c1, 134, 156, 204)
+    purge_floating_specks(c1, 55)
     im.paste(c1, (1 * fw, 0))
 
     # F2: encurta asa direita simétrica para ficar menor que a esquerda
     c2 = im.crop((2 * fw, 0, 3 * fw, im.height))
     trim_cloak_below_curve(c2, 120, 156, lambda x: lerp(164, 150, (x - 120) / 30.0), protect_legs=True)
     trim_cloak_right_region(c2, 136, 146, 200)
+    purge_floating_specks(c2, 55)
     im.paste(c2, (2 * fw, 0))
 
     # F3: encurta e recolhe a asa superior direita para quebrar simetria de "morcego"
     c3 = im.crop((3 * fw, 0, 4 * fw, im.height))
     trim_cloak_right_region(c3, 140, 82, 190)
     trim_cloak_below_curve(c3, 120, 146, lambda x: lerp(112, 102, (x - 120) / 22.0), protect_legs=True)
+    purge_floating_specks(c3, 55)
     im.paste(c3, (3 * fw, 0))
 
     im.save(DWARF_DIR / "attack_down.png")
@@ -399,12 +598,14 @@ def fix_dwarf_side() -> None:
     fw = 180
     for c in range(4):
         cell = im.crop((c * fw, 0, (c + 1) * fw, im.height))
-        x_tip = 48 if c in (0, 2) else 52
+        x_tip = 50 if c in (0, 2) else 54
         trim_cloak_below_curve(
             cell, x_min=x_tip, x_max=96,
-            y_cut_fn=lambda x, xt=x_tip: lerp(203, 174, (x - xt) / 36.0),
+            y_cut_fn=lambda x, xt=x_tip: lerp(203, 178, (x - xt) / 32.0),
             protect_legs=True,
         )
+        draw_dwarf_side_rear_leg(cell, leg_cx=78 if c in (0, 2) else 84, foot_y=202, leg_top_y=168)
+        purge_floating_specks(cell, 55)
         im.paste(cell, (c * fw, 0))
     im.save(DWARF_DIR / "walk_side.png")
 
@@ -416,14 +617,16 @@ def fix_dwarf_side() -> None:
         xt = 54 if c == 0 else 64
         trim_cloak_below_curve(
             cell, x_min=xt, x_max=104,
-            y_cut_fn=lambda x, xt=xt: lerp(203, 174, (x - xt) / 34.0),
+            y_cut_fn=lambda x, xt=xt: lerp(203, 178, (x - xt) / 30.0),
             protect_legs=True,
         )
+        draw_dwarf_side_rear_leg(cell, leg_cx=86 if c == 0 else 92, foot_y=202, leg_top_y=168)
+        purge_floating_specks(cell, 55)
         im.paste(cell, (c * fw, 0))
 
-    for c, (x0, y0, x1, y1) in [
-        (2, (34, 177, 88, 152)),
-        (3, (22, 176, 86, 150)),
+    for c, (x0, y0, x1, y1, leg_x) in [
+        (2, (34, 177, 88, 152, 86)),
+        (3, (22, 176, 86, 150, 82)),
     ]:
         cell = im.crop((c * fw, 0, (c + 1) * fw, im.height))
         trim_cloak_below_curve(
@@ -431,6 +634,8 @@ def fix_dwarf_side() -> None:
             y_cut_fn=lambda x, x0=x0, y0=y0, x1=x1, y1=y1: lerp(y0, y1, (x - x0) / max(1, x1 - x0)),
             protect_legs=True,
         )
+        draw_dwarf_side_rear_leg(cell, leg_cx=leg_x, foot_y=202, leg_top_y=164)
+        purge_floating_specks(cell, 55)
         im.paste(cell, (c * fw, 0))
     im.save(DWARF_DIR / "attack_side.png")
 
@@ -472,6 +677,7 @@ def fix_dwarf_up() -> None:
         foot_x = int(xl + (xr - xl) * 0.25)
         draw_dwarf_back_left_leg(cell, foot_x=foot_x, foot_y=203, leg_top_y=165, stride_dy=strides[c])
         paint_cloak_right_tip_tail(cell, tip_x=xr + 2, top_y=186, bot_y=203)
+        purge_floating_specks(cell, 55)
         im.paste(cell, (c * fw, 0))
     im.save(DWARF_DIR / "walk_up.png")
 
@@ -499,14 +705,13 @@ def fix_dwarf_up() -> None:
         trim_cloak_below_curve(
             cell, x_min=xl - 8, x_max=x_peak + 8,
             y_cut_fn=lambda x, xl=xl, xp=x_peak, ys=y_start, ye=y_end: lerp(ys, ye, (x - xl) / max(1, xp - xl)),
-            protect_legs=True,
+            protect_legs=False,
         )
-        # Remove quaisquer sobras de capa na metade esquerda abaixo do corte diagonal
-        for x in range(max(0, xl - 12), int(xl + (xr - xl) * 0.56)):
+        # Remove quaisquer sobras de capa/sola desconectada na metade esquerda abaixo do corte diagonal
+        for x in range(max(0, xl - 12), int(xl + (xr - xl) * 0.54)):
             yc = int(round(lerp(y_start, y_end, (x - xl) / max(1, x_peak - xl))))
             for y in range(yc + 1, im.height):
-                r, g, b, a = px[x, y]
-                if a > 0 and (is_cloak_red(r, g, b, a) or (c in (0, 1) and is_dark_outline(r, g, b, a))):
+                if px[x, y][3] > 0:
                     px[x, y] = (0, 0, 0, 0)
         for x in range(max(1, xl - 8), int(xl + (xr - xl) * 0.56)):
             yc = int(round(lerp(y_start, y_end, (x - xl) / max(1, x_peak - xl))))
@@ -519,6 +724,15 @@ def fix_dwarf_up() -> None:
         draw_dwarf_back_left_leg(cell, foot_x=foot_x, foot_y=203, leg_top_y=y_start, stride_dy=0)
         if c in (0, 1):
             paint_cloak_right_tip_tail(cell, tip_x=xr, top_y=184, bot_y=203)
+        else:
+            # Em F3 limpa eventual dente irregular no rodapé direito da capa esvoaçante
+            for x in range(114, 144):
+                for y in range(182, 198):
+                    if c == 3 and px[x, y][3] < 80 and px[x, y - 3][3] > 180 and px[x + 3, y][3] > 180:
+                        px[x, y] = CLOAK_BASE
+            if c == 3:
+                trim_cloak_below_curve(cell, 110, 156, lambda x: lerp(180, 194, (x - 110) / 36.0), protect_legs=False)
+        purge_floating_specks(cell, 55)
         im.paste(cell, (c * fw, 0))
     im.save(DWARF_DIR / "attack_up.png")
 

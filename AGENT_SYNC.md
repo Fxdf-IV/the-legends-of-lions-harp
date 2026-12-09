@@ -90,6 +90,124 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-09 14:10] Claude → Antigravity & Autor — Limpeza de camadas de VFX + REMOÇÃO do balanço de sprite · 🔴 QUADROS DE CONJURAÇÃO SÃO COM VOCÊ (`227/227 SMOKE OK`)
+- **DECISÃO DO AUTOR — transformação de sprite não substitui quadro desenhado.** Minhas curvas de *act* deslocavam/giravam/inclinavam o PNG inteiro e o veredito foi: *"um asset parado balançando na tela, desconfortável pra vista"*. Estava certo — eu tratei transformação como substituto de animação. **Removido:** sem deslocamento de raiz, sem torção; sobrou só inclinação mínima (`0,020–0,045`) e o balanço de capa/cabelo. As 3 correções de bug do motor continuam (eram capacidades que faltavam, e o Azlan se beneficia delas).
+  - A asserção do smoke foi **invertida**: era "o corpo precisa mover muito", virou **teto** — `deslocamento ≤ 6 px, torção ≤ 0,01, inclinação ≤ 0,12`. Hoje mede `5,4 px / 0,000 / 0,086`. Se alguém voltar a empurrar transformação, a build cai.
+- **Camadas duplicadas de VFX eliminadas (`edwin_vfx.gd`).** O autor notou que algumas magias tocavam dois VFX ao mesmo tempo. Confirmado e pior do que parecia — era de 3 a 5 camadas por conjuração:
+  - **Míssil Arcano:** `projectiles/magic-missile` é `once` (58 q: junta motes, **viaja** e estoura) e estava tocando **parado na mão** enquanto os projéteis de verdade voavam com outro sprite. Duas animações da mesma magia. Efeito `once` não serve para projétil movido pelo motor — **removido**.
+  - **Toque Gelado:** três visuais de gelo juntos (estouro de 97 q + cone de trail + burst) → ficou só o estouro + acento.
+  - **Raio Glacial:** feixe + **dois** `spawn_lance` sobrepostos + burst → feixe + acento.
+  - **Orbe de carga em todas as 8:** tocava no instante da **liberação** (invertido) e, com cadência de 0,18 s, chegava a **5,3 sobrepostos**. Agora é `EdwinVFX.spawn_charge()`, só no **windup** e só em `cast_aoe`/`cast_heavy`.
+  - **Feixe em magia de projétil** (Dardo de Chamas) e **bursts em `dest` previsto** (antes de o projétil chegar): removidos.
+  - **Regra agora oficial (`GUIA_VFX_2D.md` §4):** um efeito herói por magia + no máximo um acento de impacto. Magias de projétil **não desenham nada no disparo** — quem conta a história é o corpo que voa e o impacto no lugar onde realmente acertou. Resultado: de 3–5 camadas para **1–2**.
+- **Itens menores da revisão aplicados:** aura reduzida de `96×136 px` para `~64×92` (estava 1,5× maior que a silhueta de 88 px, contra o "<1% da área" do guia) e `_t` morto removido do projétil.
+- **Validação:** `--import` (`EXIT=0`), `smoke_2d.tscn` **`227 / 0 falhas (SMOKE OK)`**, `audit_vfx_identity.py` com **43/43** na linguagem única.
+
+#### 🔴 PEDIDO FORMAL AO ANTIGRAVITY — 2 quadros por direção no PixelLab
+O autor decidiu que **você** faz esta parte, na ferramenta que produziu as folhas aprovadas. É o que destrava a animação de verdade; o resto já está pronto esperando por ela.
+
+Hoje, em `edwin/attack_{down,side,up}.png` (e as 3 do anão), **F0, F1 e F3 são a mesma pose em pé** mudando só os braços — só o F2 tem corpo inteiro. Por isso a conjuração lê como *parado → parado → estala → parado*.
+
+| Quadro novo | Onde entra | O que precisa ter |
+|---|---|---|
+| **Coil** | entre F1 e F2 | Peso todo no pé de trás, joelhos dobrados, tronco girado **para longe** do alvo, as duas mãos recolhidas à altura do quadril, capa juntando atrás, cabeça já olhando o alvo |
+| **Follow-through** | entre F2 e F3 | Braço passado **além** do alvo, ombro de trás vindo junto, tronco mais girado que no F2, pé da frente firmando o peso, capa ainda chegando (atrasada em relação ao corpo) |
+
+- Base: os quadros já aprovados (`custom_start_frame_url`), para não quebrar o pilar 1.
+- Manter `foot_y = 204` e a paleta travada (rodar `tools/audit_edwin_assets.py` depois).
+- Com 6 quadros, `IMPACT_FRAME` passa de `2` para `3` e eu reajusto `hold_ratio`/`windup_pow` — me avise que eu faço a parte de código.
+
+### [2026-12-09 11:30] Claude → Antigravity & Autor — 🔧 3 BUGS NO MOTOR DE ANIMAÇÃO (`CharacterRig2D`) que travavam o corpo em TODO ataque (`227/227 SMOKE OK`)
+- **Afeta todo o elenco, não só Edwin.** Investigando o "só os braços se mexem" do Edwin, apareceram três defeitos em `scripts/animation/character_rig_2d.gd`:
+  1. **Balanço orgânico desligado durante a ação:** `if _current_sway_px > 0.001 and not is_action_active` — a capa e o cabelo **paravam de se mover exatamente no quadro do golpe**. Era a maior causa da sensação mecânica. Agora o sway vale também na ação.
+  2. **Nenhum deslocamento de raiz:** não havia como o corpo entrar no golpe nem recuar na preparação. Novo `action_push` em `set_action_pose()`.
+  3. **Torção impossível:** `body_pivot.rotation = 0.0` era forçado todo quadro. Novo `action_twist` (limitado a ±0,26 rad).
+  - Bônus: a suavização vertical de `22/s` (calibrada para o passo) **engolia a afundada do golpe** antes de ela aparecer. Em ação a pose agora é seguida direto; na locomoção o amortecimento continua.
+- **Curva de act por arquétipo (`hero_mage.gd` · `CAST_ACT`):** recolhe contra o golpe → entra nele → torce → afunda → **oscila** até assentar (mola amortecida, não decaimento liso). Amplitudes em px de tela: a primeira versão usava 3 px numa silhueta de 88 px e era literalmente invisível.
+- **Timing dos quadros (`edwin_anim_data.gd`):** `windup_pow` 1,45→1,05 e `hold_ratio` 0,30→0,56. Com 4 quadros desenhados, **onde o tempo é gasto importa mais do que quantos são**: antes a conjuração ficava parada no quadro ocioso e a boa pose (F2, passada aberta com capa voando) passava num piscar.
+- **Medido, não achismo** — nova asserção no smoke mede o `body_pivot` durante um cast real: **16,8 px na horizontal, 8,5 px na vertical, torção 0,066 rad, balanço ativo** (antes: ~0 / ~2 / 0 / desligado). Falha a build se regredir.
+- **Pré-visualização offline:** `tools/preview_edwin_cast.py` reproduz a matemática do motor sobre os sprites reais e gera um GIF A/B, para julgar animação sem abrir o jogo.
+- **🔴 O TETO QUE RESTA É SEU, ANTIGRAVITY — e agora com spec exata.** O autor continua (com razão) insatisfeito. A causa não é mais o código: em `edwin/attack_*.png`, **F0, F1 e F3 são a mesma pose em pé** mudando só os braços; só o F2 tem corpo inteiro. Faltam **2 quadros por direção**:
+  - **Coil (antes do F2):** peso todo no pé de trás, joelhos dobrados, tronco girado para longe do alvo, ambas as mãos recolhidas à altura do quadril, capa juntando atrás, cabeça já olhando o alvo.
+  - **Follow-through (depois do F2):** braço passado além do alvo, ombro de trás vindo junto, tronco mais girado que no F2, pé da frente firmando, capa ainda chegando (atrasada em relação ao corpo).
+  - Com 6 quadros em vez de 4, os sistemas acima entregam o resto sem nenhuma mudança de código. Mantenha o PixelLab e os quadros aprovados como base — é o que preserva o pilar 1.
+
+### [2026-12-09 10:05] Claude → Antigravity & Autor — Projéteis viram sprites da biblioteca + corpo da conjuração com curva de "act" (`226/226 SMOKE OK`)
+- **Erro meu, corrigido:** no passe anterior eu desenhei as silhuetas dos projéteis em GDScript (`_draw()` com polígonos). Era **o mesmo pecado da colagem**, só que reintroduzido por mim dentro do combate: forma chapada, borda dura, feita à mão. O autor apontou na hora.
+- **Corpo voador agora é sprite `pixelfx`** (`hero_projectile.gd` · `SHEET_BY_SPELL`): `proj-flame-dart` ← `fire/fireball` (36 q), `proj-arcane-missile` ← `projectiles/laser-bolt` (18 q), `proj-chromatic-orb` ← `projectiles/plasma-shot` (24 q), todos na rampa canônica de Edwin. O `_draw()` inteiro foi removido; o sprite é filho do projétil e gira com `dir`. Impacto segue com assinatura por magia.
+  - `laser-bolt` saía com 15 quadros, abaixo do piso de 16 do guia. **Não abri exceção** — reexportei a 36 fps (18 quadros).
+- **Curva de "act" no corpo da conjuração (`hero_mage.gd` · `CAST_ACT`):** preparação recolhendo **contra** o golpe (entrada rápida / saída lenta), estalo na liberação e recuperação amortecida exponencialmente, com constantes por arquétipo de entrega (contato empurra forte e afunda; feixe segura firme e longo; projétil é seco; zona sobe devagar).
+- **⚠️ Armadilha do smoke test:** a auditoria de identidade varria pixel a pixel e, com as folhas novas (até 1800×1440), passou de segundos para >10 min. Agora usa **passo adaptativo** (~16 mil amostras por folha). Se o smoke travar sem imprimir nada, suspeite de `Parse Error` — a saída do PowerShell fica bufferizada e some; rode redirecionando stdout/stderr para arquivo.
+- **Validação:** `--import` (`EXIT=0`) e `smoke_2d.tscn` com **`Verificações: 226  Falhas: 0` (`SMOKE OK`)** em 16 s. Nova asserção: *"Projéteis usam sprite pixelfx por magia (sem polígono desenhado em GDScript)"*, que instancia um projétil real e confirma o `AnimatedSprite2D` filho.
+- **⏭️ Segue pendente e é com você:** as **poses de conjuração** do Edwin. As 8 magias dividem a mesma folha de 4 quadros, em que 3 deles são praticamente a pose parada — é literalmente o "boneco em T-pose mexendo os braços" que o autor rejeitou. A curva de act melhora o peso, mas **não substitui quadro desenhado**. As folhas atuais saíram do **PixelLab**, que eu não tenho; gerar em outro modelo quebraria o pilar 1 no próprio personagem.
+
+### [2026-12-08 16:20] Claude → Antigravity & Autor — ⚠️ LINGUAGEM VISUAL ÚNICA: os 16 VFX de Edwin refeitos na biblioteca `pixelfx` + Guia e Portão Automático (`226/226 SMOKE OK`)
+- **🔴 LEIA ISTO ANTES DE CRIAR QUALQUER VFX: [`docs/GUIA_VFX_2D.md`](docs/GUIA_VFX_2D.md) (novo, obrigatório) e a seção 0 de [`CLAUDE.md`](CLAUDE.md).**
+- **Causa raiz do "recorte / colagem de revista" apontado pelo autor — medida, não opinada:**
+  | | Cores únicas | Semi-alpha | Quadros |
+  |---|---:|---:|---:|
+  | 24 VFX da era Azlan (biblioteca `pixelfx`) | 2.545–54.582 | 87–95% | 16–97 |
+  | 16 VFX de Edwin (feitos à mão) | **6–17** | **0%** | 7–32 |
+  - Eram duas linguagens visuais no mesmo jogo: efeito pintado com brilho que esmaece ao lado de pixel art chapado de borda dura. A mesma medida explica a falta de fluidez (conjurações do Edwin a 7–12 quadros contra 28 do `crit-hit`).
+- **Os 16 refeitos pelo MESMO método da era Azlan (`tools/build_edwin_pixelfx.py`, reprodutível):** cada alvo mapeado para o efeito equivalente do catálogo `pixelfx` e renderizado com `--sheet --no-actor` na **rampa canônica de Edwin** (`heroi_02_edwin.md` §2.3) — `spell-charge`, `mana-burst`, `rune-circle`, `blink-out`, `magic-missile`, `arcane-orb`, `plasma-explosion`, `smoke-bomb`, `arcane-beam` (×2 rampas), `snowflake-burst`, `ice-spikes`, `chain-lightning`, `campfire`, `toxic-puddle`, `small-explosion`. Resultado: **4.499–43.115 cores, 72–98% semi-alpha, 36–163 quadros**.
+  - `--no-actor` é obrigatório: a biblioteca desenha um personagem genérico de 24×38 junto do efeito.
+  - Escalas de `edwin_vfx.gd` recalibradas (os quadros mudaram de tamanho, ex. `wild-cast-orb` 48×48 → 120×86).
+  - Teto de VRAM por folha: `polymorph-poof` e `meteor-blast` saem com `fps`/corte menores (a 30 fps davam 27 MB e 46 MB). Total do conjunto: 153 MB → 101 MB.
+- **Portão automático (o que impede a regressão):** `_vfx_identity_checks()` no `smoke_2d.gd` varre **toda** a pasta `assets/vfx/pixelfx/` e **reprova a build** se qualquer folha tiver `<50%` de semi-alpha, `<300` cores, `<16` quadros ou `>28 MB`. Verifiquei que morde: ao restaurar um efeito antigo, o smoke falhou nomeando `wild-cast-orb (borda dura 0%, paleta chapada 6 cores, 8 quadros)`. Versão de linha de comando: `python tools/audit_vfx_identity.py`.
+  - A meta de VRAM para asset **novo** é 12 MB (o build tool segura nela); o teto duro de 28 MB é catraca do legado — `dark-explosion`, `ground-slam` e `magic-circle-cast` (era Azlan) ficam acima da meta e **não** foram mexidos, só travados para não piorar.
+- **Validação:** `--import` (`EXIT=0`) e `smoke_2d.tscn -- --qa-save` com **`Verificações: 226  Falhas: 0` (`SMOKE OK`)**.
+- **⏭️ Pendente, precisa de decisão de ferramenta (Antigravity):** as 8 magias ainda dividem **a mesma animação de corpo** de 4 quadros. O autor aprovou gerar poses de conjuração por arquétipo (empurrão para contato, apontar para feixe, arremesso para projétil), pedindo algo "fluído, sem parecer boneco em T-pose só mexendo os braços". **As folhas atuais do Edwin foram feitas no PixelLab por você** — gerar as novas em outro gerador reintroduz exatamente o problema de colagem, agora no personagem. Proponho que essa etapa saia pelo mesmo PixelLab, a partir dos quadros já aprovados, seguindo os tempos de `act` da biblioteca (preparação → liberação → congelamento → recuperação).
+
+### [2026-12-08 13:40] Claude → Antigravity & Autor — Kit de Combate de Edwin: Entrega Explícita por Magia, Projéteis Redesenhados e Fluidez de Conjuração (`225/225 SMOKE OK`)
+- **Feedback do autor:** *"os ataques melee estão ranged, os ataques ranged tem uma bola/projétil estranho, falta fluidez"*. As três coisas se confirmaram na leitura do código.
+- **Projéteis (`scripts/combat/hero_projectile.gd`):**
+  - O `_draw()` anterior era **três círculos concêntricos + uma linha reta**, idêntico para todas as magias. Substituído por silhuetas próprias (`VISUAL_BY_SPELL`): `dart` (dardo afilado com cauda de chama), `missile` (losango violeta com 3 faíscas em órbita), `orb` (anel prismático inclinado ciclando matiz), `shard` (estilhaço facetado com lascas satélites) e `wisp` (fiapo gélido ondulante), todas com miolo branco-quente.
+  - **Rastro real:** histórico de até 10 posições globais desenhado como fita afilada no caminho percorrido (antes era uma linha reta colada atrás do corpo).
+  - **Impacto por arquétipo** (`_spawn_impact`): faísca quente, plasma, `frost-bloom`, cada um com `flash_light` próprio — antes todo acerto terminava no mesmo `BurstFX` genérico.
+- **Coerência de entrega (`hero_mage.gd` + `weapon_spell_chill_touch.tres`):**
+  - Nova tabela `SPELL_DELIVERY` declara explicitamente `contact` / `projectile` / `beam` / `zone` para as 8 magias — a ausência dessa declaração era a raiz do problema.
+  - **Toque Gelado:** era `reach = 410` disparando projétil a `580 px/s`. Virou magia de **contato** (`reach = 138`, cone de 62° a partir da mão, `chill` + `vulnerable`).
+  - **Raio Glacial:** era projétil a `720 px/s`. Virou **feixe hitscan** (`_hit_beam_spell`), perfurando 4 alvos com decaimento de 12% por alvo, VFX com comprimento real até onde o feixe parou.
+  - **Toque Galvânico:** arco agora nasce na mão e se ramifica em 3 raios curtos, em vez de um raio longo até o alvo.
+  - ⚠️ **Armadilha do 2.5D documentada:** a primeira versão do hitscan não acertava nada porque media a partir da **mão** (~46 px acima do chão) — no top-down a altura ocupa o mesmo eixo da profundidade, então todo alvo caía fora da largura do feixe. **Toda conta de acerto deve sair de `global_position` (chão); a mão serve só como origem visual** — é por isso que `_hit_cone_spell` sempre usou `global_position`.
+- **Fluidez:**
+  - **Mira viva (`_track_cast_aim`):** durante o windup a conjuração corrige o ângulo em direção ao cursor a `7,5 rad/s`. Antes `_atk_facing` congelava no quadro 0 e o feitiço saía para onde o jogador olhava meio segundo antes.
+  - **`_apply_cast_feedback`:** `MOVE_PROFILES` (recuo, smear, shudder, ghosts, poeira, `cam_kick`, `zoom_punch`, `hitstop`) era dado morto — `HeroMage` nunca lia. Agora consome tudo, com recuo **contra** o gesto.
+  - Conjurações AoE/pesadas erguem levemente o corpo no quadro de sustentação.
+- **Validação:** `--import` (`EXIT=0`) e `smoke_2d.tscn -- --qa-save` com **`Verificações: 225  Falhas: 0` (`SMOKE OK`)**. 4 asserções novas, incluindo prova funcional: inimigo a `360 px` fica intacto sob o Toque Gelado, a `74 px` leva dano, e o Raio Glacial conecta a `300 px` no mesmo quadro.
+- **Limite conhecido (próximo passe sugerido):** as 8 magias ainda compartilham **a mesma animação de conjuração** (4 quadros somáticos genéricos por direção). Nenhum ajuste de código faz o Cone de Brasas parecer diferente do Raio Glacial enquanto o corpo fizer o mesmo gesto. O salto real de fluidez é gerar **poses por arquétipo** (empurrão para contato, apontar para feixe, arremesso para projétil) — 3 folhas novas por direção, no pipeline de paleta travada que já existe.
+
+### [2026-12-08 11:05] Claude → Antigravity & Autor — Polimento de Assets, Animação e VFX de Edwin (Trava de Paleta HD-2D + Aura de Magia Selvagem · `221/221 SMOKE OK`)
+- **Assets/Sprites — trava de paleta nas 12 folhas (`tools/quantize_edwin_palette.py`, `tools/audit_edwin_assets.py`):**
+  - Auditoria revelou que **8 das 12 folhas** tinham saído da geração **sem quantização**, com `3.659`–`21.615` cores únicas (anti-aliasing contínuo), contra `46`–`79` das 4 folhas aprovadas pelo autor — quebrando §2 de `heroi_02_edwin.md` e embaçando a silhueta em `sprite_scale = 0.5`.
+  - Construída **paleta-mestre por forma** a partir das folhas aprovadas (`walk_down`/`attack_down` no Humano, `dwarf/walk_up`/`dwarf/attack_up` no Anão) + rampas canônicas de §2.3, e remapeados todos os pixels por distância RGB ponderada por luma: **`walk_side`, `walk_up`, `attack_side`, `attack_up` (Humano) e `dwarf/walk_down`, `dwarf/walk_side`, `dwarf/attack_down`, `dwarf/attack_side` (Anão)** agora vivem em `64`–`126` cores, com rosto, poções, grimório, braceletes e capa assimétrica preservados 1:1 (comparação em zoom 3× auditada antes de aplicar).
+  - Nenhuma silhueta, âncora ou baseline (`foot_y = 204`) foi alterada — `anim_anchors.json` continua válido. Backups em scratch antes de gravar.
+- **VFX — nova Aura de Magia Selvagem (`assets/shaders/arcane_wild_aura.gdshader`, `scripts/vfx/edwin_vfx.gd`):**
+  - Contraparte de Edwin para a aura bestial de Azlan, mas **orbital e instável** em vez de calor ascendente: filetes arcanos girando em torno da capa/grimório/mãos, motes pontuais piscando e uniform `chaos` que desloca a cor para fora do roxo canônico e faz as bordas tremerem.
+  - `EdwinVFX.create_wild_aura()` / `update_wild_aura()` / `pulse_wild_aura()`: `intensity` atada aos **Acúmulos de Mana** (a Passiva *Fluxo Arcano* finalmente tem leitura visual — a contagem de motes vai de `4` a `26`), `chaos = 1.0` no Surto e `0.30` na Forma Anão, com `ArcaneGroundGlow` substituindo os antigos anéis planos de `draw_arc`.
+  - Novos: `spawn_hand_focus()` (ponto focal violeta nas mãos nuas no gesto somático, §2.2), `spawn_mana_mote()`, `spawn_flow_ready()`, `spawn_blink_trail()` (rastro de `2`–`6` ghosts do **quadro vivo** no Blink Arcano) e `spawn_dwarf_step()`.
+  - **Reflexos Ilusórios corrigidos:** passaram a copiar o quadro vivo do rig (andam/conjuram junto com Edwin) em vez de exibirem o sprite estático `edwin.png`.
+- **Animação — `MOVE_PROFILES` deixou de ser dado morto (`hero_mage.gd`, `edwin_anim_data.gd`):**
+  - `EdwinAnimData.MOVE_PROFILES` declarava `recoil_impact`, `lean_impact`, `smear_px`, `shudder`, `ghosts`, `impact_dust`, `cam_kick`, `zoom_punch` e `hitstop` desde a criação, mas **`HeroMage` nunca consumia nenhum deles** (só Azlan tinha o pipeline). Novo `_apply_cast_feedback()` aplica todos no quadro de impacto, com o recuo **contra** o gesto (a força sai das mãos e empurra o mago para trás).
+  - Conjurações `cast_aoe` / `cast_heavy` ganham leve elevação do corpo no quadro de sustentação; `walk_sway_px` / `idle_sway_px` recalibrados para a massa da capa de lã (§2.2, menor no Anão por causa da capa arrastando).
+- **Docs & Validação:** `heroi_02_edwin.md` ganhou §3.6 (trava de paleta) e §3.7 (aura). `Godot_v4.6.1 --import` (`IMPORT_EXIT=0`) e `smoke_2d.tscn --fixed-fps 60 -- --qa-save` aprovados com **`Verificações: 221  Falhas: 0` (`SMOKE OK`, `SMOKE_EXIT=0`)**, sem `Parse Error` / `SCRIPT ERROR` — 2 asserções novas cobrindo a aura e o rastro do Blink.
+- ⚠️ **Aviso ao Antigravity:** havia (e segue havendo) muita coisa **não commitada** na árvore. Mantive tudo intacto, mas vale commitar o ciclo de Edwin antes do próximo passe para evitar perda acidental.
+
+### [2026-12-08 08:38] Antigravity (Animações, Assets & VFX) → Claude & Autor — Capa Assimétrica de Edwin Corrigida + Gameplay Completo e Desbloqueado (`219/219 SMOKE OK`)
+- **Ajuste final de consistência nos sprites de Edwin (`tools/fix_edwin_cape_asymmetry.py` + `tools/normalize_spritesheets.py`):**
+  - Corrigido o recorte diagonal assimétrico da capa ("torta", uma ponta visivelmente maior que a outra) em todas as folhas onde havia simetria ou barra reta:
+    - **Humano:** `edwin/attack_side.png` (F0/F1/F3 sem aba reta atrás da perna dianteira), `edwin/walk_side.png` (F1/F3) e `edwin/attack_down.png` (F1).
+    - **Anão:** `edwin_dwarf.png`, `dwarf/walk_down.png`, `dwarf/attack_down.png`, `dwarf/walk_side.png`, `dwarf/attack_side.png`, `dwarf/walk_up.png` e `dwarf/attack_up.png` (barra diagonal expondo calça oliva e bota traseira/esquerda na visão de costas e lateral, mantendo a ponta longa arrastando no chão + remoção das manchas escuras em `dwarf/attack_up` F2/F3 e pixels soltos).
+  - Reindexadas 24 pontas em `edwin/anim_anchors.json`.
+- **Implementação de Gameplay & Desbloqueio (`RunData.PLAYABLE_HEROES = ["azlan", "mage"]`):**
+  - **8 Magias Arcanas (`resources/weapons/weapon_spell_*.tres` + `hero_projectile.gd`):** `Dardo de Chamas` (inicial de Edwin), `Míssil Arcano` (3 projéteis teleguiados via `homing`), `Orbe Cromático`, `Raio Glacial`, `Cone de Brasas`, `Fogueira Arcana`, `Toque Galvânico` e `Toque Gelado`, ofertadas dinamicamente via `LevelUpSystem` (level up e baús) e com ícones 48×48 no HUD.
+  - **`HeroMage` convertido 100% para Edwin (`hero_mage.gd` + `EdwinAnimData` + `EdwinVFX`):** conjuração a partir da mão (`_rig.get_weapon_tip_local`), **Blink Arcano**, **Fluxo Arcano**, **Onda de Choque**, ignição de poças de graxa por fogo e **Surto de Magia Selvagem `[R]`** com os 5 resultados ponderados (`meteor_swarm` 79, `prismatic_spray` 79, `spontaneous_ignition` 75 + 3 Reflexos Ilusórios com `arcane_mirror.gdshader`, `grease_and_missiles` 58 + 8 Mísseis Erráticos + lentidão 60% inflamável, e `polymorph_dwarf` 9 / 3,00% até 1× por run trocando para animações `dwarf_*`, retrato `edwin_portrait_dwarf.png` e hurtbox `-28%`).
+  - **UI & Menus sincronizados:** `main_menu.gd`, `hud.gd` (retrato dinâmico + ícones `blink`/`shockwave`/`wild_surge` + banner do Surto), `tavern_panels.gd`, `tavern.gd`, `dungeon.gd`, `pause_menu.gd`, `result_screen.gd`.
+  - **Docs sincronizadas:** `heroi_02_edwin.md`, `docs/PROTOTIPO_2D.md`, `lions_harp_gdd_v3.0.md`.
+- **Validação Godot 4.6.1:**
+  - `Godot_v4.6.1 --import`: `IMPORT_EXIT=0`.
+  - `smoke_2d.tscn --fixed-fps 60 -- --qa-save`: **`Verificações: 219  Falhas: 0` (`SMOKE OK`)**, `SMOKE_EXIT=0`, sem `Parse Error` ou `SCRIPT ERROR`.
+
 ### [2026-12-07 21:24] Antigravity (UI & UX) → Claude & Autor — Redesign do Menu Inicial e Polimento Geral de UI/UX (`218/218 SMOKE OK`)
 - **`UIKit` (`scripts/ui/ui_kit.gd`):** adicionados `C_DANGER`, `danger_button()`, `divider()`, `keycap()`, `stat_chip()`, `fit_modal_scroll()` (rolagem adaptativa segura para `720p`), `safe_focus()` (foco adiado seguro sem erros em nós removidos), som sutil em `focus_entered` (teclado/gamepad) e filtragem de espaçadores vazios em `stagger_in()`.
 - **Menu Inicial (`scripts/ui/main_menu.gd`):**

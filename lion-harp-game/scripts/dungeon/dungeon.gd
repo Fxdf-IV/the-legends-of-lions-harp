@@ -1243,7 +1243,7 @@ func _open_kit_choice() -> void:
 			{"tag": "PASSIVA", "title": "Fluxo Arcano II", "desc": "Atinge sobrecarga com apenas 4 acúmulos de Mana, dobrando a próxima Ativa.", "color": Color(0.65, 0.72, 1.0)},
 			{"tag": "ATIVA", "title": "Onda de Choque II", "desc": "Recarga de 5,5 s → 4,2 s e +25% de dano com repulsão ampliada.", "color": Color(1.0, 0.56, 0.35)},
 		]
-		_choice.open("Prepare-se, Lyra", "Escolha a melhoria inicial do seu kit arcano — ela define o ritmo da run.", _current_offers)
+		_choice.open("Prepare-se, Edwin", "Escolha a melhoria inicial do seu kit arcano — ela define o ritmo da run.", _current_offers)
 	elif RunData.hero_type == "rogue":
 		_current_offers = [
 			{"tag": "DASH", "title": "Passo de Sombra II", "desc": "Dash 20% mais longo e recarga por carga reduzida (0,85 s).", "color": Color(0.55, 0.95, 0.72)},

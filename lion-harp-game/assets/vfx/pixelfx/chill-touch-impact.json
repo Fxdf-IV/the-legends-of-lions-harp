@@ -1,11 +1,11 @@
 {
  "frames": [
   {
-   "filename": "chill-touch-impact 0.png",
+   "filename": "chill-touch-impact 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -13,25 +13,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 1.png",
+   "filename": "chill-touch-impact 1",
    "frame": {
-    "x": 200,
+    "x": 140,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -39,25 +35,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 2.png",
+   "filename": "chill-touch-impact 2",
    "frame": {
-    "x": 400,
+    "x": 280,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -65,25 +57,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 3.png",
+   "filename": "chill-touch-impact 3",
    "frame": {
-    "x": 600,
+    "x": 420,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -91,25 +79,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 4.png",
+   "filename": "chill-touch-impact 4",
    "frame": {
-    "x": 800,
+    "x": 560,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -117,25 +101,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 5.png",
+   "filename": "chill-touch-impact 5",
    "frame": {
-    "x": 1000,
+    "x": 700,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -143,25 +123,109 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 6.png",
+   "filename": "chill-touch-impact 6",
+   "frame": {
+    "x": 840,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 7",
+   "frame": {
+    "x": 980,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 8",
+   "frame": {
+    "x": 1120,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 9",
+   "frame": {
+    "x": 1260,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 10",
    "frame": {
     "x": 0,
     "y": 120,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -169,25 +233,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 7.png",
+   "filename": "chill-touch-impact 11",
    "frame": {
-    "x": 200,
+    "x": 140,
     "y": 120,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -195,25 +255,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 8.png",
+   "filename": "chill-touch-impact 12",
    "frame": {
-    "x": 400,
+    "x": 280,
     "y": 120,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -221,25 +277,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 9.png",
+   "filename": "chill-touch-impact 13",
    "frame": {
-    "x": 600,
+    "x": 420,
     "y": 120,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -247,25 +299,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 10.png",
+   "filename": "chill-touch-impact 14",
    "frame": {
-    "x": 800,
+    "x": 560,
     "y": 120,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -273,25 +321,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 11.png",
+   "filename": "chill-touch-impact 15",
    "frame": {
-    "x": 1000,
+    "x": 700,
     "y": 120,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -299,25 +343,109 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 12.png",
+   "filename": "chill-touch-impact 16",
+   "frame": {
+    "x": 840,
+    "y": 120,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 17",
+   "frame": {
+    "x": 980,
+    "y": 120,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 18",
+   "frame": {
+    "x": 1120,
+    "y": 120,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 19",
+   "frame": {
+    "x": 1260,
+    "y": 120,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 20",
    "frame": {
     "x": 0,
     "y": 240,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -325,25 +453,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 13.png",
+   "filename": "chill-touch-impact 21",
    "frame": {
-    "x": 200,
+    "x": 140,
     "y": 240,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -351,25 +475,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 14.png",
+   "filename": "chill-touch-impact 22",
    "frame": {
-    "x": 400,
+    "x": 280,
     "y": 240,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -377,25 +497,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 15.png",
+   "filename": "chill-touch-impact 23",
    "frame": {
-    "x": 600,
+    "x": 420,
     "y": 240,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -403,25 +519,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 16.png",
+   "filename": "chill-touch-impact 24",
    "frame": {
-    "x": 800,
+    "x": 560,
     "y": 240,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -429,25 +541,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 17.png",
+   "filename": "chill-touch-impact 25",
    "frame": {
-    "x": 1000,
+    "x": 700,
     "y": 240,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -455,25 +563,109 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 18.png",
+   "filename": "chill-touch-impact 26",
+   "frame": {
+    "x": 840,
+    "y": 240,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 27",
+   "frame": {
+    "x": 980,
+    "y": 240,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 28",
+   "frame": {
+    "x": 1120,
+    "y": 240,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 29",
+   "frame": {
+    "x": 1260,
+    "y": 240,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 30",
    "frame": {
     "x": 0,
     "y": 360,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -481,25 +673,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 19.png",
+   "filename": "chill-touch-impact 31",
    "frame": {
-    "x": 200,
+    "x": 140,
     "y": 360,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -507,25 +695,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 20.png",
+   "filename": "chill-touch-impact 32",
    "frame": {
-    "x": 400,
+    "x": 280,
     "y": 360,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -533,25 +717,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 21.png",
+   "filename": "chill-touch-impact 33",
    "frame": {
-    "x": 600,
+    "x": 420,
     "y": 360,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -559,25 +739,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 22.png",
+   "filename": "chill-touch-impact 34",
    "frame": {
-    "x": 800,
+    "x": 560,
     "y": 360,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -585,25 +761,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 23.png",
+   "filename": "chill-touch-impact 35",
    "frame": {
-    "x": 1000,
+    "x": 700,
     "y": 360,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -611,25 +783,109 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 24.png",
+   "filename": "chill-touch-impact 36",
+   "frame": {
+    "x": 840,
+    "y": 360,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 37",
+   "frame": {
+    "x": 980,
+    "y": 360,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 38",
+   "frame": {
+    "x": 1120,
+    "y": 360,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 39",
+   "frame": {
+    "x": 1260,
+    "y": 360,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 40",
    "frame": {
     "x": 0,
     "y": 480,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -637,25 +893,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 25.png",
+   "filename": "chill-touch-impact 41",
    "frame": {
-    "x": 200,
+    "x": 140,
     "y": 480,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -663,25 +915,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 26.png",
+   "filename": "chill-touch-impact 42",
    "frame": {
-    "x": 400,
+    "x": 280,
     "y": 480,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -689,25 +937,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 27.png",
+   "filename": "chill-touch-impact 43",
    "frame": {
-    "x": 600,
+    "x": 420,
     "y": 480,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -715,25 +959,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 28.png",
+   "filename": "chill-touch-impact 44",
    "frame": {
-    "x": 800,
+    "x": 560,
     "y": 480,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -741,25 +981,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 29.png",
+   "filename": "chill-touch-impact 45",
    "frame": {
-    "x": 1000,
+    "x": 700,
     "y": 480,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -767,25 +1003,109 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 30.png",
+   "filename": "chill-touch-impact 46",
+   "frame": {
+    "x": 840,
+    "y": 480,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 47",
+   "frame": {
+    "x": 980,
+    "y": 480,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 48",
+   "frame": {
+    "x": 1120,
+    "y": 480,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 49",
+   "frame": {
+    "x": 1260,
+    "y": 480,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 50",
    "frame": {
     "x": 0,
     "y": 600,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -793,25 +1113,21 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
-   },
-   "duration": 50
+   "duration": 33
   },
   {
-   "filename": "chill-touch-impact 31.png",
+   "filename": "chill-touch-impact 51",
    "frame": {
-    "x": 200,
+    "x": 140,
     "y": 600,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "rotated": false,
@@ -819,38 +1135,1039 @@
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 200,
+    "w": 140,
     "h": 120
    },
    "sourceSize": {
-    "w": 200,
+    "w": 140,
     "h": 120
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.55
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 52",
+   "frame": {
+    "x": 280,
+    "y": 600,
+    "w": 140,
+    "h": 120
    },
-   "duration": 50
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 53",
+   "frame": {
+    "x": 420,
+    "y": 600,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 54",
+   "frame": {
+    "x": 560,
+    "y": 600,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 55",
+   "frame": {
+    "x": 700,
+    "y": 600,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 56",
+   "frame": {
+    "x": 840,
+    "y": 600,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 57",
+   "frame": {
+    "x": 980,
+    "y": 600,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 58",
+   "frame": {
+    "x": 1120,
+    "y": 600,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 59",
+   "frame": {
+    "x": 1260,
+    "y": 600,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 60",
+   "frame": {
+    "x": 0,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 61",
+   "frame": {
+    "x": 140,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 62",
+   "frame": {
+    "x": 280,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 63",
+   "frame": {
+    "x": 420,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 64",
+   "frame": {
+    "x": 560,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 65",
+   "frame": {
+    "x": 700,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 66",
+   "frame": {
+    "x": 840,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 67",
+   "frame": {
+    "x": 980,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 68",
+   "frame": {
+    "x": 1120,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 69",
+   "frame": {
+    "x": 1260,
+    "y": 720,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 70",
+   "frame": {
+    "x": 0,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 71",
+   "frame": {
+    "x": 140,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 72",
+   "frame": {
+    "x": 280,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 73",
+   "frame": {
+    "x": 420,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 74",
+   "frame": {
+    "x": 560,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 75",
+   "frame": {
+    "x": 700,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 76",
+   "frame": {
+    "x": 840,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 77",
+   "frame": {
+    "x": 980,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 78",
+   "frame": {
+    "x": 1120,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 79",
+   "frame": {
+    "x": 1260,
+    "y": 840,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 80",
+   "frame": {
+    "x": 0,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 81",
+   "frame": {
+    "x": 140,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 82",
+   "frame": {
+    "x": 280,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 83",
+   "frame": {
+    "x": 420,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 84",
+   "frame": {
+    "x": 560,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 85",
+   "frame": {
+    "x": 700,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 86",
+   "frame": {
+    "x": 840,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 87",
+   "frame": {
+    "x": 980,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 88",
+   "frame": {
+    "x": 1120,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 89",
+   "frame": {
+    "x": 1260,
+    "y": 960,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 90",
+   "frame": {
+    "x": 0,
+    "y": 1080,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 91",
+   "frame": {
+    "x": 140,
+    "y": 1080,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 92",
+   "frame": {
+    "x": 280,
+    "y": 1080,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 93",
+   "frame": {
+    "x": 420,
+    "y": 1080,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 94",
+   "frame": {
+    "x": 560,
+    "y": 1080,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 95",
+   "frame": {
+    "x": 700,
+    "y": 1080,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
+  },
+  {
+   "filename": "chill-touch-impact 96",
+   "frame": {
+    "x": 840,
+    "y": 1080,
+    "w": 140,
+    "h": 120
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 140,
+    "h": 120
+   },
+   "sourceSize": {
+    "w": 140,
+    "h": 120
+   },
+   "duration": 33
   }
  ],
  "meta": {
-  "app": "pixellab-vfx-workbench",
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
   "image": "chill-touch-impact.png",
   "format": "RGBA8888",
+  "size": {
+   "w": 1400,
+   "h": 1200
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "chill-touch-impact",
+    "from": 0,
+    "to": 96,
+    "direction": "forward"
+   }
+  ],
   "pixelfx": {
-   "id": "edwin/chill-touch-impact",
-   "name": "chill-touch-impact",
-   "fps": 20,
+   "id": "ice/snowflake-burst",
+   "name": "Snowflake burst",
+   "fps": 30,
    "loop": false,
-   "frames": 32,
+   "frames": 97,
    "frameSize": [
-    200,
+    140,
     120
    ],
    "pivot": [
-    100,
-    66
-   ]
+    70,
+    106
+   ],
+   "columns": 10
   }
  }
 }

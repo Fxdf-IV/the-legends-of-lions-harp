@@ -112,8 +112,9 @@ func _build_sheet_text() -> String:
 	var is_paladin: bool = RunData.hero_type == "paladin"
 	var is_cleric: bool = RunData.hero_type == "cleric"
 	if is_mage:
-		lines.append("Herói: Lyra (Arcanista)")
+		lines.append("Herói: Edwin (Mago de Magia Selvagem)")
 		lines.append("INT %d · WIS %d · CHA %d · CON %d" % [RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON")])
+		lines.append("Espaço: Blink Arcano · Q/RMB: Onda de Choque · R: Surto Selvagem")
 	elif is_rogue:
 		lines.append("Herói: Kael (Rogue)")
 		lines.append("DEX %d · FOR %d · WIS %d · CON %d" % [RunData.get_attribute("DEX"), RunData.get_attribute("FOR"), RunData.get_attribute("WIS"), RunData.get_attribute("CON")])

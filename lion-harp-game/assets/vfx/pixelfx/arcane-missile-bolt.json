@@ -1,830 +1,1315 @@
 {
  "frames": [
   {
-   "filename": "arcane-missile-bolt 0.png",
+   "filename": "arcane-missile-bolt 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 1.png",
+   "filename": "arcane-missile-bolt 1",
    "frame": {
-    "x": 246,
+    "x": 208,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 2.png",
+   "filename": "arcane-missile-bolt 2",
    "frame": {
-    "x": 492,
+    "x": 416,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 3.png",
+   "filename": "arcane-missile-bolt 3",
    "frame": {
-    "x": 738,
+    "x": 624,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 4.png",
+   "filename": "arcane-missile-bolt 4",
    "frame": {
-    "x": 984,
+    "x": 832,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 5.png",
+   "filename": "arcane-missile-bolt 5",
    "frame": {
-    "x": 1230,
+    "x": 1040,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 6.png",
+   "filename": "arcane-missile-bolt 6",
    "frame": {
     "x": 0,
-    "y": 116,
-    "w": 246,
-    "h": 116
+    "y": 112,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 7.png",
+   "filename": "arcane-missile-bolt 7",
    "frame": {
-    "x": 246,
-    "y": 116,
-    "w": 246,
-    "h": 116
+    "x": 208,
+    "y": 112,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 8.png",
+   "filename": "arcane-missile-bolt 8",
    "frame": {
-    "x": 492,
-    "y": 116,
-    "w": 246,
-    "h": 116
+    "x": 416,
+    "y": 112,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 9.png",
+   "filename": "arcane-missile-bolt 9",
    "frame": {
-    "x": 738,
-    "y": 116,
-    "w": 246,
-    "h": 116
+    "x": 624,
+    "y": 112,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 10.png",
+   "filename": "arcane-missile-bolt 10",
    "frame": {
-    "x": 984,
-    "y": 116,
-    "w": 246,
-    "h": 116
+    "x": 832,
+    "y": 112,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 11.png",
+   "filename": "arcane-missile-bolt 11",
    "frame": {
-    "x": 1230,
-    "y": 116,
-    "w": 246,
-    "h": 116
+    "x": 1040,
+    "y": 112,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 12.png",
+   "filename": "arcane-missile-bolt 12",
    "frame": {
     "x": 0,
-    "y": 232,
-    "w": 246,
-    "h": 116
+    "y": 224,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 13.png",
+   "filename": "arcane-missile-bolt 13",
    "frame": {
-    "x": 246,
-    "y": 232,
-    "w": 246,
-    "h": 116
+    "x": 208,
+    "y": 224,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 14.png",
+   "filename": "arcane-missile-bolt 14",
    "frame": {
-    "x": 492,
-    "y": 232,
-    "w": 246,
-    "h": 116
+    "x": 416,
+    "y": 224,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 15.png",
+   "filename": "arcane-missile-bolt 15",
    "frame": {
-    "x": 738,
-    "y": 232,
-    "w": 246,
-    "h": 116
+    "x": 624,
+    "y": 224,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 16.png",
+   "filename": "arcane-missile-bolt 16",
    "frame": {
-    "x": 984,
-    "y": 232,
-    "w": 246,
-    "h": 116
+    "x": 832,
+    "y": 224,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 17.png",
+   "filename": "arcane-missile-bolt 17",
    "frame": {
-    "x": 1230,
-    "y": 232,
-    "w": 246,
-    "h": 116
+    "x": 1040,
+    "y": 224,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 18.png",
+   "filename": "arcane-missile-bolt 18",
    "frame": {
     "x": 0,
-    "y": 348,
-    "w": 246,
-    "h": 116
+    "y": 336,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 19.png",
+   "filename": "arcane-missile-bolt 19",
    "frame": {
-    "x": 246,
-    "y": 348,
-    "w": 246,
-    "h": 116
+    "x": 208,
+    "y": 336,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 20.png",
+   "filename": "arcane-missile-bolt 20",
    "frame": {
-    "x": 492,
-    "y": 348,
-    "w": 246,
-    "h": 116
+    "x": 416,
+    "y": 336,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 21.png",
+   "filename": "arcane-missile-bolt 21",
    "frame": {
-    "x": 738,
-    "y": 348,
-    "w": 246,
-    "h": 116
+    "x": 624,
+    "y": 336,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 22.png",
+   "filename": "arcane-missile-bolt 22",
    "frame": {
-    "x": 984,
-    "y": 348,
-    "w": 246,
-    "h": 116
+    "x": 832,
+    "y": 336,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 23.png",
+   "filename": "arcane-missile-bolt 23",
    "frame": {
-    "x": 1230,
-    "y": 348,
-    "w": 246,
-    "h": 116
+    "x": 1040,
+    "y": 336,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 24.png",
+   "filename": "arcane-missile-bolt 24",
    "frame": {
     "x": 0,
-    "y": 464,
-    "w": 246,
-    "h": 116
+    "y": 448,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 25.png",
+   "filename": "arcane-missile-bolt 25",
    "frame": {
-    "x": 246,
-    "y": 464,
-    "w": 246,
-    "h": 116
+    "x": 208,
+    "y": 448,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 26.png",
+   "filename": "arcane-missile-bolt 26",
    "frame": {
-    "x": 492,
-    "y": 464,
-    "w": 246,
-    "h": 116
+    "x": 416,
+    "y": 448,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 27.png",
+   "filename": "arcane-missile-bolt 27",
    "frame": {
-    "x": 738,
-    "y": 464,
-    "w": 246,
-    "h": 116
+    "x": 624,
+    "y": 448,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 28.png",
+   "filename": "arcane-missile-bolt 28",
    "frame": {
-    "x": 984,
-    "y": 464,
-    "w": 246,
-    "h": 116
+    "x": 832,
+    "y": 448,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 29.png",
+   "filename": "arcane-missile-bolt 29",
    "frame": {
-    "x": 1230,
-    "y": 464,
-    "w": 246,
-    "h": 116
+    "x": 1040,
+    "y": 448,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
-   },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   },
   {
-   "filename": "arcane-missile-bolt 30.png",
+   "filename": "arcane-missile-bolt 30",
    "frame": {
     "x": 0,
-    "y": 580,
-    "w": 246,
-    "h": 116
+    "y": 560,
+    "w": 208,
+    "h": 112
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
    "sourceSize": {
-    "w": 246,
-    "h": 116
+    "w": 208,
+    "h": 112
    },
-   "pivot": {
-    "x": 0.0975609756097561,
-    "y": 0.6637931034482759
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 31",
+   "frame": {
+    "x": 208,
+    "y": 560,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 32",
+   "frame": {
+    "x": 416,
+    "y": 560,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 33",
+   "frame": {
+    "x": 624,
+    "y": 560,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 34",
+   "frame": {
+    "x": 832,
+    "y": 560,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 35",
+   "frame": {
+    "x": 1040,
+    "y": 560,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 36",
+   "frame": {
+    "x": 0,
+    "y": 672,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 37",
+   "frame": {
+    "x": 208,
+    "y": 672,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 38",
+   "frame": {
+    "x": 416,
+    "y": 672,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 39",
+   "frame": {
+    "x": 624,
+    "y": 672,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 40",
+   "frame": {
+    "x": 832,
+    "y": 672,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 41",
+   "frame": {
+    "x": 1040,
+    "y": 672,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 42",
+   "frame": {
+    "x": 0,
+    "y": 784,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 43",
+   "frame": {
+    "x": 208,
+    "y": 784,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 44",
+   "frame": {
+    "x": 416,
+    "y": 784,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 45",
+   "frame": {
+    "x": 624,
+    "y": 784,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 46",
+   "frame": {
+    "x": 832,
+    "y": 784,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 47",
+   "frame": {
+    "x": 1040,
+    "y": 784,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 48",
+   "frame": {
+    "x": 0,
+    "y": 896,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 49",
+   "frame": {
+    "x": 208,
+    "y": 896,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 50",
+   "frame": {
+    "x": 416,
+    "y": 896,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 51",
+   "frame": {
+    "x": 624,
+    "y": 896,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 52",
+   "frame": {
+    "x": 832,
+    "y": 896,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 53",
+   "frame": {
+    "x": 1040,
+    "y": 896,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 54",
+   "frame": {
+    "x": 0,
+    "y": 1008,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 55",
+   "frame": {
+    "x": 208,
+    "y": 1008,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 56",
+   "frame": {
+    "x": 416,
+    "y": 1008,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
+   },
+   "duration": 33
+  },
+  {
+   "filename": "arcane-missile-bolt 57",
+   "frame": {
+    "x": 624,
+    "y": 1008,
+    "w": 208,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 208,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 208,
+    "h": 112
    },
    "duration": 33
   }
  ],
  "meta": {
-  "app": "pixellab-vfx-workbench",
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
   "image": "arcane-missile-bolt.png",
   "format": "RGBA8888",
+  "size": {
+   "w": 1248,
+   "h": 1120
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "arcane-missile-bolt",
+    "from": 0,
+    "to": 57,
+    "direction": "forward"
+   }
+  ],
   "pixelfx": {
-   "id": "edwin/arcane-missile-bolt",
-   "name": "arcane-missile-bolt",
+   "id": "projectiles/magic-missile",
+   "name": "Magic missile",
    "fps": 30,
    "loop": false,
-   "frames": 31,
+   "frames": 58,
    "frameSize": [
-    246,
-    116
+    208,
+    112
    ],
    "pivot": [
     24,
-    77
-   ]
+    104
+   ],
+   "columns": 6
   }
  }
 }

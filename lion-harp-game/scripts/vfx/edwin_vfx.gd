@@ -7,6 +7,7 @@ extends RefCounted
 
 const SHADER_MIRROR: Shader = preload("res://assets/shaders/arcane_mirror.gdshader")
 const SHADER_GREASE: Shader = preload("res://assets/shaders/arcane_grease.gdshader")
+const SHADER_WILD_AURA: Shader = preload("res://assets/shaders/arcane_wild_aura.gdshader")
 
 const COL_WILD_VIOLET := Color(0.608, 0.427, 1.0, 1.0)    # #9B6DFF
 const COL_WILD_LIGHT := Color(0.780, 0.651, 1.0, 1.0)     # #C7A6FF
@@ -25,23 +26,290 @@ const PRISMATIC_COLORS: Array[Color] = [
 ]
 
 
-static func spawn_cast_flash(parent: Node, pos: Vector2, color: Color = COL_WILD_VIOLET, scale_mult: float = 0.72) -> void:
+# ─── Aura de Magia Selvagem (presença persistente do Fluxo Arcano) ────────────
+# Equivalente de Edwin à aura bestial de Azlan: materializa em runtime o "Ponto Focal
+# Luminoso" violeta (<1%) do guia visual, com intensidade atada aos Acúmulos de Mana.
+static func _quad_texture() -> ImageTexture:
+	var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	img.fill(Color.WHITE)
+	return ImageTexture.create_from_image(img)
+
+
+static func _mote_texture() -> ImageTexture:
+	var img := Image.create(3, 3, false, Image.FORMAT_RGBA8)
+	img.fill(Color.TRANSPARENT)
+	img.set_pixel(1, 1, Color.WHITE)
+	img.set_pixel(0, 1, Color(1, 1, 1, 0.5))
+	img.set_pixel(2, 1, Color(1, 1, 1, 0.5))
+	img.set_pixel(1, 0, Color(1, 1, 1, 0.5))
+	img.set_pixel(1, 2, Color(1, 1, 1, 0.5))
+	return ImageTexture.create_from_image(img)
+
+
+static func create_wild_aura(body_pivot: Node2D, is_dwarf: bool = false) -> Dictionary:
+	if body_pivot == null or not is_instance_valid(body_pivot):
+		return {}
+
+	var quad_tex: ImageTexture = _quad_texture()
+	var center_y: float = -40.0 if is_dwarf else -52.0
+	var w_mult: float = 1.18 if is_dwarf else 1.0
+
+	# Halo violeta rente ao chão (substitui o draw_arc plano do Fluxo Arcano)
+	var ground_glow := Sprite2D.new()
+	ground_glow.name = "ArcaneGroundGlow"
+	ground_glow.texture = LightUtil.radial_texture()
+	ground_glow.position = Vector2(0.0, -3.0)
+	ground_glow.scale = Vector2(0.92 * w_mult, 0.34)
+	ground_glow.z_index = -2
+	ground_glow.material = EnvUtil.additive_material()
+	ground_glow.modulate = Color(COL_WILD_VIOLET.r, COL_WILD_VIOLET.g, COL_WILD_VIOLET.b, 0.0)
+	ground_glow.visible = false
+	body_pivot.add_child(ground_glow)
+
+	# Camada traseira: filetes arcanos orbitando a capa e o grimório
+	var back_mat := ShaderMaterial.new()
+	back_mat.shader = SHADER_WILD_AURA
+	back_mat.set_shader_parameter("intensity", 0.0)
+	back_mat.set_shader_parameter("front_layer", 0.0)
+	back_mat.set_shader_parameter("speed_scale", 1.05)
+	var back_aura := Sprite2D.new()
+	back_aura.name = "ArcaneBackAura"
+	back_aura.texture = quad_tex
+	back_aura.position = Vector2(0.0, center_y)
+	back_aura.scale = Vector2(16.0 * w_mult, 20.0 if is_dwarf else 23.0)   # ~64x92 px, dentro da silhueta de ~88 px
+	back_aura.z_index = -1
+	back_aura.material = back_mat
+	back_aura.visible = false
+	body_pivot.add_child(back_aura)
+
+	# Camada frontal rala: centelhas sobre mãos nuas e bandoleira de poções
+	var front_mat := ShaderMaterial.new()
+	front_mat.shader = SHADER_WILD_AURA
+	front_mat.set_shader_parameter("intensity", 0.0)
+	front_mat.set_shader_parameter("front_layer", 1.0)
+	front_mat.set_shader_parameter("speed_scale", 1.32)
+	var front_wisps := Sprite2D.new()
+	front_wisps.name = "ArcaneFrontWisps"
+	front_wisps.texture = quad_tex
+	front_wisps.position = Vector2(0.0, center_y)
+	front_wisps.scale = Vector2(14.0 * w_mult, 18.0 if is_dwarf else 21.0)
+	front_wisps.z_index = 2
+	front_wisps.material = front_mat
+	front_wisps.visible = false
+	body_pivot.add_child(front_wisps)
+
+	# Motes de mana orbitando o torso (contagem reflete os Acúmulos do Fluxo Arcano)
+	var motes := CPUParticles2D.new()
+	motes.name = "ArcaneManaMotes"
+	motes.texture = _mote_texture()
+	motes.position = Vector2(0.0, center_y + 6.0)
+	motes.z_index = 2
+	motes.amount = 16
+	motes.lifetime = 1.05
+	motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	motes.emission_rect_extents = Vector2(18.0 * w_mult, 20.0)
+	motes.direction = Vector2(0.0, -1.0)
+	motes.spread = 42.0
+	motes.gravity = Vector2(0.0, -22.0)
+	motes.initial_velocity_min = 8.0
+	motes.initial_velocity_max = 26.0
+	motes.scale_amount_min = 0.7
+	motes.scale_amount_max = 1.5
+	motes.emitting = false
+	var mote_grad := Gradient.new()
+	mote_grad.colors = PackedColorArray([
+		Color(COL_WILD_LIGHT.r, COL_WILD_LIGHT.g, COL_WILD_LIGHT.b, 0.95),
+		Color(COL_WILD_VIOLET.r, COL_WILD_VIOLET.g, COL_WILD_VIOLET.b, 0.75),
+		Color(COL_WILD_VIOLET.r, COL_WILD_VIOLET.g, COL_WILD_VIOLET.b, 0.0),
+	])
+	mote_grad.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	motes.color_ramp = mote_grad
+	body_pivot.add_child(motes)
+
+	return {
+		"ground_glow": ground_glow,
+		"back_aura": back_aura,
+		"front_wisps": front_wisps,
+		"back_mat": back_mat,
+		"front_mat": front_mat,
+		"motes": motes,
+		"intensity": 0.0,
+		"surge_boost": 0.0,
+		"chaos": 0.0,
+		"trail": Vector2.ZERO,
+	}
+
+
+static func pulse_wild_aura(ctx: Dictionary, strength: float = 1.0) -> void:
+	if ctx.is_empty():
+		return
+	ctx["surge_boost"] = maxf(float(ctx.get("surge_boost", 0.0)), clampf(strength, 0.0, 1.8))
+
+
+# `charge_ratio` = Acúmulos de Mana / teto; `chaos_target` sobe no Surto e na Forma Anão.
+static func update_wild_aura(ctx: Dictionary, delta: float, charge_ratio: float, empowered: bool, chaos_target: float, velocity: Vector2) -> void:
+	if ctx.is_empty():
+		return
+	var ratio: float = clampf(charge_ratio, 0.0, 1.0)
+	# Abaixo de 1 acúmulo a aura fica apagada; cheia (ou em Surto) ela domina a silhueta.
+	var target_i: float = 0.0 if ratio <= 0.01 else lerpf(0.28, 0.85, ratio)
+	if empowered:
+		target_i = 1.0
+	target_i = maxf(target_i, chaos_target * 0.9)
+	var rate: float = 5.0 if target_i > float(ctx.get("intensity", 0.0)) else 3.0
+	var cur_i: float = lerpf(float(ctx.get("intensity", 0.0)), target_i, minf(1.0, delta * rate))
+	if target_i <= 0.0 and cur_i < 0.015:
+		cur_i = 0.0
+	ctx["intensity"] = cur_i
+
+	var boost: float = maxf(0.0, float(ctx.get("surge_boost", 0.0)) - delta * 2.4)
+	ctx["surge_boost"] = boost
+	var cur_chaos: float = lerpf(float(ctx.get("chaos", 0.0)), clampf(chaos_target, 0.0, 1.0), minf(1.0, delta * 4.0))
+	ctx["chaos"] = cur_chaos
+
+	var raw_trail := Vector2(
+		clampf(-velocity.x / 300.0, -1.2, 1.2),
+		clampf(-velocity.y / 300.0, -0.8, 0.8)
+	)
+	var cur_trail: Vector2 = ctx.get("trail", Vector2.ZERO).lerp(raw_trail, minf(1.0, delta * 9.0))
+	ctx["trail"] = cur_trail
+
+	var visible_now: bool = cur_i > 0.01
+	var back_aura: Sprite2D = ctx.get("back_aura")
+	var front_wisps: Sprite2D = ctx.get("front_wisps")
+	var ground_glow: Sprite2D = ctx.get("ground_glow")
+	var back_mat: ShaderMaterial = ctx.get("back_mat")
+	var front_mat: ShaderMaterial = ctx.get("front_mat")
+	var motes: CPUParticles2D = ctx.get("motes")
+
+	if back_aura != null and is_instance_valid(back_aura):
+		back_aura.visible = visible_now
+	if front_wisps != null and is_instance_valid(front_wisps):
+		front_wisps.visible = visible_now
+	if ground_glow != null and is_instance_valid(ground_glow):
+		ground_glow.visible = visible_now
+		if visible_now:
+			var pt: float = Time.get_ticks_msec() * 0.001
+			var breath: float = 0.86 + 0.14 * sin(pt * 5.8) + boost * 0.22
+			var col: Color = COL_WILD_LIGHT if empowered else COL_WILD_VIOLET
+			ground_glow.modulate = Color(col.r, col.g, col.b, 0.30 * cur_i * clampf(breath, 0.5, 1.4))
+			var gs: float = 1.14 + 0.08 * sin(pt * 4.6) + boost * 0.16
+			ground_glow.scale = Vector2(gs, gs * 0.38)
+
+	if back_mat != null:
+		back_mat.set_shader_parameter("intensity", cur_i)
+		back_mat.set_shader_parameter("surge_boost", boost)
+		back_mat.set_shader_parameter("chaos", cur_chaos)
+		back_mat.set_shader_parameter("trail_offset", cur_trail)
+	if front_mat != null:
+		front_mat.set_shader_parameter("intensity", cur_i)
+		front_mat.set_shader_parameter("surge_boost", boost * 0.8)
+		front_mat.set_shader_parameter("chaos", cur_chaos)
+		front_mat.set_shader_parameter("trail_offset", cur_trail)
+
+	if motes != null and is_instance_valid(motes):
+		motes.emitting = cur_i > 0.05
+		# A quantidade de motes conta visualmente os Acúmulos de Mana da Passiva
+		motes.amount = clampi(4 + int(round(ratio * 14.0)) + (6 if cur_chaos > 0.3 else 0), 4, 26)
+
+
+# Mote que sobe até o peito a cada Acúmulo de Mana ganho (feedback da Passiva)
+static func spawn_mana_mote(parent: Node, pos: Vector2, stack_index: int, cap: int) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
-	PixelFX.spawn(parent, "wild-cast-orb", pos, {
-		"scale": Vector2(scale_mult, scale_mult),
-		"modulate": Color(color.r * 1.25, color.g * 1.25, color.b * 1.25, 0.95),
-		"speed_scale": 1.65,
+	var ratio: float = clampf(float(stack_index) / maxf(float(cap), 1.0), 0.0, 1.0)
+	var col: Color = COL_WILD_VIOLET.lerp(COL_WILD_LIGHT, ratio)
+	BurstFX.spawn(parent, pos + Vector2(0, -46), col, 26.0 + 10.0 * ratio, 5 + int(ratio * 4.0), false, 0.26)
+	LightUtil.flash_light(parent, pos + Vector2(0, -46), col, 0.42 + 0.26 * ratio, 0.85, 0.14)
+
+
+# Estouro ao encher o Fluxo Arcano — avisa que a próxima Onda de Choque está dobrada
+static func spawn_flow_ready(parent: Node, pos: Vector2) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	PixelFX.spawn(parent, "wild-arcane-circle", pos, {
+		"scale": Vector2(0.808, 0.602),
+		"modulate": Color(1.2, 1.05, 1.45, 0.9),
+		"loop": false,
+		"speed_scale": 1.5,
+		"z_index": 4,
+	})
+	BurstFX.spawn(parent, pos + Vector2(0, -44), COL_WILD_LIGHT, 72.0, 16, true, 0.38)
+	LightUtil.flash_light(parent, pos + Vector2(0, -44), COL_WILD_LIGHT, 1.05, 1.5, 0.22)
+
+
+# Brilho violeta nas mãos nuas no instante da conjuração (§2.2 — ponto focal <1%)
+static func spawn_hand_focus(parent: Node, hand_pos: Vector2, color: Color = COL_WILD_VIOLET, strength: float = 1.0) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var glow := Sprite2D.new()
+	glow.texture = LightUtil.radial_texture()
+	glow.material = EnvUtil.additive_material()
+	glow.z_index = 6
+	glow.modulate = Color(color.r, color.g, color.b, 0.0)
+	glow.scale = Vector2(0.20, 0.20) * strength
+	parent.add_child(glow)
+	glow.global_position = hand_pos
+	var tw: Tween = glow.create_tween()
+	tw.tween_property(glow, "modulate:a", 0.75 * strength, 0.05)
+	tw.parallel().tween_property(glow, "scale", Vector2(0.40, 0.40) * strength, 0.05)
+	tw.tween_property(glow, "modulate:a", 0.0, 0.16)
+	tw.parallel().tween_property(glow, "scale", Vector2(0.14, 0.14) * strength, 0.16)
+	tw.tween_callback(glow.queue_free)
+
+
+# Rastro de corpo inteiro no Blink Arcano: o próprio quadro atual de Edwin, esticado no trajeto
+static func spawn_blink_trail(rig: CharacterRig2D, parent: Node, from_pos: Vector2, to_pos: Vector2, empowered: bool = false) -> int:
+	if rig == null or not is_instance_valid(rig) or parent == null or not is_instance_valid(parent):
+		return 0
+	var dist: float = from_pos.distance_to(to_pos)
+	if dist < 24.0:
+		return 0
+	var count: int = clampi(int(dist / 42.0), 2, 6)
+	var spawned: int = 0
+	for i in range(count):
+		var t: float = float(i + 1) / float(count + 1)
+		var p: Vector2 = from_pos.lerp(to_pos, t)
+		var fade: float = 1.0 - t * 0.55
+		var col := Color(COL_WILD_VIOLET.r, COL_WILD_VIOLET.g, COL_WILD_VIOLET.b, (0.46 if empowered else 0.34) * fade)
+		if empowered:
+			col = col.lerp(Color(COL_WILD_CYAN.r, COL_WILD_CYAN.g, COL_WILD_CYAN.b, col.a), t * 0.6)
+		rig.spawn_ghost(parent, p, col, 0.16 + t * 0.12, -1.0)
+		spawned += 1
+	return spawned
+
+
+# Poeira pesada dos passinhos apressados da Forma Anão
+static func spawn_dwarf_step(parent: Node, pos: Vector2, dir: Vector2) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	EnvUtil.make_dust_burst(parent, pos, -dir, Color(0.52, 0.42, 0.74, 0.44), 4)
+
+
+# Carga de energia na mão. Toca no WINDUP (onde ela faz sentido) e só nas magias
+# pesadas/de área — nunca no disparo, que foi o erro que gerou 5 orbes sobrepostos.
+static func spawn_charge(parent: Node, pos: Vector2, color: Color = COL_WILD_VIOLET, windup_time: float = 0.2) -> void:
+	if parent == null or not is_instance_valid(parent):
+		return
+	var spr: AnimatedSprite2D = PixelFX.spawn(parent, "wild-cast-orb", pos, {
+		"scale": Vector2(0.26, 0.26),
+		"modulate": Color(color.r * 1.2, color.g * 1.2, color.b * 1.2, 0.85),
+		"speed_scale": maxf(0.6, 1.6 / maxf(windup_time, 0.08) * 0.2),
 		"loop": false,
 		"z_index": 7,
 	})
-	LightUtil.flash_light(parent, pos, color, 0.95, 1.4, 0.16)
+	if spr != null:
+		# Some junto com a liberação: a carga não pode sobreviver ao golpe
+		var tw: Tween = spr.create_tween()
+		tw.tween_interval(maxf(windup_time - 0.05, 0.05))
+		tw.tween_property(spr, "modulate:a", 0.0, 0.08)
+		tw.tween_callback(spr.queue_free)
 
 
 static func spawn_blink(parent: Node, from_pos: Vector2, to_pos: Vector2, empowered: bool = false) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
-	var sc: float = 1.15 if empowered else 0.92
+	var sc: float = (1.15 if empowered else 0.92) * 0.47   # quadro 64x64 -> 136x96
 	PixelFX.spawn(parent, "arcane-blink-burst", from_pos + Vector2(0, -24), {
 		"scale": Vector2(sc, sc),
 		"modulate": Color(1.1, 1.0, 1.35, 0.9),
@@ -61,7 +329,7 @@ static func spawn_blink(parent: Node, from_pos: Vector2, to_pos: Vector2, empowe
 static func spawn_shockwave(parent: Node, pos: Vector2, radius: float = 165.0, empowered: bool = false) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
-	var sc: float = clampf(radius / 52.0, 1.6, 3.6)
+	var sc: float = clampf(radius / 52.0, 1.6, 3.6) * 0.54   # quadro 112x64 -> 208x150
 	PixelFX.spawn(parent, "arcane-shockwave", pos, {
 		"scale": Vector2(sc, sc),
 		"modulate": Color(1.4, 1.15, 1.6, 1.0) if empowered else Color(1.15, 1.15, 1.45, 0.95),
@@ -70,7 +338,7 @@ static func spawn_shockwave(parent: Node, pos: Vector2, radius: float = 165.0, e
 	})
 	if empowered:
 		PixelFX.spawn(parent, "wild-arcane-circle", pos, {
-			"scale": Vector2(sc * 0.68, sc * 0.52),
+			"scale": Vector2(sc * 1.18, sc * 0.90),
 			"modulate": Color(1.25, 1.05, 1.45, 0.85),
 			"loop": false,
 			"speed_scale": 1.8,
@@ -79,78 +347,67 @@ static func spawn_shockwave(parent: Node, pos: Vector2, radius: float = 165.0, e
 	BurstFX.spawn(parent, pos + Vector2(0, -14), COL_WILD_LIGHT if empowered else COL_WILD_CYAN, radius, 26 if empowered else 18, true, 0.42)
 
 
+# UM EFEITO HERÓI POR MAGIA + no máximo um acento de impacto (docs/GUIA_VFX_2D.md §4).
+# Antes cada conjuração empilhava de 3 a 5 camadas concorrentes:
+#   · um orbe de CARGA de 0,97 s tocado no instante da LIBERAÇÃO (semanticamente invertido,
+#     e com a cadência de 0,18 s chegavam a 5 sobrepostos);
+#   · no Míssil Arcano, o efeito `projectiles/magic-missile` — que é `once` e já contém
+#     reunir + viajar + estourar — tocando PARADO na mão enquanto os projéteis de verdade
+#     voavam com outro sprite: duas animações da mesma magia, ignorando uma à outra;
+#   · feixes (`spawn_lance`) em magias de PROJÉTIL, afirmando hitscan;
+#   · estouros num `dest` apenas PREVISTO, antes de o projétil chegar lá.
+# Magias de projétil não desenham nada no disparo: quem conta a história é o corpo que voa
+# (HeroProjectile.SHEET_BY_SPELL) e o impacto dele, no lugar onde realmente acertou.
 static func spawn_spell_fx(parent: Node, spell_id: String, origin: Vector2, facing: float, target_pos: Vector2 = Vector2.ZERO, is_crit: bool = false) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
 	var dest: Vector2 = target_pos if target_pos != Vector2.ZERO else origin + Vector2.from_angle(facing) * 180.0
 	match spell_id:
-		"flame_dart":
-			spawn_cast_flash(parent, origin, COL_FIRE, 0.65)
-			BladeTrailFX.spawn_lance(parent, origin, facing, 145.0, 12.0, COL_FIRE, "fire", 0.16, is_crit)
-			BurstFX.spawn(parent, dest, COL_FIRE, 46.0, 10, false, 0.28, "hit-spark")
-		"arcane_missile":
-			spawn_cast_flash(parent, origin, COL_WILD_VIOLET, 0.7)
-			PixelFX.spawn(parent, "arcane-missile-bolt", origin, {
-				"rotation": facing,
-				"scale": Vector2(0.85, 0.85),
-				"modulate": Color(1.3, 1.2, 1.4, 1.0),
-				"speed_scale": 1.4,
-				"z_index": 7,
-			})
-		"chromatic_orb":
-			spawn_cast_flash(parent, origin, COL_WILD_LIGHT, 0.8)
-			PixelFX.spawn(parent, "chromatic-orb", dest, {
-				"scale": Vector2(1.2, 1.2),
-				"loop": false,
-				"speed_scale": 1.6,
-				"z_index": 7,
-			})
-			BurstFX.spawn(parent, dest, COL_WILD_LIGHT, 78.0, 16, true, 0.34, "plasma-explosion")
+		"flame_dart", "arcane_missile", "chromatic_orb":
+			# Nada aqui: o projétil é o efeito. Só o clarão curto na mão (spawn_hand_focus,
+			# disparado por HeroMage) marca a saída.
+			pass
 		"glacial_ray":
-			spawn_cast_flash(parent, origin, COL_WILD_CYAN, 0.72)
+			var beam_len: float = maxf(origin.distance_to(dest), 60.0)
 			PixelFX.spawn(parent, "glacial-spike-ray", origin, {
 				"rotation": facing,
-				"scale": Vector2(0.9, 0.9),
+				"scale": Vector2(clampf(beam_len / 247.2, 0.618, 1.545), 0.927),
 				"speed_scale": 1.65,
 				"z_index": 6,
 			})
-			BladeTrailFX.spawn_lance(parent, origin, facing, 220.0, 20.0, COL_WILD_CYAN, "ice", 0.24, is_crit)
+			BurstFX.spawn(parent, dest, COL_WILD_CYAN, 54.0, 12, true, 0.30, "frost-bloom")
 		"ember_cone":
-			spawn_cast_flash(parent, origin, COL_FIRE, 0.78)
 			BladeTrailFX.spawn(parent, origin, facing, deg_to_rad(88.0), 18.0, 140.0, COL_FIRE, "fire", 1.0, 0.24, is_crit, 0.9)
 			BurstFX.spawn(parent, origin + Vector2.from_angle(facing) * 76.0, COL_FIRE, 84.0, 16, true, 0.32, "fire-ring")
 		"arcane_bonfire":
-			spawn_cast_flash(parent, origin, COL_FIRE, 0.75)
+			# Duas camadas justificadas: a zona no chão e o fogo que vive nela
 			PixelFX.spawn(parent, "arcane-bonfire", dest, {
-				"scale": Vector2(1.15, 1.15),
+				"scale": Vector2(0.431, 0.431),
 				"loop": true,
 				"z_index": 5,
 			})
 			PixelFX.spawn(parent, "wild-arcane-circle", dest, {
-				"scale": Vector2(0.75, 0.56),
+				"scale": Vector2(0.705, 0.526),
 				"loop": false,
 				"speed_scale": 1.5,
 				"z_index": 4,
 			})
 		"galvanic_touch":
-			spawn_cast_flash(parent, origin, COL_WILD_VIOLET, 0.8)
-			LightningFX.spawn(parent, origin, dest, COL_WILD_CYAN)
 			PixelFX.spawn(parent, "galvanic-chain", origin, {
 				"rotation": facing,
-				"scale": Vector2(0.8, 0.8),
-				"speed_scale": 1.5,
+				"scale": Vector2(0.763, 0.763),
+				"speed_scale": 1.6,
 				"z_index": 7,
 			})
+			BurstFX.spawn(parent, origin + Vector2.from_angle(facing) * 52.0, COL_WILD_CYAN, 58.0, 12, true, 0.26, "hit-spark")
 		"chill_touch":
-			spawn_cast_flash(parent, origin, COL_CHILL, 0.7)
-			PixelFX.spawn(parent, "chill-touch-impact", dest, {
-				"scale": Vector2(0.85, 0.85),
-				"speed_scale": 1.35,
+			PixelFX.spawn(parent, "chill-touch-impact", origin + Vector2.from_angle(facing) * 56.0, {
+				"scale": Vector2(1.115, 1.115),
+				"speed_scale": 1.45,
 				"z_index": 7,
 			})
-			BurstFX.spawn(parent, dest, COL_CHILL, 52.0, 12, true, 0.32)
 		_:
-			spawn_cast_flash(parent, origin, COL_WILD_VIOLET, 0.7)
+			BurstFX.spawn(parent, origin, COL_WILD_VIOLET, 34.0, 8, true, 0.22)
 
 
 static func spawn_wild_surge(parent: Node, outcome_id: String, pos: Vector2, facing: float = 0.0, opts: Dictionary = {}) -> void:
@@ -160,14 +417,14 @@ static func spawn_wild_surge(parent: Node, outcome_id: String, pos: Vector2, fac
 		"meteor_swarm":
 			var target: Vector2 = opts.get("target_pos", pos + Vector2.from_angle(facing) * 180.0)
 			PixelFX.spawn(parent, "meteor-blast", target, {
-				"scale": Vector2(1.05, 1.05),
+				"scale": Vector2(0.788, 0.788),
 				"speed_scale": 1.25,
 				"z_index": 7,
 			})
 			BurstFX.spawn(parent, target, COL_FIRE, 110.0, 22, true, 0.45, "fire-ring")
 		"prismatic_spray":
 			PixelFX.spawn(parent, "wild-arcane-circle", pos, {
-				"scale": Vector2(1.1, 0.82),
+				"scale": Vector2(1.034, 0.771),
 				"loop": false,
 				"speed_scale": 1.4,
 				"z_index": 4,
@@ -179,14 +436,14 @@ static func spawn_wild_surge(parent: Node, outcome_id: String, pos: Vector2, fac
 				if i % 2 == 0:
 					PixelFX.spawn(parent, "prismatic-spray-beam", pos + Vector2(0, -22), {
 						"rotation": ang,
-						"scale": Vector2(1.0, 0.9),
+						"scale": Vector2(1.13, 1.017),
 						"modulate": Color(col.r * 1.2, col.g * 1.2, col.b * 1.2, 0.92),
 						"speed_scale": 1.5,
 						"z_index": 7,
 					})
 		"spontaneous_ignition":
 			PixelFX.spawn(parent, "wild-ignition", pos + Vector2(0, -18), {
-				"scale": Vector2(1.65, 1.65),
+				"scale": Vector2(0.709, 0.709),
 				"speed_scale": 1.25,
 				"z_index": 7,
 			})
@@ -197,12 +454,12 @@ static func spawn_wild_surge(parent: Node, outcome_id: String, pos: Vector2, fac
 				slick.set_meta("on_ignited", opts["on_ignited"])
 		"polymorph_dwarf":
 			PixelFX.spawn(parent, "polymorph-poof", pos + Vector2(0, -26), {
-				"scale": Vector2(1.75, 1.75),
+				"scale": Vector2(0.438, 0.438),
 				"speed_scale": 1.15,
 				"z_index": 8,
 			})
 			PixelFX.spawn(parent, "wild-arcane-circle", pos, {
-				"scale": Vector2(1.05, 0.78),
+				"scale": Vector2(0.987, 0.733),
 				"loop": false,
 				"speed_scale": 1.4,
 				"z_index": 5,
@@ -233,7 +490,7 @@ static func spawn_grease_puddle(parent: Node, pos: Vector2, radius: float = 120.
 	root.add_child(poly)
 
 	var pfx: AnimatedSprite2D = PixelFX.spawn(root, "arcane-grease", Vector2.ZERO, {
-		"scale": Vector2(radius / 54.0, radius / 54.0),
+		"scale": Vector2(radius / 40.5, radius / 40.5),
 		"loop": true,
 		"additive": false,
 		"modulate": Color(1.0, 1.0, 1.0, 0.85),

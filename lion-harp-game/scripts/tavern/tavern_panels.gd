@@ -250,7 +250,7 @@ static func _populate_compendium_tab(list_vb: VBoxContainer) -> void:
 	list_vb.add_child(UIKit.label("Elenco & Kits (5 Heróis · 15 Armas)", 15, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 2))
 	var arsenal_notes: Dictionary = {
 		"azlan": "FOR/DEX · Espada Longa, Machado Pesado, Lança",
-		"mage": "INT/WIS · Cajado Arcano, Tomo de Chamas, Orbe Voltaico",
+		"mage": "INT/WIS · 8 Magias Arcanas (Dardo, Míssil, Orbe, Raio, Cone, Fogueira, Toques)",
 		"rogue": "DEX/FOR · Adagas Duplas, Arco Curto, Besta Pesada",
 		"paladin": "FOR/CON · Maça Sagrada, Martelo da Aurora, Lança do Bastião",
 		"cleric": "WIS/CHA · Chama Sagrada, Raio Guiado, Maça do Oráculo",
@@ -304,7 +304,7 @@ static func _build_hero_room_panel(tavern: Node, box: VBoxContainer) -> void:
 	var cur: String = RunData.resolve_selected_hero()
 	var heroes: Array = [
 		["azlan", "Azlan — Leonino Fighter", "FOR / DEX · Espada, Machado, Lança · Passo do Predador · Forma Bestial"],
-		["mage", "Lyra — Arcanista", "INT / WIS · Cajado, Tomo, Orbe · Blink Arcano · Chuva de Meteoros"],
+		["mage", "Edwin — Mago de Magia Selvagem", "INT / WIS · 8 Magias Arcanas · Blink Arcano · Surto de Magia Selvagem"],
 		["rogue", "Kael — Assassino de Sombras", "DEX / FOR · Adagas, Arco, Besta · Passo de Sombra (2×) · X-Strike"],
 		["paladin", "Aldric — Bastião Sagrado", "FOR / CON · Maça, Martelo, Lança · Investida de Escudo · Santuário Inviolável"],
 		["cleric", "Elara — Oráculo de Luz", "WIS / CHA · Chama Sagrada, Raio Guiado, Maça · Passo Etéreo · Intervenção Divina"],

@@ -1,0 +1,435 @@
+{
+ "frames": [
+  {
+   "filename": "proj-arcane-missile 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 1",
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 2",
+   "frame": {
+    "x": 256,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 3",
+   "frame": {
+    "x": 0,
+    "y": 32,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 4",
+   "frame": {
+    "x": 128,
+    "y": 32,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 5",
+   "frame": {
+    "x": 256,
+    "y": 32,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 6",
+   "frame": {
+    "x": 0,
+    "y": 64,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 7",
+   "frame": {
+    "x": 128,
+    "y": 64,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 8",
+   "frame": {
+    "x": 256,
+    "y": 64,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 9",
+   "frame": {
+    "x": 0,
+    "y": 96,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 10",
+   "frame": {
+    "x": 128,
+    "y": 96,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 11",
+   "frame": {
+    "x": 256,
+    "y": 96,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 12",
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 13",
+   "frame": {
+    "x": 128,
+    "y": 128,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 14",
+   "frame": {
+    "x": 256,
+    "y": 128,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 15",
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 16",
+   "frame": {
+    "x": 128,
+    "y": 160,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  },
+  {
+   "filename": "proj-arcane-missile 17",
+   "frame": {
+    "x": 256,
+    "y": 160,
+    "w": 128,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 32
+   },
+   "duration": 28
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "proj-arcane-missile.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 384,
+   "h": 192
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "proj-arcane-missile",
+    "from": 0,
+    "to": 17,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/laser-bolt",
+   "name": "Laser bolt",
+   "fps": 36,
+   "loop": true,
+   "frames": 18,
+   "frameSize": [
+    128,
+    32
+   ],
+   "pivot": [
+    108,
+    16
+   ],
+   "columns": 3
+  }
+ }
+}

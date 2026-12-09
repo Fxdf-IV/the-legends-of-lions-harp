@@ -43,11 +43,14 @@ func _run() -> void:
 	await frames(2)
 
 	RunData.dev_all_heroes = false
-	SaveManager.data["selected_hero"] = "mage"
-	var gated_ok: bool = RunData.resolve_selected_hero() == "azlan" and not RunData.is_hero_playable("cleric") and RunData.is_hero_playable("azlan")
+	SaveManager.data["selected_hero"] = "cleric"
+	var gated_ok: bool = RunData.resolve_selected_hero() == "azlan" and not RunData.is_hero_playable("cleric") and RunData.is_hero_playable("azlan") and RunData.is_hero_playable("mage")
 	RunData.start_new_run("short")
-	check(gated_ok and RunData.hero_type == "azlan", "Build jogável libera só Azlan; heróis em redesign caem para Azlan")
+	check(gated_ok and RunData.hero_type == "azlan", "Build jogável libera Azlan e Edwin; heróis em espera caem para Azlan")
+	SaveManager.data["selected_hero"] = "mage"
+	var edwin_ok: bool = RunData.resolve_selected_hero() == "mage"
 	RunData.reset()
+	check(edwin_ok, "Edwin ('mage') desbloqueado na seleção de herói da build jogável")
 	SaveManager.data["selected_hero"] = "azlan"
 	RunData.dev_all_heroes = true
 
@@ -124,7 +127,7 @@ func _run() -> void:
 	await frames(2)
 	tavern.select_hero("mage")
 	await frames(2)
-	check(tavern.hero is HeroMage, "Quarto do Herói alterna para Lyra (HeroMage) ao vivo")
+	check(tavern.hero is HeroMage, "Quarto do Herói alterna para Edwin (HeroMage) ao vivo")
 	tavern.select_hero("rogue")
 	await frames(2)
 	check(tavern.hero is HeroRogue, "Quarto do Herói alterna para Kael (HeroRogue) ao vivo")
@@ -222,6 +225,9 @@ func _run() -> void:
 	_balance_telemetry_check()
 	print("== Herói #02 Edwin (Sprites 2.5D Humano/Anão + Retratos + Ícones + VFX + Shaders)")
 	await _edwin_assets_vfx_checks()
+
+	print("== Identidade Visual Única dos VFX (docs/GUIA_VFX_2D.md)")
+	_vfx_identity_checks()
 	print("== Mapas & Level Design (Taverna 5 Níveis + Cripta Sombria Gatekeeper)")
 	await _map_redesign_checks()
 
@@ -699,57 +705,156 @@ func _mage_run() -> void:
 	SaveManager.data["selected_hero"] = "mage"
 	SaveManager.data["preferred_mode"] = "short"
 	var d: Node = await _make_dungeon()
-	check(d.hero is HeroMage, "Dungeon instancia 2º herói Lyra (HeroMage)")
-	var mage: HeroMage = d.hero as HeroMage
+	check(d.hero is HeroMage, "Dungeon instancia Herói #02 Edwin (HeroMage)")
+	var edwin: HeroMage = d.hero as HeroMage
 	var start_w: WeaponData = RunData.get_active_weapon()
-	check(start_w != null and start_w.weapon_name == "Cajado Arcano", "Lyra inicia equipada com Cajado Arcano")
+	check(start_w != null and start_w.weapon_name == "Dardo de Chamas", "Edwin inicia equipado com Dardo de Chamas")
 	_pick_choice(d, 1) # Fluxo Arcano II
-	check(int(RunData.kit_levels.get("passive", 1)) == 2 and mage.get_mana_stack_cap() == 4, "Fluxo Arcano II reduz teto para 4 acúmulos")
+	check(int(RunData.kit_levels.get("passive", 1)) == 2 and edwin.get_mana_stack_cap() == 4, "Fluxo Arcano II reduz teto para 4 acúmulos")
 
-	# Cria 2 inimigos na linha de tiro da Lyra e dispara conjuração + skills
-	var e1: Enemy = d.spawn_enemy("common", mage.global_position + Vector2(140, 0))
-	var e2: Enemy = d.spawn_enemy("runner", mage.global_position + Vector2(110, 20))
-	mage.aim_locked = true
-	mage.facing_angle = 0.0
-	mage._try_attack()
+	# Cria 2 inimigos na linha de tiro de Edwin e dispara conjuração + skills
+	var e1: Enemy = d.spawn_enemy("common", edwin.global_position + Vector2(140, 0))
+	var e2: Enemy = d.spawn_enemy("runner", edwin.global_position + Vector2(110, 20))
+	edwin.aim_locked = true
+	edwin.facing_angle = 0.0
+	edwin._try_attack()
 	for _i in range(25):
-		mage._iframes = 5.0
+		edwin._iframes = 5.0
 		await get_tree().physics_frame
-	check(mage.mana_stacks > 0, "Conjuração de Lyra gera Acúmulos de Mana (%d)" % mage.mana_stacks)
-	var pre_blink: Vector2 = mage.global_position
-	mage._try_dash()
-	check(mage.global_position.distance_to(pre_blink) > 80.0, "Blink Arcano teleporta Lyra com segurança")
-	if is_instance_valid(e1):
-		e1.position = mage.global_position + Vector2(70, 0)
-	if is_instance_valid(e2):
-		e2.position = mage.global_position + Vector2(-70, 0)
-	mage._try_active()
-	await frames(3)
-	check(mage.active_cd > 0.0, "Onda de Choque dispara e aplica vulnerabilidade/dano")
+	check(edwin.mana_stacks > 0, "Conjuração de Edwin gera Acúmulos de Mana (%d)" % edwin.mana_stacks)
+	var live_aura: Dictionary = edwin.get_wild_aura()
+	check(not live_aura.is_empty() and float(live_aura.get("intensity", -1.0)) >= 0.0,
+		"HeroMage acopla a aura arcana ao body_pivot do rig e a atualiza em combate")
+	# ── Coerência de entrega: contato × projétil × feixe × zona ──────────────
+	var delivery_ok: bool = true
+	for sid in ["flame_dart", "arcane_missile", "chromatic_orb", "glacial_ray", "ember_cone", "arcane_bonfire", "galvanic_touch", "chill_touch"]:
+		if not HeroMage.SPELL_DELIVERY.has(sid):
+			delivery_ok = false
+	var contact_ok: bool = (HeroMage.SPELL_DELIVERY["chill_touch"] == "contact"
+		and HeroMage.SPELL_DELIVERY["galvanic_touch"] == "contact"
+		and HeroMage.SPELL_DELIVERY["ember_cone"] == "contact"
+		and HeroMage.SPELL_DELIVERY["glacial_ray"] == "beam")
+	var touch_w: WeaponData = load("res://resources/weapons/weapon_spell_chill_touch.tres")
+	var touch_reach_ok: bool = touch_w != null and touch_w.reach <= 160.0
+	check(delivery_ok and contact_ok and touch_reach_ok,
+		"As 8 magias declaram entrega explícita: Toques são contato (alcance %.0f) e Raio Glacial é feixe" % touch_w.reach)
 
-	RunData.ultimate_charge = 100.0
-	mage._try_ultimate()
-	check(mage.is_ultimate_active(), "Chuva de Meteoros (Ultimate de Lyra) ativa")
+	# "Toque Gelado" não pode mais acertar como tiro: longe não encosta, perto sim
+	RunData.equip_weapon(touch_w, 0)
+	RunData.switch_weapon(0)
+	var far_e: Enemy = d.spawn_enemy("common", edwin.global_position + Vector2(360, 0))
+	var far_hp0: float = far_e.hp
+	edwin.facing_angle = 0.0
+	edwin._try_attack()
+	for _i in range(30):
+		edwin._iframes = 5.0
+		await get_tree().physics_frame
+	var far_untouched: bool = is_instance_valid(far_e) and is_equal_approx(far_e.hp, far_hp0)
+	var near_e: Enemy = d.spawn_enemy("common", edwin.global_position + Vector2(74, 0))
+	var near_hp0: float = near_e.hp
+	edwin._try_attack()
+	for _i in range(30):
+		edwin._iframes = 5.0
+		await get_tree().physics_frame
+	var near_hit: bool = not is_instance_valid(near_e) or near_e.hp < near_hp0
+	check(far_untouched and near_hit, "Toque Gelado só conecta em contato (360 px intacto, 74 px atingido)")
+
+	# Raio Glacial é hitscan: acerta no mesmo quadro, sem tempo de viagem
+	var ray_w: WeaponData = load("res://resources/weapons/weapon_spell_glacial_ray.tres")
+	RunData.equip_weapon(ray_w, 0)
+	RunData.switch_weapon(0)
+	var beam_e: Enemy = d.spawn_enemy("common", edwin.global_position + Vector2(300, 0))
+	var beam_hp0: float = beam_e.hp
+	edwin.facing_angle = 0.0
+	edwin._try_attack()
+	for _i in range(30):
+		edwin._iframes = 5.0
+		edwin.facing_angle = 0.0
+		await get_tree().physics_frame
+	check(not is_instance_valid(beam_e) or beam_e.hp < beam_hp0, "Raio Glacial atinge por feixe instantâneo a 300 px")
+
+	# O corpo do projétil tem de ser SPRITE da biblioteca, nunca polígono em código
+	var sheets_ok: bool = true
+	for sid in ["flame_dart", "arcane_missile", "chromatic_orb"]:
+		var sheet: String = String(HeroProjectile.SHEET_BY_SPELL.get(sid, ""))
+		if sheet == "" or not FileAccess.file_exists("res://assets/vfx/pixelfx/" + sheet + ".json"):
+			sheets_ok = false
+	var live_body: HeroProjectile = HeroProjectile.spawn(d, edwin.global_position, Vector2.RIGHT, 300.0, 1.0, 0, edwin, {"spell_id": "flame_dart", "life": 0.4})
+	await get_tree().process_frame
+	var has_sprite: bool = false
+	if is_instance_valid(live_body):
+		for ch in live_body.get_children():
+			if ch is AnimatedSprite2D:
+				has_sprite = true
+	check(sheets_ok and has_sprite, "Projéteis usam sprite pixelfx por magia (sem polígono desenhado em GDScript)")
+
+	# ── TETO de movimento do sprite na conjuração (decisão do autor, 09/12/2026) ──
+	# A versão anterior deslocava/girava o PNG inteiro e virou "asset parado balançando",
+	# desconfortável de ver. Agora o teste garante o OPOSTO: o corpo acompanha de leve e
+	# nada mais. Fluidez tem de vir de quadro desenhado, não de transformação.
+	RunData.equip_weapon(start_w, 0)
+	RunData.switch_weapon(0)
+	edwin.facing_angle = 0.0
+	var max_off := 0.0
+	var max_twist := 0.0
+	var max_skew := 0.0
+	edwin._try_attack()
+	for _i in range(26):
+		edwin._iframes = 5.0
+		await get_tree().physics_frame
+		var bp: Node2D = edwin._rig.body_pivot
+		max_off = maxf(max_off, bp.position.length())
+		max_twist = maxf(max_twist, absf(bp.rotation))
+		max_skew = maxf(max_skew, absf(bp.skew))
+	check(max_off <= 6.0 and max_twist <= 0.01 and max_skew <= 0.12,
+		"Conjuração não balança o sprite: deslocamento %.1f px (teto 6), torção %.3f, inclinação %.3f" % [max_off, max_twist, max_skew])
+
+	var pre_blink: Vector2 = edwin.global_position
+	edwin._try_dash()
+	check(edwin.global_position.distance_to(pre_blink) > 80.0, "Blink Arcano teleporta Edwin com segurança")
+	if is_instance_valid(e1):
+		e1.position = edwin.global_position + Vector2(70, 0)
+	if is_instance_valid(e2):
+		e2.position = edwin.global_position + Vector2(-70, 0)
+	edwin._try_active()
+	await frames(3)
+	check(edwin.active_cd > 0.0, "Onda de Choque dispara e aplica vulnerabilidade/dano")
+
+	# Testa todos os 5 resultados do Surto de Magia Selvagem + Polimorfia Anão
+	var r0: float = edwin.get_hurtbox_radius()
+	edwin.trigger_wild_surge_outcome("prismatic_spray")
+	edwin.trigger_wild_surge_outcome("spontaneous_ignition")
+	var mirrors_ok: bool = edwin.get_mirror_charges() == 3
+	edwin.trigger_wild_surge_outcome("grease_and_missiles")
+	edwin.trigger_wild_surge_outcome("polymorph_dwarf")
+	var poly_ok: bool = edwin.is_dwarf and edwin.dwarf_polymorph_used and edwin.get_hurtbox_radius() < r0 * 0.75
+	var pool_removed := true
+	for _r in range(80):
+		if edwin.roll_wild_surge_id() == "polymorph_dwarf":
+			pool_removed = false
+			break
+	edwin.trigger_wild_surge_outcome("meteor_swarm")
+	check(edwin.is_ultimate_active() and mirrors_ok and poly_ok and pool_removed, "Surto de Magia Selvagem valida 5 resultados (Reflexos=3, Anão -28%% hurtbox e remoção da roleta)")
 	for _u in range(32):
-		mage._iframes = 5.0
+		edwin._iframes = 5.0
 		await get_tree().physics_frame
 
 	var offers_m: Array = LevelUpSystem.generate_offers()
 	var has_arcane_attr := false
-	var has_tome := false
+	var has_spell := false
 	for off in offers_m:
 		var k: String = String(off.get("kind", ""))
 		if k == "attribute" and String(off.get("attr", "")) in ["INT", "WIS", "CHA", "CON"]:
 			has_arcane_attr = true
 		elif k == "attribute_split":
 			has_arcane_attr = true
-		elif k == "weapon" and "Tomo" in String(off.get("title", "")):
-			has_tome = true
-	check(has_arcane_attr and has_tome, "LevelUpSystem oferece atributos arcanos e Tomo de Chamas para Lyra")
+		elif k == "weapon":
+			has_spell = true
+	check(has_arcane_attr and has_spell, "LevelUpSystem oferece atributos arcanos e nova magia arcana para Edwin")
 
-	d._finish(true, "Lyra validou o fluxo arcano.")
+	d._finish(true, "Edwin validou as 8 magias e o Surto Selvagem.")
 	check(not RunData.damage_by_source.is_empty(), "Combat/Skills registram breakdown de dano por fonte (%d fontes)" % RunData.damage_by_source.size())
-	check(d._result.visible, "ResultScreen exibe resumo de Lyra e Breakdown de Dano")
+	check(d._result.visible, "ResultScreen exibe resumo de Edwin e Breakdown de Dano")
 
 	SaveManager.data["selected_hero"] = "azlan"
 	get_tree().paused = false
@@ -1231,6 +1336,9 @@ func _balance_telemetry_check() -> void:
 		RunData.WEAPON_DAGGER, RunData.WEAPON_BOW, RunData.WEAPON_CROSSBOW,
 		RunData.WEAPON_MACE, RunData.WEAPON_HAMMER, RunData.WEAPON_BASTION_SPEAR,
 		RunData.WEAPON_SACRED_FLAME, RunData.WEAPON_GUIDING_BOLT, RunData.WEAPON_RADIANT_MACE,
+		RunData.SPELL_FLAME_DART, RunData.SPELL_ARCANE_MISSILE, RunData.SPELL_CHROMATIC_ORB,
+		RunData.SPELL_GLACIAL_RAY, RunData.SPELL_EMBER_CONE, RunData.SPELL_ARCANE_BONFIRE,
+		RunData.SPELL_GALVANIC_TOUCH, RunData.SPELL_CHILL_TOUCH,
 	]
 	var dps_ok := true
 	for wp in paths:
@@ -1250,6 +1358,79 @@ func _balance_telemetry_check() -> void:
 		if dps < 18.0 or dps > 120.0:
 			dps_ok = false
 	check(dps_ok, "Telemetria de balanceamento confirma DPS e TTK saudáveis nas 15 armas (5/5 Heróis GDD)")
+
+
+# Linguagem visual única dos VFX (docs/GUIA_VFX_2D.md §2.2). Varre TODA a pasta, não
+# só os efeitos de Edwin: é a catraca que impede o "recorte / colagem de revista" de voltar.
+func _vfx_identity_checks() -> void:
+	const MIN_SEMI_PCT: float = 50.0
+	const MIN_COLORS: int = 300
+	const MIN_FRAMES: int = 16
+	const HARD_VRAM_MB: float = 28.0
+
+	var dir: DirAccess = DirAccess.open("res://assets/vfx/pixelfx")
+	var offenders: Array[String] = []
+	var checked: int = 0
+	if dir == null:
+		check(false, "Pasta de VFX acessível para auditoria de identidade visual")
+		return
+
+	for file in dir.get_files():
+		if not file.ends_with(".png"):
+			continue
+		var fx_name: String = file.get_basename()
+		var tex: Texture2D = load("res://assets/vfx/pixelfx/" + file)
+		if tex == null:
+			continue
+		var img: Image = tex.get_image()
+		if img == null:
+			continue
+		checked += 1
+
+		var cols: Dictionary = {}
+		var semi: int = 0
+		var opaque: int = 0
+		# Passo adaptativo: as folhas da biblioteca chegam a 1800x1440, e varrer tudo
+		# em GDScript levaria minutos. ~16 mil amostras por folha já estabilizam as
+		# três métricas (medido contra a varredura completa do audit_vfx_identity.py).
+		var step: int = maxi(1, int(sqrt(float(img.get_width() * img.get_height()) / 16000.0)))
+		for y in range(0, img.get_height(), step):
+			for x in range(0, img.get_width(), step):
+				var c: Color = img.get_pixel(x, y)
+				if c.a <= 0.0:
+					continue
+				opaque += 1
+				if c.a < 1.0:
+					semi += 1
+				cols[(int(c.r * 255) << 16) | (int(c.g * 255) << 8) | int(c.b * 255)] = true
+
+		var semi_pct: float = (float(semi) / float(maxi(opaque, 1))) * 100.0
+		var vram_mb: float = float(img.get_width()) * float(img.get_height()) * 4.0 / 1048576.0
+		var frames: int = 0
+		var jpath: String = "res://assets/vfx/pixelfx/" + fx_name + ".json"
+		if FileAccess.file_exists(jpath):
+			var jf: FileAccess = FileAccess.open(jpath, FileAccess.READ)
+			if jf != null:
+				var parsed: Variant = JSON.parse_string(jf.get_as_text())
+				jf.close()
+				if typeof(parsed) == TYPE_DICTIONARY:
+					frames = int((parsed as Dictionary).get("meta", {}).get("pixelfx", {}).get("frames", 0))
+
+		var problems: Array[String] = []
+		if semi_pct < MIN_SEMI_PCT:
+			problems.append("borda dura %.0f%%" % semi_pct)
+		if cols.size() < MIN_COLORS:
+			problems.append("paleta chapada %d cores" % cols.size())
+		if frames > 0 and frames < MIN_FRAMES:
+			problems.append("%d quadros" % frames)
+		if vram_mb > HARD_VRAM_MB:
+			problems.append("%.1f MB" % vram_mb)
+		if not problems.is_empty():
+			offenders.append("%s (%s)" % [fx_name, ", ".join(problems)])
+
+	check(offenders.is_empty(),
+		"Todos os %d VFX seguem a linguagem visual única (GUIA_VFX_2D §2.2)%s"
+		% [checked, "" if offenders.is_empty() else " — FORA: " + ", ".join(offenders)])
 
 
 func _edwin_assets_vfx_checks() -> void:
@@ -1314,10 +1495,39 @@ func _edwin_assets_vfx_checks() -> void:
 	for out_id in ["meteor_swarm", "prismatic_spray", "spontaneous_ignition", "grease_and_missiles", "polymorph_dwarf"]:
 		EdwinVFX.spawn_wild_surge(fx_host, out_id, Vector2.ZERO, 0.0, {"duration": 0.2})
 	var mat_ok: bool = EdwinVFX.make_mirror_material() != null
+	EdwinVFX.spawn_mana_mote(fx_host, Vector2.ZERO, 3, 4)
+	EdwinVFX.spawn_flow_ready(fx_host, Vector2.ZERO)
+	EdwinVFX.spawn_hand_focus(fx_host, Vector2(20, -40), EdwinVFX.COL_WILD_VIOLET, 1.0)
+	EdwinVFX.spawn_dwarf_step(fx_host, Vector2.ZERO, Vector2.RIGHT)
 	await frames(2)
 	fx_host.queue_free()
 	await frames(2)
 	check(pfx_ok and mat_ok, "14 PixelFX de Edwin, EdwinVFX (8 magias + 5 surtos) e shaders carregam sem erro")
+
+	# Aura de Magia Selvagem (arcane_wild_aura.gdshader) atada aos Acúmulos de Mana
+	var aura_host := Node2D.new()
+	add_child(aura_host)
+	var aura_rig := CharacterRig2D.new()
+	aura_host.add_child(aura_rig)
+	aura_rig.setup(EdwinAnimData.build_anim_profile(false))
+	EdwinAnimData.populate_rig(aura_rig, tex_h, tex_d)
+	var aura: Dictionary = EdwinVFX.create_wild_aura(aura_rig.body_pivot, false)
+	var aura_built: bool = not aura.is_empty() and aura.has("back_mat") and aura.has("motes")
+	EdwinVFX.update_wild_aura(aura, 0.5, 0.0, false, 0.0, Vector2.ZERO)
+	var aura_off: bool = float(aura.get("intensity", 1.0)) <= 0.01
+	for _i in range(12):
+		EdwinVFX.update_wild_aura(aura, 0.1, 1.0, true, 0.0, Vector2(120, 0))
+	var aura_on: bool = float(aura.get("intensity", 0.0)) > 0.6 and (aura["motes"] as CPUParticles2D).emitting
+	EdwinVFX.pulse_wild_aura(aura, 1.5)
+	var pulse_ok: bool = float(aura.get("surge_boost", 0.0)) > 1.0
+	for _i in range(12):
+		EdwinVFX.update_wild_aura(aura, 0.1, 1.0, true, 1.0, Vector2.ZERO)
+	var chaos_ok: bool = float(aura.get("chaos", 0.0)) > 0.6
+	var trail_n: int = EdwinVFX.spawn_blink_trail(aura_rig, aura_host, Vector2.ZERO, Vector2(220, 0), true)
+	aura_host.queue_free()
+	await frames(2)
+	check(aura_built and aura_off and aura_on and pulse_ok and chaos_ok and trail_n >= 2,
+		"Aura de Magia Selvagem reage a Acúmulos/Surto e Blink deixa rastro de %d ghosts" % trail_n)
 
 
 func _map_redesign_checks() -> void:

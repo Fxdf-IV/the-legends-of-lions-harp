@@ -301,9 +301,10 @@ func _ready() -> void:
 		var portrait_file: String = "mage.png" if RunData.hero_type == "mage" else ("rogue.png" if RunData.hero_type == "rogue" else ("paladin.png" if RunData.hero_type == "paladin" else "cleric.png"))
 		if RunData.hero_type == "mage" and UIKit.ui_tex("edwin_portrait.png") != null:
 			_tex_portrait_normal = UIKit.ui_tex("edwin_portrait.png")
+			_tex_portrait_raged = UIKit.ui_tex("edwin_portrait_dwarf.png") if UIKit.ui_tex("edwin_portrait_dwarf.png") != null else _tex_portrait_normal
 		else:
 			_tex_portrait_normal = load(HeroAzlan.SPRITE_DIR + portrait_file)
-		_tex_portrait_raged = _tex_portrait_normal
+			_tex_portrait_raged = _tex_portrait_normal
 	_build()
 	EventBus.hint_requested.connect(show_hint)
 	EventBus.hero_damaged.connect(_on_hero_damaged)
@@ -547,9 +548,10 @@ func _build() -> void:
 	ab_row.add_theme_constant_override("separation", 8)
 	_place(ab_row, Control.PRESET_BOTTOM_LEFT, Vector2(16, -98))
 	root.add_child(ab_row)
-	_dash_slot = _make_skill_slot(ab_row, "dash", GameManager.describe_action("dash"), Color(0.55, 0.88, 1.0))
-	_active_slot = _make_skill_slot(ab_row, "active", GameManager.describe_action("active_skill"), Color(1.0, 0.58, 0.35))
-	_ult_slot = _make_skill_slot(ab_row, "ult", GameManager.describe_action("ultimate"), Color(1.0, 0.42, 0.25))
+	var is_edwin: bool = RunData.hero_type == "mage"
+	_dash_slot = _make_skill_slot(ab_row, "blink" if is_edwin else "dash", GameManager.describe_action("dash"), Color(0.61, 0.43, 1.0) if is_edwin else Color(0.55, 0.88, 1.0))
+	_active_slot = _make_skill_slot(ab_row, "shockwave" if is_edwin else "active", GameManager.describe_action("active_skill"), Color(0.52, 0.85, 1.0) if is_edwin else Color(1.0, 0.58, 0.35))
+	_ult_slot = _make_skill_slot(ab_row, "wild_surge" if is_edwin else "ult", GameManager.describe_action("ultimate"), Color(0.75, 0.48, 1.0) if is_edwin else Color(1.0, 0.42, 0.25))
 
 	# Minimapa Tático (canto inferior direito ancorado à direita)
 	var radar_panel := PanelContainer.new()
@@ -726,11 +728,12 @@ func _process(delta: float) -> void:
 		_hp_trail_val = lerpf(_hp_trail_val, hp_frac, minf(1.0, delta * 4.5))
 	_hp_trail_bar.value = _hp_trail_val
 
+	var edwin_dwarf: bool = RunData.hero_type == "mage" and hero != null and is_instance_valid(hero) and bool(hero.get("is_dwarf"))
+	if RunData.hero_type == "mage":
+		_portrait.texture = _tex_portrait_raged if edwin_dwarf else _tex_portrait_normal
 	if int(ult_on) != _last_ult_on:
 		_last_ult_on = int(ult_on)
-		if RunData.hero_type != "azlan":
-			_portrait.texture = _tex_portrait_normal
-		else:
+		if RunData.hero_type == "azlan":
 			_portrait.texture = _tex_portrait_raged if ult_on else _tex_portrait_normal
 		_portrait_frame.add_theme_stylebox_override("panel", _frame_style_raged if ult_on else _frame_style_normal)
 	if ult_on:
@@ -920,7 +923,9 @@ func _process(delta: float) -> void:
 			inf_icon.texture = UIKit.ui_tex("icons/icon_%s.png" % el)
 			inf_icon.visible = inf_icon.texture != null
 
-	_beast_label.visible = ult_on and RunData.hero_type == "azlan"
+	_beast_label.visible = ult_on and RunData.hero_type in ["azlan", "mage"]
+	if _beast_label.visible and RunData.hero_type == "mage":
+		_beast_label.text = "SURTO SELVAGEM: CHUVA DE METEOROS!"
 	var fusions_v: Variant = RunData.get("active_fusions")
 	var fusions: Array = fusions_v if typeof(fusions_v) == TYPE_ARRAY else []
 	if not ult_on and (not fusions.is_empty() or RunData.plasma_active):

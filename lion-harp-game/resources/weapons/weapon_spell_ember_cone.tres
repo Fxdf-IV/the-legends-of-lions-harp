@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_cm"]
+[ext_resource type="Texture2D" path="res://assets/sprites/game2d/spell_ember_cone.png" id="3_ico"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2_cm")
+body_animation = "ember_cone"
+weapon_animation = "spell/ember_cone"
+duration = 0.42
+damage_frame = 8
+movement_impulse = Vector2(10, 0)
+can_cancel_after_frame = 14
+damage_multiplier = 1.05
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2_cm")
+body_animation = "ember_cone"
+weapon_animation = "spell/ember_cone"
+duration = 0.42
+damage_frame = 8
+movement_impulse = Vector2(12, 0)
+can_cancel_after_frame = 14
+damage_multiplier = 1.15
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("2_cm")
+body_animation = "ember_cone"
+weapon_animation = "spell/ember_cone"
+duration = 0.50
+damage_frame = 10
+movement_impulse = Vector2(20, 0)
+can_cancel_after_frame = 19
+damage_multiplier = 1.45
+
+[resource]
+script = ExtResource("1_wd")
+weapon_name = "Cone de Brasas"
+weapon_type = 9
+sprite = ExtResource("3_ico")
+hand_offset = Vector2(0, 0)
+proficiency_required = ["mage"]
+combo_moves = [SubResource("m0"), SubResource("m1"), SubResource("m2")]
+base_damage = 16.5
+primary_attr = "INT"
+secondary_attr = "CHA"
+reach = 155.0
+knockback = 185.0
+accent_color = Color(0.933, 0.608, 0.333, 1)
+proficiency_id = "tomes"

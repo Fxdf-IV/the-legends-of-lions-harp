@@ -142,7 +142,7 @@ func _build_summary_text(r: Dictionary) -> String:
 	var hero_line: String = "Herói: %s (%s)\n" % [String(hero_meta.get("name", "Azlan")), String(hero_meta.get("title", "Leonino Fighter"))]
 	var stats_line: String
 	if is_mage:
-		stats_line = "INT %d · WIS %d · CHA %d · CON %d  ·  Blink Nv %d · Fluxo Nv %d · Onda Nv %d" % [
+		stats_line = "INT %d · WIS %d · CHA %d · CON %d  ·  Blink Nv %d · Fluxo Nv %d · Onda Nv %d · Surto Selvagem" % [
 			RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON"),
 			int(RunData.kit_levels.get("dash", 1)), int(RunData.kit_levels.get("passive", 1)), int(RunData.kit_levels.get("active", 1)),
 		]

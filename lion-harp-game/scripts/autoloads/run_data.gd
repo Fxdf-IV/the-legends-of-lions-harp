@@ -16,6 +16,26 @@ const WEAPON_SPEAR: String = "res://resources/weapons/weapon_spear_data.tres"
 const WEAPON_STAFF: String = "res://resources/weapons/weapon_arcane_staff_data.tres"
 const WEAPON_TOME: String = "res://resources/weapons/weapon_flame_tome_data.tres"
 const WEAPON_ORB: String = "res://resources/weapons/weapon_volt_orb_data.tres"
+const SPELL_FLAME_DART: String = "res://resources/weapons/weapon_spell_flame_dart.tres"
+const SPELL_ARCANE_MISSILE: String = "res://resources/weapons/weapon_spell_arcane_missile.tres"
+const SPELL_CHROMATIC_ORB: String = "res://resources/weapons/weapon_spell_chromatic_orb.tres"
+const SPELL_GLACIAL_RAY: String = "res://resources/weapons/weapon_spell_glacial_ray.tres"
+const SPELL_EMBER_CONE: String = "res://resources/weapons/weapon_spell_ember_cone.tres"
+const SPELL_ARCANE_BONFIRE: String = "res://resources/weapons/weapon_spell_arcane_bonfire.tres"
+const SPELL_GALVANIC_TOUCH: String = "res://resources/weapons/weapon_spell_galvanic_touch.tres"
+const SPELL_CHILL_TOUCH: String = "res://resources/weapons/weapon_spell_chill_touch.tres"
+
+# 8 Magias Arcanas oficiais de Edwin (GDD §6.2 & heroi_02_edwin.md §4.1)
+const EDWIN_SPELLS: Array = [
+	{"id": "flame_dart", "path": SPELL_FLAME_DART, "title": "Dardo de Chamas", "desc": "Projétil ígneo com queimadura contínua (INT). Alcance longo.", "color": Color(0.96, 0.58, 0.28)},
+	{"id": "arcane_missile", "path": SPELL_ARCANE_MISSILE, "title": "Míssil Arcano", "desc": "Dispara 3 mísseis teleguiados que perseguem os alvos e nunca erram.", "color": Color(0.68, 0.48, 1.0)},
+	{"id": "chromatic_orb", "path": SPELL_CHROMATIC_ORB, "title": "Orbe Cromático", "desc": "Orbe instável de explosão em área; sinergia extra com qualquer Infusão.", "color": Color(0.82, 0.65, 1.0)},
+	{"id": "glacial_ray", "path": SPELL_GLACIAL_RAY, "title": "Raio Glacial", "desc": "Feixe congelante perfurante que atravessa inimigos e reduz velocidade.", "color": Color(0.52, 0.88, 0.96)},
+	{"id": "ember_cone", "path": SPELL_EMBER_CONE, "title": "Cone de Brasas", "desc": "Rajada curta em cone frontal que incendeia grupos próximos.", "color": Color(1.0, 0.54, 0.26)},
+	{"id": "arcane_bonfire", "path": SPELL_ARCANE_BONFIRE, "title": "Fogueira Arcana", "desc": "Invoca zona de fogo persistente no solo que controla espaço e inflama graxa.", "color": Color(1.0, 0.62, 0.25)},
+	{"id": "galvanic_touch", "path": SPELL_GALVANIC_TOUCH, "title": "Toque Galvânico", "desc": "Descarga elétrica de curto alcance que atordoa e empurra cercos.", "color": Color(0.55, 0.90, 1.0)},
+	{"id": "chill_touch", "path": SPELL_CHILL_TOUCH, "title": "Toque Gelado", "desc": "Projétil gélido-necrótico que resfria e deixa o alvo vulnerável.", "color": Color(0.45, 0.92, 0.78)},
+]
 const WEAPON_DAGGER: String = "res://resources/weapons/weapon_twin_daggers_data.tres"
 const WEAPON_BOW: String = "res://resources/weapons/weapon_short_bow_data.tres"
 const WEAPON_CROSSBOW: String = "res://resources/weapons/weapon_heavy_crossbow_data.tres"
@@ -31,9 +51,9 @@ const PROFICIENCIES: Dictionary = {
 	"blades": {"name": "Maestria das Lâminas", "desc": "+15% de dano com a Espada Longa por nível.", "max": 3, "weapon": 0},
 	"axes": {"name": "Fúria do Lenhador", "desc": "+15% de dano com o Machado Pesado por nível.", "max": 3, "weapon": 1},
 	"polearms": {"name": "Disciplina da Haste", "desc": "+15% de dano com a Lança por nível.", "max": 3, "weapon": 2, "hero": "azlan"},
-	"staves": {"name": "Canalização Astral", "desc": "+15% de dano com o Cajado Arcano por nível.", "max": 3, "weapon": 8, "hero": "mage"},
-	"tomes": {"name": "Sabedoria Proibida", "desc": "+15% de dano com o Tomo de Chamas por nível.", "max": 3, "weapon": 9},
-	"orbs": {"name": "Ressonância Voltaica", "desc": "+15% de dano com o Orbe Voltaico por nível.", "max": 3, "weapon": 10, "hero": "mage"},
+	"staves": {"name": "Canalização Ígnea & Glacial", "desc": "+15% de dano com Dardo de Chamas, Raio Glacial e Toque Galvânico por nível.", "max": 3, "weapon": 8, "hero": "mage"},
+	"tomes": {"name": "Grimório Proibido", "desc": "+15% de dano com Cone de Brasas, Fogueira Arcana e Toque Gelado por nível.", "max": 3, "weapon": 9},
+	"orbs": {"name": "Ressonância Selvagem", "desc": "+15% de dano com Míssil Arcano e Orbe Cromático por nível.", "max": 3, "weapon": 10, "hero": "mage"},
 	"daggers": {"name": "Sombra Ligeira", "desc": "+15% de dano com Adagas Duplas por nível.", "max": 3, "weapon": 5},
 	"bows": {"name": "Mira Certeira", "desc": "+15% de dano com o Arco Curto por nível.", "max": 3, "weapon": 3},
 	"crossbows": {"name": "Virote Perfurante", "desc": "+15% de dano com a Besta Pesada por nível.", "max": 3, "weapon": 4},
@@ -82,7 +102,7 @@ const ATTR_INFUSIONS: Dictionary = {
 
 const HERO_META: Dictionary = {
 	"azlan": {"name": "Azlan", "title": "Leonino Fighter", "dash": "Passo do Predador", "passive": "Maestria de Troca", "active": "Ponteiro de Ferro", "ult": "Desafiando a Morte", "portrait": "azlan.png"},
-	"mage": {"name": "Lyra", "title": "Arcanista", "dash": "Blink Arcano", "passive": "Fluxo Arcano", "active": "Onda de Choque", "ult": "Chuva de Meteoros", "portrait": "mage.png"},
+	"mage": {"name": "Edwin", "title": "Mago de Magia Selvagem", "dash": "Blink Arcano", "passive": "Fluxo Arcano", "active": "Onda de Choque", "ult": "Surto de Magia Selvagem", "portrait": "edwin_portrait.png"},
 	"rogue": {"name": "Kael", "title": "Assassino de Sombras", "dash": "Passo de Sombra", "passive": "Oportunista", "active": "Bomba de Fumaça", "ult": "X-Strike", "portrait": "rogue.png"},
 	"paladin": {"name": "Aldric", "title": "Bastião Sagrado", "dash": "Investida de Escudo", "passive": "Aura Retributiva", "active": "Julgamento", "ult": "Santuário Inviolável", "portrait": "paladin.png"},
 	"cleric": {"name": "Elara", "title": "Oráculo de Luz", "dash": "Passo Etéreo", "passive": "Conduíte Divino", "active": "Chama Guia", "ult": "Intervenção Divina", "portrait": "cleric.png"},
@@ -95,9 +115,8 @@ const DIFFICULTY_DEFS: Dictionary = {
 }
 
 
-# Heróis liberados na build jogável. Lyra, Kael, Aldric e Elara ficam em espera
-# (código preservado) até o autor definir design e identidade visual junto com a equipe.
-const PLAYABLE_HEROES: Array = ["azlan"]
+# Heróis liberados na build jogável: Azlan e Edwin (Herói #02). Kael, Aldric e Elara ficam em espera.
+const PLAYABLE_HEROES: Array = ["azlan", "mage"]
 # Ligado só pela suíte de QA, para continuar cobrindo o código dos heróis em espera.
 var dev_all_heroes: bool = false
 
@@ -209,7 +228,7 @@ func start_new_run(override_mode: String = "") -> void:
 	recalc_max_hp()
 	hp = max_hp
 	if hero_type == "mage":
-		equip_weapon(load(WEAPON_STAFF), 0)
+		equip_weapon(load(SPELL_FLAME_DART), 0)
 	elif hero_type == "rogue":
 		equip_weapon(load(WEAPON_DAGGER), 0)
 	elif hero_type == "paladin":
@@ -562,9 +581,9 @@ func setup_tavern_practice() -> void:
 	recalc_max_hp()
 	hp = max_hp
 	if hero_type == "mage":
-		equip_weapon(load(WEAPON_STAFF), 0)
-		equip_weapon(load(WEAPON_TOME), 1)
-		equip_weapon(load(WEAPON_ORB), 2)
+		equip_weapon(load(SPELL_FLAME_DART), 0)
+		equip_weapon(load(SPELL_ARCANE_MISSILE), 1)
+		equip_weapon(load(SPELL_CHROMATIC_ORB), 2)
 	elif hero_type == "rogue":
 		equip_weapon(load(WEAPON_DAGGER), 0)
 		equip_weapon(load(WEAPON_BOW), 1)
@@ -693,6 +712,13 @@ func get_weapon(slot: int) -> WeaponData:
 func has_weapon_type(wtype: int) -> bool:
 	for w in weapon_slots:
 		if w != null and int(w.weapon_type) == wtype:
+			return true
+	return false
+
+
+func has_weapon_path(res_path: String) -> bool:
+	for w in weapon_slots:
+		if w != null and String(w.resource_path) == res_path:
 			return true
 	return false
 

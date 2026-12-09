@@ -491,7 +491,7 @@ func select_hero(hero_id: String) -> void:
 		hero.queue_free()
 	hero = _spawn_selected_hero(pos)
 	hero.input_locked = was_locked
-	var hlabel: String = "Lyra (Arcanista)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else ("Aldric (Paladino)" if hero_id == "paladin" else ("Elara (Clériga)" if hero_id == "cleric" else "Azlan (Leonino)")))
+	var hlabel: String = "Edwin (Mago Selvagem)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else ("Aldric (Paladino)" if hero_id == "paladin" else ("Elara (Clériga)" if hero_id == "cleric" else "Azlan (Leonino)")))
 	_show_hint("Herói selecionado: %s. Teste suas armas/skills no Boneco de Treino!" % hlabel)
 
 
@@ -662,7 +662,7 @@ func _talk_to_bard(_h: Node) -> void:
 	if cur_h == "rogue":
 		line = "Orfeo: Passos silenciosos nas sombras, Kael! Já compus baladas sobre suas adagas."
 	elif cur_h == "mage":
-		line = "Orfeo: As cordas da Harpa ressoam com o Fluxo Arcano de Lyra."
+		line = "Orfeo: As cordas da Harpa vibram com a Magia Selvagem de Edwin — só espero que ele não encolha no salão!"
 	elif cur_h == "paladin":
 		line = "Orfeo: O escudo de Aldric sustenta a própria Lion's Harp! A canção do Bastião ecoa forte."
 	elif cur_h == "cleric":

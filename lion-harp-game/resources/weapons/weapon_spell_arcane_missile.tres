@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://resources/weapons/weapon_data.gd" id="1_wd"]
+[ext_resource type="Script" path="res://resources/weapons/combo_move.gd" id="2_cm"]
+[ext_resource type="Texture2D" path="res://assets/sprites/game2d/spell_arcane_missile.png" id="3_ico"]
+
+[sub_resource type="Resource" id="m0"]
+script = ExtResource("2_cm")
+body_animation = "arcane_missile"
+weapon_animation = "spell/arcane_missile"
+duration = 0.36
+damage_frame = 6
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 12
+damage_multiplier = 1.0
+
+[sub_resource type="Resource" id="m1"]
+script = ExtResource("2_cm")
+body_animation = "arcane_missile"
+weapon_animation = "spell/arcane_missile"
+duration = 0.36
+damage_frame = 6
+movement_impulse = Vector2(0, 0)
+can_cancel_after_frame = 12
+damage_multiplier = 1.05
+
+[sub_resource type="Resource" id="m2"]
+script = ExtResource("2_cm")
+body_animation = "arcane_missile"
+weapon_animation = "spell/arcane_missile"
+duration = 0.44
+damage_frame = 8
+movement_impulse = Vector2(-10, 0)
+can_cancel_after_frame = 16
+damage_multiplier = 1.25
+
+[resource]
+script = ExtResource("1_wd")
+weapon_name = "Míssil Arcano"
+weapon_type = 10
+sprite = ExtResource("3_ico")
+hand_offset = Vector2(0, 0)
+proficiency_required = ["mage"]
+combo_moves = [SubResource("m0"), SubResource("m1"), SubResource("m2")]
+base_damage = 14.0
+primary_attr = "INT"
+secondary_attr = "WIS"
+reach = 520.0
+knockback = 105.0
+accent_color = Color(0.608, 0.427, 1, 1)
+proficiency_id = "orbs"

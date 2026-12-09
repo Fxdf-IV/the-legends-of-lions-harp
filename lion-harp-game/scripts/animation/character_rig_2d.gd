@@ -60,6 +60,10 @@ var _prev_facing_key: String = ""
 var _current_lift: float = 0.0
 var _current_lean: float = 0.0
 var _current_sway_px: float = 0.0
+# Deslocamento da raiz e torção do tronco durante uma ação. Sem eles a animação de
+# ataque vira "só os braços se mexem": o corpo nunca entra no golpe nem gira.
+var _current_push: float = 0.0
+var _current_twist: float = 0.0
 var _death_tween: Tween = null
 
 
@@ -462,8 +466,12 @@ func set_locomotion(anim_name: String, speed_scale: float, is_moving: bool, is_b
 			var vx_s: float = clampf(velocity.x / maxf(move_speed_ref, 1.0), -1.0, 1.0)
 			_current_lean = vx_s * profile.walk_lean_amp * boost_mult + sin(_walk_t * 2.6) * 0.035
 		_current_sway_px = profile.walk_sway_px * boost_mult
+		_current_push = 0.0
+		_current_twist = 0.0
 	else:
 		_last_step = -1
+		_current_push = 0.0
+		_current_twist = 0.0
 		_current_lift = 0.0
 		_current_lean = sin(_walk_t * 0.55) * (0.018 * boost_mult)
 		_current_sway_px = profile.idle_sway_px * boost_mult
@@ -476,7 +484,10 @@ func impact_frame_for(anim_name: String, total_frames: int) -> int:
 	return clampi(total_frames / 2, 1, maxi(total_frames - 1, 1))
 
 
-func set_action_pose(anim_name: String, progress: float, hit_frac: float, move_cfg: Dictionary = {}, action_lean: float = 0.0, action_lift: float = 0.0, flip_override: int = -1) -> void:
+# `action_push` desloca a raiz na horizontal (entrar no golpe), `action_twist` gira o
+# tronco e `action_sway` mantém o balanço orgânico vivo DURANTE a ação — antes ele era
+# desligado justamente no quadro do golpe, deixando o corpo mecânico.
+func set_action_pose(anim_name: String, progress: float, hit_frac: float, move_cfg: Dictionary = {}, action_lean: float = 0.0, action_lift: float = 0.0, flip_override: int = -1, action_push: float = 0.0, action_twist: float = 0.0, action_sway: float = 0.0) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
 	sprite.flip_h = facing_left if flip_override < 0 else (flip_override == 1)
@@ -512,7 +523,9 @@ func set_action_pose(anim_name: String, progress: float, hit_frac: float, move_c
 
 	_current_lift = action_lift
 	_current_lean = action_lean
-	_current_sway_px = 0.0
+	_current_push = action_push
+	_current_twist = action_twist
+	_current_sway_px = action_sway
 
 
 func set_manual_frame(anim_name: String, frame_idx: int, lift: float = 0.0, lean: float = 0.0, flip_override: int = -1) -> void:
@@ -569,10 +582,21 @@ func tick(delta: float, is_moving: bool, is_action_active: bool, extra_scale: Ve
 
 	# Posição, inclinação e escala no body_pivot
 	if body_pivot != null:
-		body_pivot.rotation = 0.0
+		body_pivot.rotation = clampf(_current_twist, -0.26, 0.26)
 		body_pivot.skew = clampf(_current_lean + _lean_kick, -0.35, 0.35)
-		var target_y: float = lerpf(body_pivot.position.y - _recoil.y * 0.5, -_current_lift, 1.0 - exp(-22.0 * delta))
-		body_pivot.position = Vector2(_recoil.x + jitter.x, target_y + _recoil.y * 0.5 + jitter.y)
+		# Numa AÇÃO a pose é autorada quadro a quadro (curva de act), então o corpo
+		# segue direto: suavizar aqui fazia o alvo decair antes de o corpo chegar nele
+		# — a afundada do golpe simplesmente não aparecia na tela.
+		# Na locomoção o amortecimento continua, que é o que dá o balanço do passo.
+		var target_y: float
+		var target_x: float
+		if is_action_active:
+			target_y = -_current_lift
+			target_x = _current_push
+		else:
+			target_y = lerpf(body_pivot.position.y - _recoil.y * 0.5, -_current_lift, 1.0 - exp(-22.0 * delta))
+			target_x = lerpf(body_pivot.position.x, _current_push, 1.0 - exp(-30.0 * delta))
+		body_pivot.position = Vector2(target_x + _recoil.x + jitter.x, target_y + _recoil.y * 0.5 + jitter.y)
 
 		var breath: float = 1.0
 		if not is_moving and not is_action_active:
@@ -619,8 +643,9 @@ func tick(delta: float, is_moving: bool, is_action_active: bool, extra_scale: Ve
 		else:
 			entity_material.set_shader_parameter("smear_alpha", 0.0)
 
-		# Micro-sway acima da cintura
-		if _current_sway_px > 0.001 and not is_action_active:
+		# Micro-sway acima da cintura — vale TAMBÉM durante a ação: é o que dá
+		# continuidade orgânica à capa e ao cabelo no meio da conjuração.
+		if _current_sway_px > 0.001:
 			var f_size := _current_frame_size()
 			var sw_uv: float = _current_sway_px / maxf(f_size.x, 1.0)
 			entity_material.set_shader_parameter("sway_amount", sw_uv)

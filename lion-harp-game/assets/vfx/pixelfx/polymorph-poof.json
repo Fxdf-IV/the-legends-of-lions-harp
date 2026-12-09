@@ -1,232 +1,1359 @@
 {
  "frames": [
   {
-   "filename": "polymorph-poof 0.png",
+   "filename": "polymorph-poof 0",
    "frame": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
-   },
-   "duration": 83
+   "duration": 56
   },
   {
-   "filename": "polymorph-poof 1.png",
+   "filename": "polymorph-poof 1",
    "frame": {
-    "x": 64,
+    "x": 260,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
-   },
-   "duration": 83
+   "duration": 56
   },
   {
-   "filename": "polymorph-poof 2.png",
+   "filename": "polymorph-poof 2",
    "frame": {
-    "x": 128,
+    "x": 520,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
-   },
-   "duration": 83
+   "duration": 56
   },
   {
-   "filename": "polymorph-poof 3.png",
+   "filename": "polymorph-poof 3",
    "frame": {
-    "x": 0,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 780,
+    "y": 0,
+    "w": 260,
+    "h": 176
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
-   },
-   "duration": 83
+   "duration": 56
   },
   {
-   "filename": "polymorph-poof 4.png",
+   "filename": "polymorph-poof 4",
    "frame": {
-    "x": 64,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 1040,
+    "y": 0,
+    "w": 260,
+    "h": 176
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
-   },
-   "duration": 83
+   "duration": 56
   },
   {
-   "filename": "polymorph-poof 5.png",
+   "filename": "polymorph-poof 5",
    "frame": {
-    "x": 128,
-    "y": 64,
-    "w": 64,
-    "h": 64
+    "x": 1300,
+    "y": 0,
+    "w": 260,
+    "h": 176
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
-   },
-   "duration": 83
+   "duration": 56
   },
   {
-   "filename": "polymorph-poof 6.png",
+   "filename": "polymorph-poof 6",
    "frame": {
-    "x": 0,
-    "y": 128,
-    "w": 64,
-    "h": 64
+    "x": 1560,
+    "y": 0,
+    "w": 260,
+    "h": 176
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
-   },
-   "duration": 83
+   "duration": 56
   },
   {
-   "filename": "polymorph-poof 7.png",
+   "filename": "polymorph-poof 7",
    "frame": {
-    "x": 64,
-    "y": 128,
-    "w": 64,
-    "h": 64
+    "x": 1820,
+    "y": 0,
+    "w": 260,
+    "h": 176
    },
    "rotated": false,
    "trimmed": false,
    "spriteSourceSize": {
     "x": 0,
     "y": 0,
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
    "sourceSize": {
-    "w": 64,
-    "h": 64
+    "w": 260,
+    "h": 176
    },
-   "pivot": {
-    "x": 0.5,
-    "y": 0.5
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 8",
+   "frame": {
+    "x": 0,
+    "y": 176,
+    "w": 260,
+    "h": 176
    },
-   "duration": 83
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 9",
+   "frame": {
+    "x": 260,
+    "y": 176,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 10",
+   "frame": {
+    "x": 520,
+    "y": 176,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 11",
+   "frame": {
+    "x": 780,
+    "y": 176,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 12",
+   "frame": {
+    "x": 1040,
+    "y": 176,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 13",
+   "frame": {
+    "x": 1300,
+    "y": 176,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 14",
+   "frame": {
+    "x": 1560,
+    "y": 176,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 15",
+   "frame": {
+    "x": 1820,
+    "y": 176,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 16",
+   "frame": {
+    "x": 0,
+    "y": 352,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 17",
+   "frame": {
+    "x": 260,
+    "y": 352,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 18",
+   "frame": {
+    "x": 520,
+    "y": 352,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 19",
+   "frame": {
+    "x": 780,
+    "y": 352,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 20",
+   "frame": {
+    "x": 1040,
+    "y": 352,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 21",
+   "frame": {
+    "x": 1300,
+    "y": 352,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 22",
+   "frame": {
+    "x": 1560,
+    "y": 352,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 23",
+   "frame": {
+    "x": 1820,
+    "y": 352,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 24",
+   "frame": {
+    "x": 0,
+    "y": 528,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 25",
+   "frame": {
+    "x": 260,
+    "y": 528,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 26",
+   "frame": {
+    "x": 520,
+    "y": 528,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 27",
+   "frame": {
+    "x": 780,
+    "y": 528,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 28",
+   "frame": {
+    "x": 1040,
+    "y": 528,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 29",
+   "frame": {
+    "x": 1300,
+    "y": 528,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 30",
+   "frame": {
+    "x": 1560,
+    "y": 528,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 31",
+   "frame": {
+    "x": 1820,
+    "y": 528,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 32",
+   "frame": {
+    "x": 0,
+    "y": 704,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 33",
+   "frame": {
+    "x": 260,
+    "y": 704,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 34",
+   "frame": {
+    "x": 520,
+    "y": 704,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 35",
+   "frame": {
+    "x": 780,
+    "y": 704,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 36",
+   "frame": {
+    "x": 1040,
+    "y": 704,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 37",
+   "frame": {
+    "x": 1300,
+    "y": 704,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 38",
+   "frame": {
+    "x": 1560,
+    "y": 704,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 39",
+   "frame": {
+    "x": 1820,
+    "y": 704,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 40",
+   "frame": {
+    "x": 0,
+    "y": 880,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 41",
+   "frame": {
+    "x": 260,
+    "y": 880,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 42",
+   "frame": {
+    "x": 520,
+    "y": 880,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 43",
+   "frame": {
+    "x": 780,
+    "y": 880,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 44",
+   "frame": {
+    "x": 1040,
+    "y": 880,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 45",
+   "frame": {
+    "x": 1300,
+    "y": 880,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 46",
+   "frame": {
+    "x": 1560,
+    "y": 880,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 47",
+   "frame": {
+    "x": 1820,
+    "y": 880,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 48",
+   "frame": {
+    "x": 0,
+    "y": 1056,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 49",
+   "frame": {
+    "x": 260,
+    "y": 1056,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 50",
+   "frame": {
+    "x": 520,
+    "y": 1056,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 51",
+   "frame": {
+    "x": 780,
+    "y": 1056,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 52",
+   "frame": {
+    "x": 1040,
+    "y": 1056,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 53",
+   "frame": {
+    "x": 1300,
+    "y": 1056,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 54",
+   "frame": {
+    "x": 1560,
+    "y": 1056,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 55",
+   "frame": {
+    "x": 1820,
+    "y": 1056,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 56",
+   "frame": {
+    "x": 0,
+    "y": 1232,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 57",
+   "frame": {
+    "x": 260,
+    "y": 1232,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 58",
+   "frame": {
+    "x": 520,
+    "y": 1232,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
+  },
+  {
+   "filename": "polymorph-poof 59",
+   "frame": {
+    "x": 780,
+    "y": 1232,
+    "w": 260,
+    "h": 176
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 176
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 176
+   },
+   "duration": 56
   }
  ],
  "meta": {
-  "app": "pixellab-vfx-workbench",
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
   "image": "polymorph-poof.png",
   "format": "RGBA8888",
+  "size": {
+   "w": 2080,
+   "h": 1408
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "polymorph-poof",
+    "from": 0,
+    "to": 59,
+    "direction": "forward"
+   }
+  ],
   "pixelfx": {
-   "id": "edwin/polymorph-poof",
-   "name": "polymorph-poof",
-   "fps": 12,
+   "id": "explosions/smoke-bomb",
+   "name": "Smoke bomb",
+   "fps": 18,
    "loop": false,
-   "frames": 8,
+   "frames": 60,
    "frameSize": [
-    64,
-    64
+    260,
+    176
    ],
    "pivot": [
-    32,
-    32
-   ]
+    130,
+    156
+   ],
+   "columns": 8
   }
  }
 }

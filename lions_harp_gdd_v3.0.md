@@ -144,7 +144,7 @@ Cada herói carrega a Ultimate de forma diferente, reforçando sua identidade de
 
 ## 5. Heróis — Kits Detalhados
 
-O jogo completo prevê os cinco heróis abaixo, com disponibilidade e desbloqueios a definir pela progressão da Taverna. O protótipo e a demo utilizam somente Azlan. Todos os heróis previstos serão personagens 3D com animação esquelética.
+O jogo completo prevê os cinco heróis abaixo, com disponibilidade e desbloqueios a definir pela progressão da Taverna. A build jogável atual libera **Azlan** e **Edwin** (`RunData.PLAYABLE_HEROES`), mantendo Kael, Aldric e Elara em espera até definição final com o autor. Todos os heróis previstos para pós-demo terão versão 3D com animação esquelética.
 
 | 1. Azlan<br>Leonino Fighter  ·  Atributos Primários: FOR / DEX |  |
 | --- | --- |
