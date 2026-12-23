@@ -123,7 +123,7 @@ static func attack_anim_for_move(is_dwarf: bool, move: ComboMove, _spell_id: Str
 
 
 static func skill_anim_for_active(is_dwarf: bool, dir: String) -> String:
-	return ("dwarf_attack_" if is_dwarf else "cast_slam_") + dir
+	return ("dwarf_attack_" if is_dwarf else "attack_") + dir
 
 
 static func build_anim_profile(is_dwarf: bool = false) -> CharacterAnimProfile:

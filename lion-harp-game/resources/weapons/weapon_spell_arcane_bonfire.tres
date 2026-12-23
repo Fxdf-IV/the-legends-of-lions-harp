@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2_cm")
-body_animation = "cast_slam"
+body_animation = "cast_throw"
 weapon_animation = "spell/arcane_bonfire"
 duration = 0.45
 damage_frame = 9
@@ -26,7 +26,7 @@ damage_multiplier = 1.20
 
 [sub_resource type="Resource" id="m2"]
 script = ExtResource("2_cm")
-body_animation = "cast_slam"
+body_animation = "cast_lunge"
 weapon_animation = "spell/arcane_bonfire"
 duration = 0.54
 damage_frame = 11

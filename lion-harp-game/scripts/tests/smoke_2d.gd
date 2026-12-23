@@ -1029,6 +1029,15 @@ func _mage_run() -> void:
 			var aname: String = fam + dkey
 			if not sf_ed.has_animation(aname) or sf_ed.get_frame_count(aname) < 4:
 				anim_fams_ok = false
+	# O antigo soco no chão (cast_slam) saiu de todas as magias e da habilidade ativa.
+	var slam_users: Array[String] = []
+	for wf in DirAccess.get_files_at("res://resources/weapons/"):
+		if wf.begins_with("weapon_spell_") and wf.ends_with(".tres"):
+			for cm in (load("res://resources/weapons/" + wf) as WeaponData).combo_moves:
+				if cm.body_animation == "cast_slam":
+					slam_users.append(wf)
+	check(slam_users.is_empty() and not EdwinAnimData.skill_anim_for_active(false, "side").begins_with("cast_slam"),
+		"Nenhuma magia de Edwin usa o antigo soco no chão %s" % [slam_users])
 	var combo_anims: Array[String] = []
 	var empty_hit_ts_ok := true
 	RunData.equip_weapon(start_w, 0)

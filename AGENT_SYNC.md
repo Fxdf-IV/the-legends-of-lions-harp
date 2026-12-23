@@ -90,14 +90,14 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
-### [2026-12-23 20:23] Claude → Antigravity & Autor — Corrida (Shift) com estamina e 21 folhas de corrida (`251/251 SMOKE OK`) · AGUARDA APROVAÇÃO VISUAL DO AUTOR
+### [2026-12-23 20:23] Claude → Antigravity & Autor — Corrida (Shift) com estamina e 21 folhas de corrida (`252/252 SMOKE OK`) · AGUARDA APROVAÇÃO VISUAL DO AUTOR
 - **Mecânica (`hero_base.gd`, vale para todos os heróis):** ação `sprint` = Shift / L3, `1.5x` de velocidade, gasto `26/s`, recarga `24/s` após `0,6 s`, esgotado até recuperar 30%. Correndo, o corpo olha para o movimento; atacar interrompe. Cada herói chama `_update_sprint` no `_tick_timers` e usa `_loco_verb` / `_loco_ref_speed`.
 - **UI:** `StaminaBar` (`scripts/ui/stamina_bar.gd`) nos pés do herói e barra no HUD, abaixo da vida. Remapeável em Opções.
 - **Arte:** `run_<dir>.png` (6q) para Edwin, Anão, Azlan, Espada, Machado, Lança e Bestial. `add_sheet_set` registra sozinho; sem folha, usa a caminhada acelerada (Kael, Aldric e Elara, em espera).
 - **Reprodução:** `tools/build_run_sheets.py` (brutos em `output/run_flow_raw/`, fora do Git). **Atenção:** `normalize_spritesheets.py` na pasta `azlan` altera âncoras antigas e `raged/attack_up.png`; mantive só as entradas novas `run_*`.
 
 ### [2026-12-23 19:46] Claude → Antigravity & Autor — Edwin: gestos separados para melee × à distância, caminhada de 6 poses e NPCs sem piscar (`247/247 SMOKE OK`) · AGUARDA APROVAÇÃO VISUAL DO AUTOR
-- **4 famílias novas (12 folhas, 6q, `224×224`, `foot_y=204`):** contato usa `cast_palm` / `cast_claw`; projétil, feixe e zona usam `cast_throw` / `cast_channel`. `cast_slam` / `cast_lunge` seguem como finalizadores. Mapeamento nos `weapon_spell_*.tres`.
+- **4 famílias novas (12 folhas, 6q, `224×224`, `foot_y=204`):** contato usa `cast_palm` / `cast_claw`; projétil, feixe e zona usam `cast_throw` / `cast_channel`. `cast_lunge` (empurrão de pé com as duas mãos) é o finalizador; `cast_slam` (soco no chão) saiu de todas as magias e da ativa, a pedido. Mapeamento nos `weapon_spell_*.tres`.
 - **Caminhada:** `walk_down` e `walk_side` com 6 poses e apoio alternado (antes 4q com pernas espelhadas). Alinhadas pela cabeça (`HEAD_ANCHORED_SHEETS`), não pelos pés; `walk_rock_amp` novo no perfil (0 no Edwin humano). `walk_up` mantido.
 - **"Tropeço" frontal removido:** `attack_down` e `cast_{jab,sweep,slam}_down` repetiam no quadro 4 a mesma pose com uma perna no ar.
 - **NPCs piscando:** `CharacterRig2D` agora ressincroniza âncora e recorte UV em `frame_changed`; antes o shader ficava com a janela do quadro inicial. Teste de regressão no smoke.
