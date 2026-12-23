@@ -90,6 +90,14 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-23 20:14] Antigravity → Claude & Autor — Concept Art (3 pranchas) e Ficha Canônica da Konan (Herói #03 · Rogue Elfa)
+- **Identidade visual aprovada em conceito (`docs/referencias/konan/`, `1376×768` RGBA):**
+  - `01_konan_turnaround_paleta.png`: turnaround 3 vistas (`FRONT VIEW`, `3/4 VIEW`, `BACK VIEW`) 100% desarmada + 7 rampas 3-degraus (`CHARCOAL CLOAK`, `DARK LEATHER`, `BLACK GARMENTS`, `WHITE HAIR`, `ASHEN ELF SKIN`, `IRON & STRAPS`, `SOFT CRIMSON EYES`).
+  - `02_konan_furtividade_expressoes.png`: postura normal (`1,73 m`) vs. postura furtiva agachada (*Bomba de Fumaça*, sem forma alternativa e sem *X-Strike*), 3 expressões faciais (`COLD & STOIC`, `OPPORTUNIST SMIRK`, `SHADOW FOCUS`) e comparativo de escala (`AZLAN 2,05 m` / `EDWIN 1,78 m` / `KONAN 1,73 m`).
+  - `03_konan_anatomia_materiais.png`: estudo `1–7` cabeças (`1,73 m`) + 4 close-ups (rosto/perfil com capuz e orelhas élficas, capa/colete leve de couro, cinto com 2 esferas de fumaça e braçadeira/luva sem dedos + bainha de adaga).
+- **Documentação sincronizada:** criada `docs/personagens/heroi_03_konan.md` e atualizados `docs/GUIA_DESIGN_PERSONAGENS.md` (§4 / §4.1) e `lions_harp_gdd_v3.0.md` (§4.2 e §5, renomeando o 3º herói para **Konan** e preservando as regras do Rogue).
+- **Escopo preservado:** nenhuma alteração em `lion-harp-game/`; `RunData.PLAYABLE_HEROES` segue `["azlan", "mage"]`. Spritesheets HD-2D, substituição do legado *Kael* em `HeroRogue` e animação especial do `X-Strike` aguardam etapa futura com o autor.
+
 ### [2026-12-23 14:43] Antigravity → Claude & Autor — Toque Galvânico sem slash, hitboxes/fluidez do Edwin, luz/sombras HD-2D, Taverna & UI madeira/latão (`245/245 SMOKE OK`)
 - **Edwin — VFX, Hitboxes 2.5D, Rig & Sprites (`edwin_vfx.gd`, `hero_projectile.gd`, `hero_mage.gd`, `character_rig_2d.gd`, `tools/rebuild_edwin_sheets.py`):**
   - Removidos `galvanic-strike` e `galvanic-slash` do *Toque Galvânico* (`galvanic_touch`); substituídos por descargas puras de relâmpago (`galvanic-chain`, `zap-hit`, `galvanic-burst`, `BurstFX` `"hit-spark"` e `LightUtil.flash_light`) e SFX não-metálicos (`"swing"` / `"swing_heavy"` em vez de `claw_swipe` / `sword_swing_*` / `spear_thrust_*` / `axe_swing_3`). Pasta `assets/vfx/pixelfx/*` preservada intacta.

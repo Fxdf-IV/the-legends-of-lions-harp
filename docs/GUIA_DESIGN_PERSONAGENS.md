@@ -114,7 +114,7 @@ Baseada na medição pixel a pixel dos `13.383 px` opacos do sprite frontal ofic
 
 ## 4. Padrão & Template para os Próximos Personagens
 
-Os demais heróis previstos no GDD (*Rogue*, *Paladino* e *Clérigo*) tiveram suas antigas artes suspensas para serem **redesenhados do zero sob este guia junto com o autor**. Até o momento, apenas **Azlan** (âncora de escala e acabamento) e **Edwin** estão definidos:
+Os demais heróis previstos no GDD (*Paladino* e *Clérigo*) tiveram suas antigas artes suspensas para serem **redesenhados do zero sob este guia junto com o autor**. Até o momento, **Azlan** (âncora de escala e acabamento), **Edwin** e **Konan** (*concept art* concluída; sprites HD-2D futuros) estão definidos:
 
 ### 4.1 Elenco Definido até o Momento (Régua de Escala Relativa)
 
@@ -122,6 +122,7 @@ Os demais heróis previstos no GDD (*Rogue*, *Paladino* e *Clérigo*) tiveram su
 |---|---|---|---|---|---|
 | **Azlan** *(Base)* | Leonino Fighter | **2,05 m** (`100%`) | Mesomorfo pesado | Juba ampla + ombreiras 3 placas + tabardo | Carmesim `#6D0C12` / Olhos Ciano `#5DD1BB` |
 | **Edwin** | Humano Mago de Magia Selvagem ([ficha](personagens/heroi_02_edwin.md)) | **1,78 m** (`~1,30 m` Anão) | Esguio-atlético (~30 anos) | Capa vermelha desbotada + couro leve + tomo + poções | Terracota Desbotado `#823B35` / Arcano `#9B6DFF` |
+| **Konan** *(Concept)* | Elfa Assassina de Sombras ([ficha](personagens/heroi_03_konan.md)) | **1,73 m** (`~84%` de Azlan) | Esguio-atlético ágil | Capuz escuro vestido + rosto exposto + cabelo branco + couro leve | Cabelo Branco `#CDD4DE` (monocromática) / Olhos Carmesim Leve `#A33944` |
 
 *(Novos personagens futuros devem ser adicionados nesta tabela apenas após aprovação do autor.)*
 

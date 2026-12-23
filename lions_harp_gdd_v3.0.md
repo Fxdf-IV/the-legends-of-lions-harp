@@ -132,7 +132,7 @@ Cada herói carrega a Ultimate de forma diferente, reforçando sua identidade de
 | --- | --- | --- |
 | Azlan (Fighter) | Abates e alternâncias após dano válido; impedir carga ao alternar parado. | Reforça a mecânica de troca de armas |
 | Edwin (Mago de Magia Selvagem) | Acúmulos de Mana gerados pela Passiva | Loop perfeito com o Fluxo Arcano |
-| Rogue (Assassino) | Críticos e ataques pelas costas | Incentiva posicionamento ativo |
+| Konan (Elfa Rogue / Assassina) | Críticos e ataques pelas costas | Incentiva posicionamento ativo |
 | Paladino (Tanque) | Dano recebido (não abates) | Recompensa ficar no front — identidade de tanque |
 | Clérigo (Suporte) | Curas realizadas + dano ao alvo marcado | Equilibra as duas funções do herói |
 
@@ -144,7 +144,7 @@ Cada herói carrega a Ultimate de forma diferente, reforçando sua identidade de
 
 ## 5. Heróis — Kits Detalhados
 
-O jogo completo prevê os cinco heróis abaixo, com disponibilidade e desbloqueios a definir pela progressão da Taverna. A build jogável atual libera **Azlan** e **Edwin** (`RunData.PLAYABLE_HEROES`), mantendo Kael, Aldric e Elara em espera até definição final com o autor. Todos os heróis previstos para pós-demo terão versão 3D com animação esquelética.
+O jogo completo prevê os cinco heróis abaixo, com disponibilidade e desbloqueios a definir pela progressão da Taverna. A build jogável atual libera **Azlan** e **Edwin** (`RunData.PLAYABLE_HEROES`), mantendo **Konan** (*concept art* canônica definida em `docs/personagens/heroi_03_konan.md`, aguardando implementação visual e substituição do placeholder legado *Kael*), Aldric e Elara em espera até definição final com o autor. Todos os heróis previstos para pós-demo terão versão 3D com animação esquelética.
 
 | 1. Azlan<br>Leonino Fighter  ·  Atributos Primários: FOR / DEX |  |
 | --- | --- |
@@ -164,7 +164,7 @@ O jogo completo prevê os cinco heróis abaixo, com disponibilidade e desbloquei
 | Ultimate | Surto de Magia Selvagem — Sorteia 1 entre 5 efeitos (trava de 1× por run para Anão): Chuva de Meteoros (26,33%), Rajada Prismática (26,33%), Ignição Espontânea & Reflexos (25,00%), Engasgo de Graxa & Mísseis Erráticos (19,33%) ou Polimorfia Selvagem: Anão (3,00%, transforma Edwin em um anão estressado com hurtbox ~28% menor mantendo 100% seu kit normal de magias). Carga: acúmulos de Mana. |
 | Design | Canhão de vidro caótico e versátil. Ensina posicionamento por ter pouca defesa, com surtos de alto impacto e improviso tático. Nível de habilidade: Baixo-Médio. |
 
-| 3. Rogue<br>Assassino de Sombras  ·  Atributos Primários: DEX / FOR |  |
+| 3. Konan<br>Elfa Assassina de Sombras (Rogue)  ·  Atributos Primários: DEX / FOR |  |
 | --- | --- |
 | Atributos | FOR ↑  DEX ↑↑↑  CON —  INT —  WIS ↑  CHA — |
 | Dash | Passo de Sombra — Dash de longa distância com 2 cargas iniciais. Escala com DEX (distância e recarga de carga). |
