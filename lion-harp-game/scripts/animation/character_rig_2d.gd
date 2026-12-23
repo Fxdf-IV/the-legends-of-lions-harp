@@ -133,6 +133,9 @@ func setup(p_profile: CharacterAnimProfile) -> void:
 	entity_material = EnvUtil.make_entity_material()
 	sprite.material = entity_material
 	body_pivot.add_child(sprite)
+	# Animações que rodam sozinhas (NPCs) trocam de quadro fora do set_locomotion: sem
+	# ressincronizar, o shader recorta pela janela UV do quadro antigo e o sprite pisca.
+	sprite.frame_changed.connect(sync_frame_anchor)
 
 	_walk_t = randf() * TAU
 	if profile.anchors_path != "":
@@ -311,6 +314,11 @@ func add_sheet_set(prefix: String, dir_path: String, walk_fps: float, atk_fps: f
 		sf.set_animation_loop(back_name, true)
 		_copy_anim_frames(back_name, walk_name, true)
 
+		# Corrida: folha própria run_<dir>.png; sem ela, a caminhada acelerada
+		var run_path: String = dir_path + "run_%s.png" % dir
+		var has_run: bool = ResourceLoader.exists(run_path)
+		add_single_anim(prefix + "run_" + dir, run_path if has_run else "", RUN_FPS if has_run else walk_fps * 1.35, true, walk_name, 6)
+
 		if atk_tex != null:
 			_register_sheet_frames(atk_name, atk_tex, atk_path, n_cols)
 		elif sf.get_frame_count(walk_name) > 0:
@@ -334,7 +342,7 @@ func add_single_anim(anim_name: String, tex_path: String, fps: float, loop: bool
 	sf.add_animation(anim_name)
 	sf.set_animation_speed(anim_name, fps)
 	sf.set_animation_loop(anim_name, loop)
-	var tex: Texture2D = load(tex_path)
+	var tex: Texture2D = load(tex_path) if tex_path != "" else null
 	if tex != null:
 		var n_cols: int = cols if cols > 0 else profile.default_cols
 		_register_sheet_frames(anim_name, tex, tex_path, n_cols)
@@ -506,6 +514,9 @@ func trigger_hit_flash(color: Color, duration: float = 0.12) -> void:
 	_hit_flash = _hit_flash_dur
 
 
+const RUN_FPS: float = 14.0
+
+
 func set_locomotion(anim_name: String, speed_scale: float, is_moving: bool, is_backpedaling: bool, velocity: Vector2, move_speed_ref: float, boost_mult: float = 1.0, flip_override: int = -1) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
@@ -519,6 +530,9 @@ func set_locomotion(anim_name: String, speed_scale: float, is_moving: bool, is_b
 		var n_frames: int = maxi(sprite.sprite_frames.get_frame_count(sprite.animation), 1)
 		if n_frames > 1:
 			var cyc: float = fposmod((float(sprite.frame) + sprite.frame_progress) / float(n_frames), 1.0)
+			# Folhas de corrida já trazem salto e inclinação desenhados
+			var drawn: float = 0.3 if anim_name.contains("run_") and n_frames >= 6 else 1.0
+			boost_mult *= drawn
 			var amp: float = (profile.backpedal_bob_amp if is_backpedaling else profile.walk_bob_amp) * boost_mult
 			_current_lift = absf(sin(cyc * TAU)) * amp
 			var step: int = int(floor(cyc * 2.0)) % 2
@@ -528,7 +542,7 @@ func set_locomotion(anim_name: String, speed_scale: float, is_moving: bool, is_b
 				step_triggered.emit(step)
 			var vx: float = clampf(velocity.x / maxf(move_speed_ref, 1.0), -1.0, 1.0)
 			var l_amp: float = (profile.backpedal_lean_amp if is_backpedaling else profile.walk_lean_amp) * boost_mult
-			_current_lean = vx * l_amp + sin(cyc * TAU) * 0.016
+			_current_lean = vx * l_amp + sin(cyc * TAU) * profile.walk_rock_amp * drawn
 		else:
 			var amp_s: float = (profile.backpedal_bob_amp if is_backpedaling else profile.walk_bob_amp) * boost_mult
 			_current_lift = absf(sin(_walk_t * 2.6)) * amp_s

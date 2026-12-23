@@ -1417,6 +1417,8 @@ func _update_hints() -> void:
 		_hint_once("move", "WASD para mover · o mouse mira · clique (ou segure) para atacar em combo.", 6.0)
 	if t > 9.0:
 		_hint_once("dash", "[%s] %s: mobilidade com invulnerabilidade." % [GameManager.describe_action("dash"), String(hm["dash"])], 5.0)
+	if t > 15.0:
+		_hint_once("sprint", "Segure [%s] para correr. A corrida gasta estamina." % GameManager.describe_action("sprint"), 5.0)
 	if t > 22.0:
 		_hint_once("active", "[%s] %s: use sua Habilidade Ativa tática contra a horda." % [GameManager.describe_action("active_skill"), String(hm["active"])], 5.0)
 	if t > 50.0 and _chest.enabled:

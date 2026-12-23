@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2_cm")
-body_animation = "cast_sweep"
+body_animation = "cast_claw"
 weapon_animation = "spell/ember_cone"
 duration = 0.40
 damage_frame = 8
@@ -16,7 +16,7 @@ damage_multiplier = 1.05
 
 [sub_resource type="Resource" id="m1"]
 script = ExtResource("2_cm")
-body_animation = "cast_jab"
+body_animation = "cast_palm"
 weapon_animation = "spell/ember_cone"
 duration = 0.41
 damage_frame = 8

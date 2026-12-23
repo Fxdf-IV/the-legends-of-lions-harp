@@ -12,6 +12,7 @@ var _portrait_frame: PanelContainer
 var _tex_portrait_normal: Texture2D
 var _tex_portrait_raged: Texture2D
 var _hp_bar: ProgressBar
+var _stamina_bar: ProgressBar
 var _hp_trail_bar: ProgressBar
 var _shield_bar: ProgressBar
 var _hp_trail_val: float = 1.0
@@ -410,6 +411,10 @@ func _build() -> void:
 	_shield_bar.value = 0.0
 	_shield_bar.visible = false
 	hp_stack.add_child(_shield_bar)
+
+	_stamina_bar = UIKit.bar(StaminaBar.COL_READY, Vector2(248, 7))
+	_stamina_bar.value = 1.0
+	hp_vb.add_child(_stamina_bar)
 
 	# Faixa âmbar de XP integrada ao cluster do herói (sem faixa fria cruzando o topo da tela)
 	_xp_bar = UIKit.bar(Color(0.92, 0.66, 0.20), Vector2(248, 8))
@@ -810,6 +815,9 @@ func _process(delta: float) -> void:
 	# Retrato, HP + trailing bar, XP, nível e status
 	var hp_frac: float = clampf(RunData.hp / maxf(1.0, RunData.max_hp), 0.0, 1.0)
 	_hp_bar.value = hp_frac
+	if hero != null and is_instance_valid(hero):
+		_stamina_bar.value = hero.get_stamina_frac()
+		_stamina_bar.modulate = Color(1.5, 0.55, 0.4) if hero.stamina_exhausted else Color.WHITE
 	if _hp_trail_val < hp_frac:
 		_hp_trail_val = hp_frac
 	else:

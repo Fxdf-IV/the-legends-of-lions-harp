@@ -15,6 +15,7 @@ extends Resource
 @export_group("Locomoção & Idle")
 @export var walk_bob_amp: float = 3.0
 @export var walk_lean_amp: float = 0.09
+@export var walk_rock_amp: float = 0.016  # balanço lateral por passo
 @export var backpedal_bob_amp: float = 2.4
 @export var backpedal_lean_amp: float = -0.045
 @export var idle_breath_amp: float = 0.016

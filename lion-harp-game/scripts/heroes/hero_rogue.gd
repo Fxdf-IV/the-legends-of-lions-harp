@@ -199,8 +199,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		is_backpedaling = false
 	else:
-		var spd: float = move_speed * RunData.get_move_speed_mult() * (1.22 if is_stealthed() else 1.0)
-		is_backpedaling = combat_enabled and move_in.length() > 0.1 and move_in.normalized().dot(Vector2.from_angle(facing_angle)) < -0.25
+		var spd: float = move_speed * get_sprint_mult() * RunData.get_move_speed_mult() * (1.22 if is_stealthed() else 1.0)
+		is_backpedaling = combat_enabled and not is_sprinting and move_in.length() > 0.1 and move_in.normalized().dot(Vector2.from_angle(facing_angle)) < -0.25
 		if is_backpedaling:
 			spd *= BACKPEDAL_SPEED_MULT
 		var target_vel: Vector2 = move_in.normalized() * spd if move_in.length() > 0.1 else Vector2.ZERO
@@ -225,6 +225,7 @@ func _process(delta: float) -> void:
 
 
 func _tick_timers(delta: float) -> void:
+	_update_sprint(delta)
 	_iframes = maxf(0.0, _iframes - delta)
 	active_cd = maxf(0.0, active_cd - delta)
 	_switch_cd = maxf(0.0, _switch_cd - delta)
@@ -276,7 +277,7 @@ func _animate(delta: float) -> void:
 		if dashing:
 			_update_direction_25d(_dash_dir, true, true)
 		else:
-			_update_direction_25d(Vector2.from_angle(facing_angle), true, false)
+			_update_direction_25d(_loco_facing_vec(), true, false)
 	elif moving or dashing:
 		_update_direction_25d(velocity, false, false)
 
@@ -296,8 +297,8 @@ func _animate(delta: float) -> void:
 			_ghost_t = 0.025
 			_rig.spawn_ghost(get_parent(), global_position, Color(0.45, 0.92, 0.72, 0.45), 0.18, -1.0)
 	else:
-		var loco_anim: String = "rogue_" + (("walkback_" if is_backpedaling else "walk_") if moving else "idle_") + _facing_dir
-		var spd_ratio: float = clampf(velocity.length() / maxf(move_speed * (BACKPEDAL_SPEED_MULT if is_backpedaling else 1.0), 1.0), 0.75, 1.45)
+		var loco_anim: String = "rogue_" + _loco_verb(moving) + _facing_dir
+		var spd_ratio: float = clampf(velocity.length() / _loco_ref_speed(), 0.75, 1.45)
 		_rig.set_locomotion(loco_anim, spd_ratio, moving, is_backpedaling, velocity, move_speed, 1.25 if is_stealthed() else 1.0, -1)
 
 	var tint := Color.WHITE

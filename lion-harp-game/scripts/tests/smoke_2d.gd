@@ -119,6 +119,14 @@ func _run() -> void:
 	check(tavern._trophies.size() == 3, "Taverna exibe parede com 3 placas de troféus de chefes")
 	tavern._talk_to_borin(tavern.hero)
 	check(tavern._hint_label.text.begins_with("Borin:"), "Borin responde com diálogo contextual")
+	var npc_uv_ok := true
+	for npc_rig: CharacterRig2D in [tavern._borin_rig, tavern._garrett_rig]:
+		for nf in range(4):
+			npc_rig.sprite.frame = nf
+			var uvb: Vector2 = npc_rig.entity_material.get_shader_parameter("frame_uv_bounds")
+			if not uvb.is_equal_approx(Vector2(nf * 0.25, (nf + 1) * 0.25)):
+				npc_uv_ok = false
+	check(npc_uv_ok, "NPCs da Taverna não piscam: recorte do shader acompanha os 4 quadros")
 	tavern._talk_to_garrett(tavern.hero)
 	check(tavern._hint_label.text.begins_with("Garrett:"), "Garrett responde com diálogo contextual")
 	tavern._open_station_panel(tavern.hero, "kitchen")
@@ -325,6 +333,52 @@ func _make_dungeon() -> Node:
 	return d
 
 
+# Correr (Shift): mais rápido que andar, gasta estamina, para ao esgotar e recarrega.
+func _check_sprint(h: HeroBase, who: String) -> void:
+	var from: Vector2 = h.global_position
+	h._cancel_attack()
+	h._combo.cancel(true)
+	h.stamina = HeroBase.STAMINA_MAX
+	h.stamina_exhausted = false
+	Input.action_press("move_right")
+	var speeds: Array[float] = []
+	var run_anim: bool = false
+	for run_on in [false, true]:
+		if run_on:
+			Input.action_press("sprint")
+		for _i in range(24):
+			h._iframes = 5.0
+			await get_tree().physics_frame
+		speeds.append(h._move_vel.length())
+		run_anim = "run_" in String(h._rig.sprite.animation)
+	var drained: bool = h.stamina < HeroBase.STAMINA_MAX - 5.0
+	h.stamina = 0.1
+	for _i in range(6):
+		await get_tree().physics_frame
+	var stopped: bool = h.stamina_exhausted and not h.is_sprinting and not ("run_" in String(h._rig.sprite.animation))
+	Input.action_release("sprint")
+	Input.action_release("move_right")
+	for _i in range(150):
+		h._iframes = 5.0
+		await get_tree().physics_frame
+	var recovered: bool = not h.stamina_exhausted and h.stamina > HeroBase.STAMINA_MAX * HeroBase.STAMINA_RECOVER_FRAC
+	h.global_position = from
+	h.stamina = HeroBase.STAMINA_MAX
+	check(speeds[1] > speeds[0] * 1.35 and run_anim and drained and stopped and recovered,
+		"%s corre no Shift (%.0f → %.0f px/s), gasta estamina, para ao esgotar e recupera" % [who, speeds[0], speeds[1]])
+
+
+func _check_run_sheets(h: HeroBase, prefixes: Array, who: String) -> void:
+	var ok: bool = true
+	for pfx in prefixes:
+		for dir in ["down", "side", "up"]:
+			var sf: SpriteFrames = h._rig.sprite.sprite_frames
+			var tex := sf.get_frame_texture(pfx + "run_" + dir, 0) as AtlasTexture
+			if sf.get_frame_count(pfx + "run_" + dir) != 6 or tex == null or not tex.atlas.resource_path.ends_with("run_%s.png" % dir):
+				ok = false
+	check(ok, "%s: corrida com folha própria de 6 quadros nas 3 direções" % who)
+
+
 func _pick_choice(d: Node, index: int) -> void:
 	d._choice._open = false
 	d._choice.visible = false
@@ -343,6 +397,9 @@ func _victory_run() -> void:
 	check(hero._rig != null and hero._rig.has_anchors(), "herói usa CharacterRig2D com anim_anchors.json")
 	check(hero._rig.get_weapon_tip_local("sword_atk_h_side", 1) != Vector2.ZERO, "CharacterRig2D expõe ponta real da lâmina (weapon_tip)")
 	check(d.hud != null and d.hud._radar != null, "HUD possui minimapa tático")
+
+	await _check_sprint(hero, "Azlan")
+	_check_run_sheets(hero, ["", "sword_", "axe_", "spear_", "raged_"], "Azlan (4 empunhaduras e Bestial)")
 
 	# Valida trava de direção para o mouse e penalidade de >= 30% ao andar de costas
 	hero.aim_locked = true
@@ -814,6 +871,25 @@ func _mage_run() -> void:
 	var near_hit: bool = not is_instance_valid(near_e) or near_e.hp < near_hp0
 	check(far_untouched and near_hit, "Toque Gelado só conecta em contato (360 px intacto, 74 px atingido)")
 
+	await _check_sprint(edwin, "Edwin")
+	_check_run_sheets(edwin, ["", "dwarf_"], "Edwin e Anão")
+
+	# Cone de Brasas: uma única labareda, presa ao corpo e nascendo fora da silhueta
+	var ember_ok := true
+	for ea in [0.0, PI * 0.25, PI * 0.5, PI, -PI * 0.5]:
+		for ci in range(3):
+			EdwinVFX.spawn_spell_fx(edwin.get_parent(), "ember_cone", edwin.global_position + Vector2.from_angle(ea) * 48.0 + Vector2(0, -44), ea, Vector2.ZERO, false, ci, edwin)
+		var live_n: int = 0
+		for ch_e in edwin.get_children():
+			if ch_e is AnimatedSprite2D and not ch_e.is_queued_for_deletion():
+				live_n += 1
+		var breath: Node2D = edwin.get_meta(EdwinVFX.EMBER_META) as Node2D
+		var clear_body: bool = absf(breath.position.x) >= 26.0 or breath.position.y >= -16.0 or breath.z_index < 0
+		if live_n != 1 or not clear_body:
+			ember_ok = false
+	EdwinVFX.stop_ember_breath(edwin)
+	check(ember_ok and not edwin.has_meta(EdwinVFX.EMBER_META), "Cone de Brasas: labareda única, presa a Edwin e sem atravessar o corpo")
+
 	# Raio Glacial é hitscan: acerta no mesmo quadro, sem tempo de viagem
 	var ray_w: WeaponData = load("res://resources/weapons/weapon_spell_glacial_ray.tres")
 	RunData.equip_weapon(ray_w, 0)
@@ -948,11 +1024,20 @@ func _mage_run() -> void:
 	# ── Animações dedicadas por tipo/compasso, zero hitstop no vazio e Spell-Weaving ──
 	var anim_fams_ok := true
 	var sf_ed: SpriteFrames = edwin._rig.sprite.sprite_frames
-	for fam in ["attack_", "cast_jab_", "cast_sweep_", "cast_slam_"]:
+	for fam in ["attack_", "cast_jab_", "cast_sweep_", "cast_slam_", "cast_palm_", "cast_claw_", "cast_throw_", "cast_channel_"]:
 		for dkey in ["down", "side", "up"]:
 			var aname: String = fam + dkey
 			if not sf_ed.has_animation(aname) or sf_ed.get_frame_count(aname) < 4:
 				anim_fams_ok = false
+	# O antigo soco no chão (cast_slam) saiu de todas as magias e da habilidade ativa.
+	var slam_users: Array[String] = []
+	for wf in DirAccess.get_files_at("res://resources/weapons/"):
+		if wf.begins_with("weapon_spell_") and wf.ends_with(".tres"):
+			for cm in (load("res://resources/weapons/" + wf) as WeaponData).combo_moves:
+				if cm.body_animation == "cast_slam":
+					slam_users.append(wf)
+	check(slam_users.is_empty() and not EdwinAnimData.skill_anim_for_active(false, "side").begins_with("cast_slam"),
+		"Nenhuma magia de Edwin usa o antigo soco no chão %s" % [slam_users])
 	var combo_anims: Array[String] = []
 	var empty_hit_ts_ok := true
 	RunData.equip_weapon(start_w, 0)
@@ -1788,11 +1873,11 @@ func _edwin_assets_vfx_checks() -> void:
 	for dir in ["down", "up", "side"]:
 		if not rig.sprite.sprite_frames.has_animation("idle_" + dir) or rig.sprite.sprite_frames.get_frame_count("idle_" + dir) != 4:
 			anims_ok = false
-		if not rig.sprite.sprite_frames.has_animation("walk_" + dir) or rig.sprite.sprite_frames.get_frame_count("walk_" + dir) != 4:
+		if not rig.sprite.sprite_frames.has_animation("walk_" + dir) or rig.sprite.sprite_frames.get_frame_count("walk_" + dir) != (4 if dir == "up" else 6):
 			anims_ok = false
 		if not rig.sprite.sprite_frames.has_animation("dwarf_walk_" + dir) or rig.sprite.sprite_frames.get_frame_count("dwarf_walk_" + dir) != 4:
 			anims_ok = false
-		for atk_fam in ["attack_", "cast_jab_", "cast_sweep_", "cast_slam_"]:
+		for atk_fam in ["attack_", "cast_jab_", "cast_sweep_", "cast_slam_", "cast_palm_", "cast_claw_", "cast_throw_", "cast_channel_"]:
 			if not rig.sprite.sprite_frames.has_animation(atk_fam + dir) or rig.sprite.sprite_frames.get_frame_count(atk_fam + dir) != 6:
 				anims_ok = false
 		var exp_dwarf_atk: int = 4 if dir == "up" else 5
@@ -1800,7 +1885,7 @@ func _edwin_assets_vfx_checks() -> void:
 			anims_ok = false
 	var tip_ok: bool = rig.get_weapon_tip_local("attack_side", EdwinAnimData.get_impact_frame("attack_side")) != Vector2.ZERO
 	rig.queue_free()
-	check(anims_ok and tip_ok, "EdwinAnimData registra 36 animações (idle/walk 4q, 4 famílias humanas 6q / Anão 4-5q) e anim_anchors.json")
+	check(anims_ok and tip_ok, "EdwinAnimData registra 48 animações (idle 4q, walk 4-6q, 8 famílias humanas 6q / Anão 4-5q) e anim_anchors.json")
 
 	var tav_paths: Array[String] = [
 		"res://assets/sprites/game2d/tavern/npc_borin.png",

@@ -9,6 +9,13 @@ extends CharacterBody2D
 
 const HIT_IFRAMES: float = 0.5
 const BACKPEDAL_SPEED_MULT: float = 0.65
+# Corrida (segurar Shift): rápida, mas limitada pela estamina
+const SPRINT_SPEED_MULT: float = 1.5
+const STAMINA_MAX: float = 100.0
+const STAMINA_DRAIN: float = 26.0          # por segundo: ~3,8 s de corrida com a barra cheia
+const STAMINA_REGEN: float = 24.0
+const STAMINA_REGEN_DELAY: float = 0.6
+const STAMINA_RECOVER_FRAC: float = 0.30   # esgotado, só volta a correr depois de recuperar isto
 const ATTACK_ORIGIN: Vector2 = Vector2(0, -34)
 
 enum HeroState {IDLE, MOVING, DASHING, ATTACKING, SKILL, DEAD}
@@ -19,6 +26,11 @@ var current_interactable: Node = null
 var input_locked: bool = false
 var aim_locked: bool = false
 var is_backpedaling: bool = false
+var stamina: float = STAMINA_MAX
+var stamina_exhausted: bool = false
+var is_sprinting: bool = false
+var _sprint_dir: Vector2 = Vector2.DOWN
+var _stamina_delay: float = 0.0
 
 var shield_hp: float = 0.0
 var max_shield_hp: float = 0.0
@@ -77,6 +89,10 @@ func _init_common_nodes(body_radius: float = 14.0) -> void:
 	_combo = ComboSystem.new()
 	add_child(_combo)
 
+	var stamina_bar := StaminaBar.new()
+	stamina_bar.hero = self
+	add_child(stamina_bar)
+
 	EventBus.screen_shake_requested.connect(add_shake)
 
 
@@ -127,6 +143,53 @@ func is_invulnerable() -> bool:
 
 func is_ultimate_active() -> bool:
 	return false
+
+
+# ─── Corrida e estamina ──────────────────────────────────────────────────────
+# Chamado uma vez por quadro de física no _tick_timers de cada herói.
+func _update_sprint(delta: float) -> void:
+	var move_in: Vector2 = Vector2.ZERO
+	if not input_locked and state in [HeroState.IDLE, HeroState.MOVING] and not (_combo != null and _combo.is_attacking()):
+		move_in = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	is_sprinting = move_in.length() > 0.1 and Input.is_action_pressed("sprint") and not stamina_exhausted
+	if is_sprinting:
+		_sprint_dir = move_in.normalized()
+		_stamina_delay = STAMINA_REGEN_DELAY
+		stamina = maxf(0.0, stamina - STAMINA_DRAIN * delta)
+		if stamina <= 0.0:
+			stamina_exhausted = true
+			is_sprinting = false
+		return
+	_stamina_delay = maxf(0.0, _stamina_delay - delta)
+	if _stamina_delay <= 0.0:
+		stamina = minf(STAMINA_MAX, stamina + STAMINA_REGEN * delta)
+	if stamina_exhausted and stamina >= STAMINA_MAX * STAMINA_RECOVER_FRAC:
+		stamina_exhausted = false
+
+
+func get_sprint_mult() -> float:
+	return SPRINT_SPEED_MULT if is_sprinting else 1.0
+
+
+func get_stamina_frac() -> float:
+	return clampf(stamina / STAMINA_MAX, 0.0, 1.0)
+
+
+# Correndo, o corpo olha para onde vai; andando em combate, olha para a mira.
+func _loco_facing_vec() -> Vector2:
+	return _sprint_dir if is_sprinting else Vector2.from_angle(facing_angle)
+
+
+func _loco_verb(moving: bool) -> String:
+	if not moving:
+		return "idle_"
+	if is_sprinting:
+		return "run_"
+	return "walkback_" if is_backpedaling else "walk_"
+
+
+func _loco_ref_speed() -> float:
+	return maxf(move_speed * (BACKPEDAL_SPEED_MULT if is_backpedaling else get_sprint_mult()), 1.0)
 
 
 # ─── Mira, interação e câmera ────────────────────────────────────────────────
