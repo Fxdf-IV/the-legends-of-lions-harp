@@ -16,7 +16,7 @@ damage_multiplier = 1.10
 
 [sub_resource type="Resource" id="m1"]
 script = ExtResource("2_cm")
-body_animation = "cast_sweep"
+body_animation = "cast_channel"
 weapon_animation = "spell/arcane_bonfire"
 duration = 0.45
 damage_frame = 9

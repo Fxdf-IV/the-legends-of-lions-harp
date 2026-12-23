@@ -17,7 +17,7 @@ const SCENE_DUNGEON: String = "res://scenes/dungeon/dungeon.tscn"
 
 # Ações cujo bind de teclado/mouse pode ser remapeado e persistido (eventos de gamepad não entram aqui).
 const REBINDABLE_ACTIONS: Array[String] = [
-	"dash", "attack", "active_skill", "ultimate", "interact",
+	"dash", "sprint", "attack", "active_skill", "ultimate", "interact",
 	"weapon_slot_1", "weapon_slot_2", "weapon_slot_3", "pause",
 ]
 
@@ -181,6 +181,7 @@ func _ensure_input_actions() -> void:
 	_add_key("move_left", KEY_A); _add_key("move_left", KEY_LEFT)
 	_add_key("move_right", KEY_D); _add_key("move_right", KEY_RIGHT)
 	_add_key("dash", KEY_SPACE)
+	_add_key("sprint", KEY_SHIFT)
 	_add_key("attack", KEY_Z)
 	_add_mouse("attack", MOUSE_BUTTON_LEFT)
 	_add_key("active_skill", KEY_Q)
@@ -200,6 +201,7 @@ func _ensure_input_actions() -> void:
 	_add_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
 	_add_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_add_joy_button("dash", JOY_BUTTON_A)
+	_add_joy_button("sprint", JOY_BUTTON_LEFT_STICK)
 	_add_joy_button("attack", JOY_BUTTON_X)
 	_add_joy_axis("attack", JOY_AXIS_TRIGGER_RIGHT, 1.0)
 	_add_joy_button("active_skill", JOY_BUTTON_B)

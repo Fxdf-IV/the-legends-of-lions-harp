@@ -324,10 +324,10 @@ func _physics_process(delta: float) -> void:
 		_:
 			is_backpedaling = false
 			var base_spd: float = AzlanBalance.get_f("movement", "move_speed", move_speed)
-			var speed: float = base_spd * RunData.get_move_speed_mult()
+			var speed: float = base_spd * RunData.get_move_speed_mult() * get_sprint_mult()
 			if _ult_active:
 				speed *= AzlanBalance.get_f("movement", "ult_move_mult", 1.22)
-			if combat_enabled and input_dir.length_squared() > 0.01:
+			if combat_enabled and not is_sprinting and input_dir.length_squared() > 0.01:
 				var aim_dir: Vector2 = Vector2.from_angle(facing_angle)
 				if input_dir.normalized().dot(aim_dir) < -0.25:
 					is_backpedaling = true
@@ -365,6 +365,7 @@ func _process(delta: float) -> void:
 
 
 func _tick_timers(delta: float) -> void:
+	_update_sprint(delta)
 	dash_cd = maxf(0.0, dash_cd - delta)
 	active_cd = maxf(0.0, active_cd - delta)
 	_switch_cd = maxf(0.0, _switch_cd - delta)
@@ -410,7 +411,7 @@ func _animate(delta: float) -> void:
 		if dashing:
 			_update_direction_25d(_dash_dir, true, true)
 		else:
-			_update_direction_25d(Vector2.from_angle(facing_angle), true, false)
+			_update_direction_25d(_loco_facing_vec(), true, false)
 	elif moving or dashing:
 		_update_direction_25d(velocity, false, false)
 
@@ -449,8 +450,8 @@ func _animate(delta: float) -> void:
 			var g_col := Color(1.0, 0.36, 0.2, 0.52) if _ult_active else Color(1.0, 0.7, 0.38, 0.44)
 			_rig.spawn_ghost(get_parent(), global_position, g_col, 0.2, -1.0)
 	else:
-		var loco_anim: String = anim_prefix + (("walkback_" if is_backpedaling else "walk_") if moving else "idle_") + _facing_dir
-		var spd_ratio: float = clampf(velocity.length() / maxf(move_speed * (BACKPEDAL_SPEED_MULT if is_backpedaling else 1.0), 1.0), 0.75, 1.45)
+		var loco_anim: String = anim_prefix + _loco_verb(moving) + _facing_dir
+		var spd_ratio: float = clampf(velocity.length() / _loco_ref_speed(), 0.75, 1.45)
 		_rig.set_locomotion(loco_anim, spd_ratio, moving, is_backpedaling, velocity, move_speed, boost_mult, -1)
 
 	# Escala extra (dash stretch + postura bestial)

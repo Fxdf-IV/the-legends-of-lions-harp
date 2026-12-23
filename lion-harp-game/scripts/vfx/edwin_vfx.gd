@@ -355,6 +355,75 @@ static func spawn_shockwave(parent: Node, pos: Vector2, radius: float = 165.0, e
 	BurstFX.spawn(parent, pos + Vector2(0, -14), COL_WILD_LIGHT if empowered else COL_WILD_CYAN, radius, 26 if empowered else 18, true, 0.42)
 
 
+# Labareda do Cone de Brasas: UMA língua de fogo presa a quem conjura, que varre o arco do
+# golpe junto com a mão e se apaga antes do golpe seguinte. Solta no mundo, ela ficava para
+# trás e o corpo entrava nela; nascendo na mão erguida, descia por cima do rosto.
+const EMBER_META: StringName = &"ember_breath_fx"
+const EMBER_LIFE: float = 0.34
+const EMBER_NOZZLE := Vector2(16.0, 72.0)   # boca da chama dentro do quadro 160x116
+const EMBER_TILT: float = 0.23              # a arte sobe ~13 graus em relação à horizontal
+
+
+static func stop_ember_breath(caster: Node2D) -> void:
+	if caster == null or not caster.has_meta(EMBER_META):
+		return
+	var old_fx: Variant = caster.get_meta(EMBER_META)
+	caster.remove_meta(EMBER_META)
+	if is_instance_valid(old_fx):
+		(old_fx as Node).queue_free()
+
+
+static func _spawn_ember_breath(parent: Node, origin: Vector2, facing: float, combo_index: int, caster: Node2D) -> void:
+	var f_dir: Vector2 = Vector2.from_angle(facing)
+	var finisher: bool = combo_index >= 2
+	var host: Node = parent
+	var pos: Vector2 = origin
+	var z: int = 7
+	if caster != null and is_instance_valid(caster):
+		stop_ember_breath(caster)
+		host = caster
+		pos = caster.to_local(origin)
+		# Fora da mira lateral a mão fica sobre o tronco: a boca vai para o contorno da silhueta
+		if f_dir.y > 0.35:
+			pos = Vector2(f_dir.x * 46.0, -34.0 + f_dir.y * 24.0)
+		elif f_dir.y < -0.35:
+			pos = Vector2(f_dir.x * 46.0, -42.0 + f_dir.y * 16.0)
+			z = -1   # de costas, a chama fica atrás do corpo
+	var flip: bool = f_dir.x < 0.0
+	var tilt: float = -EMBER_TILT if flip else EMBER_TILT
+	var sweep: float = (0.62 if finisher else 0.42) * (-1.0 if combo_index == 1 else 1.0)
+	var full := Vector2(1.36, 1.30) if finisher else Vector2(1.08, 1.05)
+	var spr: AnimatedSprite2D = PixelFX.spawn(host, "ember-breath", pos, {
+		"rotation": facing + tilt - sweep,
+		"pivot_override": EMBER_NOZZLE,
+		"flip_v": flip,
+		"loop": true,
+		"additive": false,
+		"modulate": Color(1.12, 1.06, 1.0, 1.0),
+		"scale": full * Vector2(0.35, 0.55),
+		"speed_scale": 1.6,
+		"z_index": z,
+	})
+	if spr != null:
+		if host == caster:
+			caster.set_meta(EMBER_META, spr)
+		var tw: Tween = spr.create_tween()
+		tw.tween_property(spr, "scale", full, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(spr, "rotation", facing + tilt + sweep, EMBER_LIFE - 0.08).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(spr, "modulate:a", 0.0, 0.14).set_delay(EMBER_LIFE - 0.14)
+		tw.tween_callback(spr.queue_free)
+	if finisher:
+		# No piso, no centro da zona de brasas que o finalizador deixa
+		var ground: Vector2 = (caster.global_position if host == caster else origin) + f_dir * 86.0
+		PixelFX.spawn(parent, "bonfire-eruption", ground, {
+			"scale": Vector2(0.62, 0.54),
+			"modulate": Color(1.0, 0.95, 0.9, 0.9),
+			"speed_scale": 2.2,
+			"loop": false,
+			"z_index": 1,
+		})
+
+
 # UM EFEITO HERÓI POR MAGIA + no máximo um acento de impacto (docs/GUIA_VFX_2D.md §4).
 # Antes cada conjuração empilhava de 3 a 5 camadas concorrentes:
 #   · um orbe de CARGA de 0,97 s tocado no instante da LIBERAÇÃO (semanticamente invertido,
@@ -366,7 +435,7 @@ static func spawn_shockwave(parent: Node, pos: Vector2, radius: float = 165.0, e
 #   · estouros num `dest` apenas PREVISTO, antes de o projétil chegar lá.
 # Magias de projétil não desenham nada no disparo: quem conta a história é o corpo que voa
 # (HeroProjectile.SHEET_BY_SPELL) e o impacto dele, no lugar onde realmente acertou.
-static func spawn_spell_fx(parent: Node, spell_id: String, origin: Vector2, facing: float, target_pos: Vector2 = Vector2.ZERO, is_crit: bool = false, combo_index: int = 0) -> void:
+static func spawn_spell_fx(parent: Node, spell_id: String, origin: Vector2, facing: float, target_pos: Vector2 = Vector2.ZERO, is_crit: bool = false, combo_index: int = 0, caster: Node2D = null) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
 	var dest: Vector2 = target_pos if target_pos != Vector2.ZERO else origin + Vector2.from_angle(facing) * 180.0
@@ -405,25 +474,7 @@ static func spawn_spell_fx(parent: Node, spell_id: String, origin: Vector2, faci
 				BurstFX.spawn(parent, origin.lerp(dest, 0.35), COL_WILD_CYAN, 44.0, 9, true, 0.25, "frost-bloom")
 				BurstFX.spawn(parent, origin.lerp(dest, 0.68), COL_WILD_CYAN, 50.0, 11, true, 0.27, "frost-bloom")
 		"ember_cone":
-			var ec_sc := Vector2(1.42, 1.32) if combo_index >= 2 else Vector2(1.14, 1.06)
-			var ec_ang: float = facing if combo_index >= 2 else (facing + (0.09 if combo_index == 0 else -0.09))
-			PixelFX.spawn(parent, "ember-breath", origin, {
-				"rotation": ec_ang,
-				"pivot_override": Vector2(20.0, 58.0),
-				"flip_v": (cos(ec_ang) < 0.0) != (combo_index == 1),
-				"loop": false,
-				"scale": ec_sc,
-				"speed_scale": 1.85,
-				"z_index": 7,
-			})
-			if combo_index >= 2:
-				PixelFX.spawn(parent, "bonfire-eruption", origin + f_dir * 82.0, {
-					"scale": Vector2(0.72, 0.65),
-					"speed_scale": 1.85,
-					"loop": false,
-					"z_index": 5,
-				})
-			BurstFX.spawn(parent, origin + f_dir * 76.0, COL_FIRE, 104.0 if combo_index >= 2 else 84.0, 14, true, 0.30, "fire-ring")
+			_spawn_ember_breath(parent, origin, facing, combo_index, caster)
 		"arcane_bonfire":
 			# Anel de erupção inicial + chamas mágicas vivas (sem lenha) + runa no chão
 			var erupt_sc: float = 0.82 if combo_index >= 2 else 0.68

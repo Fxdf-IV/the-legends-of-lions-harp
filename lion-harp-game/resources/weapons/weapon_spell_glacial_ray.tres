@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2_cm")
-body_animation = "cast_jab"
+body_animation = "cast_channel"
 weapon_animation = "spell/glacial_ray"
 duration = 0.43
 damage_frame = 9
@@ -16,7 +16,7 @@ damage_multiplier = 1.02
 
 [sub_resource type="Resource" id="m1"]
 script = ExtResource("2_cm")
-body_animation = "cast_lunge"
+body_animation = "cast_throw"
 weapon_animation = "spell/glacial_ray"
 duration = 0.45
 damage_frame = 9

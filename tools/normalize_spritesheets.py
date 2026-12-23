@@ -69,6 +69,19 @@ EDWIN_CAST_TIPS = {
     "cast_slam_down.png": {3: [0, -54]},
     "cast_slam_up.png": {3: [0, -76]},
     "cast_slam_side.png": {3: [46, -42]},
+    # Em down/up o x fica limitado a 40: a mira é vertical e o tiro não pode nascer longe do eixo.
+    "cast_palm_down.png": {3: [40, -128]},
+    "cast_palm_side.png": {3: [98, -133]},
+    "cast_palm_up.png": {3: [40, -140]},
+    "cast_claw_down.png": {3: [21, -82]},
+    "cast_claw_side.png": {3: [74, -133]},
+    "cast_claw_up.png": {3: [-40, -108]},
+    "cast_throw_down.png": {3: [-32, -143]},
+    "cast_throw_side.png": {3: [81, -139]},
+    "cast_throw_up.png": {3: [40, -141]},
+    "cast_channel_down.png": {3: [-29, -145]},
+    "cast_channel_side.png": {3: [86, -141]},
+    "cast_channel_up.png": {3: [40, -146]},
     "dwarf/attack_down.png": {3: [0, -78]},
     "dwarf/attack_up.png": {2: [0, -88]},
     "dwarf/attack_side.png": {3: [72, -84]},
@@ -149,6 +162,21 @@ def repair_azlan_sword_atk_h_side(img: Image.Image) -> bool:
                 px[ox3 + tx, y] = src
                 copied += 1
     return copied > 0
+
+
+# Caminhadas ancoradas pela CABEÇA: os pés vão e voltam a cada passo, então centrar neles
+# joga o tronco para frente e para trás (o andar "cambaleante").
+HEAD_ANCHORED_SHEETS = {"edwin/walk_down.png", "edwin/walk_side.png"}
+RUN_FOOT = 20  # folhas run_*: linha do chão a 20px da base (o salto fica acima dela)
+HEAD_LEAD = 3.0  # a cabeça do idle fica 3px à frente do centro da célula
+
+
+def head_center_x(img: Image.Image, fx0: int, fw: int, h: int) -> float:
+    """Centro horizontal dos 30px do topo da silhueta, relativo ao início do quadro."""
+    alpha = img.getchannel("A").crop((fx0, 0, fx0 + fw, h))
+    top = alpha.getbbox()[1]
+    box = alpha.crop((0, top, fw, top + 30)).point(lambda v: 255 if v > 128 else 0).getbbox()
+    return (box[0] + box[2]) * 0.5
 
 
 def compute_frame_anchor(img: Image.Image, fx0: int, fw: int, h: int) -> dict:
@@ -297,6 +325,11 @@ def process_directory(root_dir: str, skip_halo_clean: bool = False) -> None:
                 else:
                     anc["tip"] = estimate_weapon_tip(im, i * fw, fw, h, anc["ax"], anc["ay"])
             frames_data.append(anc)
+            if os.path.basename(rel).startswith("run_"):
+                # A folha já vem alinhada; o salto não pode ser "achatado" pela sola de cada quadro
+                anc["ax"], anc["ay"] = 0.0, float(h - RUN_FOOT)
+            if f"{os.path.basename(root_dir)}/{rel}" in HEAD_ANCHORED_SHEETS:
+                anc["ax"] = round(head_center_x(im, i * fw, fw, h) - HEAD_LEAD - fw * 0.5, 1)
             if abs(anc["ax"]) > fw * 0.35:
                 outliers.append((rel, i, anc["ax"], fw))
 

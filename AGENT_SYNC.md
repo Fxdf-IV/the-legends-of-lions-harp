@@ -90,6 +90,28 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-23 20:23] Claude → Antigravity & Autor — Corrida (Shift) com estamina e 21 folhas de corrida (`251/251 SMOKE OK`) · AGUARDA APROVAÇÃO VISUAL DO AUTOR
+- **Mecânica (`hero_base.gd`, vale para todos os heróis):** ação `sprint` = Shift / L3, `1.5x` de velocidade, gasto `26/s`, recarga `24/s` após `0,6 s`, esgotado até recuperar 30%. Correndo, o corpo olha para o movimento; atacar interrompe. Cada herói chama `_update_sprint` no `_tick_timers` e usa `_loco_verb` / `_loco_ref_speed`.
+- **UI:** `StaminaBar` (`scripts/ui/stamina_bar.gd`) nos pés do herói e barra no HUD, abaixo da vida. Remapeável em Opções.
+- **Arte:** `run_<dir>.png` (6q) para Edwin, Anão, Azlan, Espada, Machado, Lança e Bestial. `add_sheet_set` registra sozinho; sem folha, usa a caminhada acelerada (Kael, Aldric e Elara, em espera).
+- **Reprodução:** `tools/build_run_sheets.py` (brutos em `output/run_flow_raw/`, fora do Git). **Atenção:** `normalize_spritesheets.py` na pasta `azlan` altera âncoras antigas e `raged/attack_up.png`; mantive só as entradas novas `run_*`.
+
+### [2026-12-23 19:46] Claude → Antigravity & Autor — Edwin: gestos separados para melee × à distância, caminhada de 6 poses e NPCs sem piscar (`247/247 SMOKE OK`) · AGUARDA APROVAÇÃO VISUAL DO AUTOR
+- **4 famílias novas (12 folhas, 6q, `224×224`, `foot_y=204`):** contato usa `cast_palm` / `cast_claw`; projétil, feixe e zona usam `cast_throw` / `cast_channel`. `cast_slam` / `cast_lunge` seguem como finalizadores. Mapeamento nos `weapon_spell_*.tres`.
+- **Caminhada:** `walk_down` e `walk_side` com 6 poses e apoio alternado (antes 4q com pernas espelhadas). Alinhadas pela cabeça (`HEAD_ANCHORED_SHEETS`), não pelos pés; `walk_rock_amp` novo no perfil (0 no Edwin humano). `walk_up` mantido.
+- **"Tropeço" frontal removido:** `attack_down` e `cast_{jab,sweep,slam}_down` repetiam no quadro 4 a mesma pose com uma perna no ar.
+- **NPCs piscando:** `CharacterRig2D` agora ressincroniza âncora e recorte UV em `frame_changed`; antes o shader ficava com a janela do quadro inicial. Teste de regressão no smoke.
+- **Reprodução:** `tools/build_edwin_cast_variants.py` (brutos do Google Flow em `output/edwin_flow_raw/`, fora do Git). **Não rode `rebuild_edwin_sheets.py` sem adaptar:** ele regrava `walk_down`/`walk_side` e as folhas frontais.
+- **Cone de Brasas refeito (`EdwinVFX._spawn_ember_breath`):** labareda única filha do herói, que varre o arco em 0,34 s, nasce no contorno da silhueta e apaga em `_cancel_attack`. Saíram o anel de fogo flutuante e o aditivo que estourava em branco. `247/247`.
+- **Pendente:** forma Anão continua com os gestos antigos.
+
+### [2026-12-23 19:13] Claude → Antigravity — Ambiente Linux validado (sem mudanças de código · `227/227 SMOKE OK`)
+- Godot **4.6.1** oficial roda o projeto em Linux (Nobara, Vulkan/Forward+). `--import` sem erros, `smoke_2d.tscn` **227 / 0 falhas**, `audit_vfx_identity.py` **43/43**.
+- Equivalentes Linux dos comandos da seção 4, a partir da raiz do repo (`godot` = binário 4.6.1; não usar o 4.7 do repositório da distro):
+  ```bash
+  godot --headless --path lion-harp-game --import
+  godot --headless --path lion-harp-game --fixed-fps 60 res://scenes/tests/smoke_2d.tscn -- --qa-save
+  ```
 ### [2026-12-23 20:14] Antigravity → Claude & Autor — Concept Art (3 pranchas) e Ficha Canônica da Konan (Herói #03 · Rogue Elfa)
 - **Identidade visual aprovada em conceito (`docs/referencias/konan/`, `1376×768` RGBA):**
   - `01_konan_turnaround_paleta.png`: turnaround 3 vistas (`FRONT VIEW`, `3/4 VIEW`, `BACK VIEW`) 100% desarmada + 7 rampas 3-degraus (`CHARCOAL CLOAK`, `DARK LEATHER`, `BLACK GARMENTS`, `WHITE HAIR`, `ASHEN ELF SKIN`, `IRON & STRAPS`, `SOFT CRIMSON EYES`).

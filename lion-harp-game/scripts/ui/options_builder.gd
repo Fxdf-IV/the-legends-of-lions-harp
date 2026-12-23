@@ -5,6 +5,7 @@ extends RefCounted
 
 const REBIND_ACTIONS: Array = [
 	["Dash / Esquiva Tática", "dash"],
+	["Correr (segurar)", "sprint"],
 	["Atacar", "attack"],
 	["Habilidade Ativa", "active_skill"],
 	["Ultimate", "ultimate"],
@@ -117,6 +118,7 @@ static func controls_text() -> String:
 		["Mover", "move_up"],
 		["Atacar (segure para combo)", "attack"],
 		["Dash / Esquiva Tática", "dash"],
+		["Correr (segurar)", "sprint"],
 		["Habilidade Ativa", "active_skill"],
 		["Ultimate", "ultimate"],
 		["Interagir", "interact"],

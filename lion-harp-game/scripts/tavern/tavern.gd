@@ -869,6 +869,8 @@ func _build_ui() -> void:
 	hud.add_child(help_row)
 	help_row.add_child(UIKit.keycap("WASD", 11))
 	help_row.add_child(UIKit.label("Mover", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
+	help_row.add_child(UIKit.keycap(GameManager.describe_action("sprint"), 11))
+	help_row.add_child(UIKit.label("Correr", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
 	help_row.add_child(UIKit.keycap(GameManager.describe_action("interact"), 11))
 	help_row.add_child(UIKit.label("Interagir", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
 	help_row.add_child(UIKit.keycap("Esc", 11))
