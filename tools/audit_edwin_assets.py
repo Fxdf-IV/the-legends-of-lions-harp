@@ -28,6 +28,15 @@ SHEETS = [
     ("human", EDWIN_DIR / "attack_down.png"),
     ("human", EDWIN_DIR / "attack_side.png"),
     ("human", EDWIN_DIR / "attack_up.png"),
+    ("human", EDWIN_DIR / "cast_jab_down.png"),
+    ("human", EDWIN_DIR / "cast_jab_side.png"),
+    ("human", EDWIN_DIR / "cast_jab_up.png"),
+    ("human", EDWIN_DIR / "cast_sweep_down.png"),
+    ("human", EDWIN_DIR / "cast_sweep_side.png"),
+    ("human", EDWIN_DIR / "cast_sweep_up.png"),
+    ("human", EDWIN_DIR / "cast_slam_down.png"),
+    ("human", EDWIN_DIR / "cast_slam_side.png"),
+    ("human", EDWIN_DIR / "cast_slam_up.png"),
     ("dwarf", DWARF_DIR / "walk_down.png"),
     ("dwarf", DWARF_DIR / "walk_side.png"),
     ("dwarf", DWARF_DIR / "walk_up.png"),
@@ -54,9 +63,19 @@ CANON = {
 CANON_FLAT = [c for ramp in CANON.values() for c in ramp]
 
 
-def frames(img: Image.Image, cols: int = 4) -> list[Image.Image]:
-    w = img.width // cols
-    return [img.crop((i * w, 0, (i + 1) * w, img.height)) for i in range(cols)]
+def infer_cols(img: Image.Image) -> int:
+    w, h = img.size
+    if h > 0 and w >= h * 2 and w % h == 0 and (w // h) in (4, 5, 6, 8):
+        return w // h
+    if w >= 512 and w % 4 == 0:
+        return 4
+    return 4
+
+
+def frames(img: Image.Image, cols: int | None = None) -> list[Image.Image]:
+    n_cols = cols if cols else infer_cols(img)
+    w = img.width // n_cols
+    return [img.crop((i * w, 0, (i + 1) * w, img.height)) for i in range(n_cols)]
 
 
 def opaque_bbox(fr: Image.Image, alpha_min: int = 24) -> tuple[int, int, int, int] | None:
@@ -167,14 +186,15 @@ def audit() -> None:
         leg_y0 = int(h * 0.62)
         diffs = []
         legs = []
-        for i in range(4):
-            j = (i + 1) % 4
+        n_frs = len(frs)
+        for i in range(n_frs):
+            j = (i + 1) % n_frs
             diffs.append(diff_ratio(frs[i], frs[j], 0, h))
             legs.append(diff_ratio(frs[i], frs[j], leg_y0, h))
         strays = [stray_components(f) for f in frs]
 
         rel = path.relative_to(ROOT).as_posix()
-        print(f"\n== {rel}  ({form}, {img.width}x{img.height})")
+        print(f"\n== {rel}  ({form}, {img.width}x{img.height}, {n_frs}q)")
         print(f"   foot_y  : {foots}  (delta max {max(foots) - min(foots)})")
         print(f"   top_y   : {tops}   (delta max {max(tops) - min(tops)})")
         print(f"   diff    : " + "  ".join(f"{d * 100:5.1f}%" for d in diffs))

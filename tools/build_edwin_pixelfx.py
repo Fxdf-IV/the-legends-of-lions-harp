@@ -61,12 +61,19 @@ MAPPING: dict[str, tuple[str, list[str], dict, str]] = {
     # Os dois mais longos saem a 18–20 fps para respeitar o teto de VRAM por efeito
     # (ver docs/GUIA_VFX_2D.md): a 30 fps davam 27 MB e 46 MB de folha.
     "polymorph-poof":       ("explosions/smoke-bomb",        ARCANE,   {"__fps": 18, "__trim": 60}, "baforada densa que engole o corpo na Polimorfia"),
-    "prismatic-spray-beam": ("arcane/arcane-beam",           NEUTRAL,  {}, "feixe neutro: o jogo tinge os 7 com PRISMATIC_COLORS"),
-    "glacial-spike-ray":    ("arcane/arcane-beam",           CHILL,    {}, "mesmo feixe na rampa gélida — o Raio Glacial hitscan"),
-    "chill-touch-impact":   ("ice/snowflake-burst",          CHILL,    {}, "pop frio em anel com flocos — o Toque Gelado"),
+    "glacial-spike-ray":    ("arcane/arcane-beam",           CHILL,    {"__strip_floor_shadow": True}, "mesmo feixe na rampa gélida — o Raio Glacial hitscan (sem sombra de chão assada)"),
+    "prismatic-spray-beam": ("arcane/arcane-beam",           NEUTRAL,  {"__strip_floor_shadow": True}, "feixe neutro: o jogo tinge os 7 com PRISMATIC_COLORS (sem sombra de chão assada)"),
+    "chill-touch-impact":   ("ice/snowflake-burst",          CHILL,    {}, "pop frio em anel com flocos — acento secundário de gelo"),
+    "chill-claw-slash":     ("melee/sword-slash",            CHILL,    {"__fps": 26}, "corte gélido ágil de contato — golpes 1 e 2 do Toque Gelado"),
+    "chill-reap":           ("melee/spin-slash",             CHILL,    {"__fps": 26}, "varredura circular gélida — finisher (golpe 3) do Toque Gelado"),
     "frost-bloom":          ("ice/ice-spikes",               CHILL,    {}, "lâminas de gelo irrompendo na linha do acerto"),
-    "galvanic-chain":       ("lightning/chain-lightning",    GALVANIC, {}, "arco que salta entre alvos — o Toque Galvânico"),
-    "arcane-bonfire":       ("fire/campfire",                FIRE,     {}, "fogueira viva em loop para a zona persistente"),
+    "galvanic-strike":      ("melee/thrust",                 GALVANIC, {"__fps": 26}, "estocada elétrica perfurante — golpe 1 do Toque Galvânico"),
+    "galvanic-slash":       ("melee/double-slash",           GALVANIC, {"__fps": 26}, "corte cruzado elétrico — golpe 2 do Toque Galvânico"),
+    "galvanic-burst":       ("lightning/thunderclap",        GALVANIC, {"__fps": 18, "__trim": 24}, "trovão radial — finisher (golpe 3) do Toque Galvânico"),
+    "galvanic-chain":       ("lightning/zap-hit",            GALVANIC, {"__fps": 24}, "choque de contato nos alvos encadeados (sem marcas de chão falsas)"),
+    "ember-breath":         ("fire/fire-breath",             FIRE,     {"__fps": 18}, "cone contínuo de chamas — Cone de Brasas (sem polígono BladeTrailFX)"),
+    "arcane-bonfire":       ("shadow/shadow-flames",         FIRE,     {"__fps": 16}, "chamas mágicas vivas sem toras de madeira — Fogueira Arcana"),
+    "bonfire-eruption":     ("fire/fire-ring",               FIRE,     {"__fps": 18, "__trim": 30}, "anel expansivo de chamas na erupção inicial da Fogueira Arcana"),
     "arcane-grease":        ("nature/toxic-puddle",          GREASE,   {}, "poça oleosa com brilho interno e bolhas"),
     # ── Corpos de projétil em voo ───────────────────────────────────────────
     # Antes o projétil era desenhado em GDScript com polígonos (`_draw`), o que
@@ -131,6 +138,33 @@ def trim_sheet(sheet_png: Path, keep: int) -> None:
     sheet_json.write_text(json.dumps(data, indent=1), encoding="utf-8")
 
 
+def strip_floor_shadow(sheet_png: Path, y_start: int = 72) -> int:
+    """Remove apenas a sombra neutra escura de chão assada sob feixes horizontais."""
+    from PIL import Image
+    sheet_json = sheet_png.with_suffix(".json")
+    data = json.loads(sheet_json.read_text(encoding="utf-8"))
+    im = Image.open(sheet_png).convert("RGBA")
+    px = im.load()
+    removed = 0
+    for fr in data.get("frames", []):
+        r = fr["frame"]
+        x0, y0, w, h = int(r["x"]), int(r["y"]), int(r["w"]), int(r["h"])
+        for ly in range(y_start, h):
+            gy = y0 + ly
+            for lx in range(w):
+                gx = x0 + lx
+                cr, cg, cb, ca = px[gx, gy]
+                if ca == 0:
+                    continue
+                sat = max(cr, cg, cb) - min(cr, cg, cb)
+                if sat < 28 and max(cr, cg, cb) < 130:
+                    px[gx, gy] = (0, 0, 0, 0)
+                    removed += 1
+    if removed:
+        im.save(sheet_png)
+    return removed
+
+
 def install(target: str, sheet_png: Path) -> tuple[int, int, int]:
     sheet_json = sheet_png.with_suffix(".json")
     BACKUP.mkdir(parents=True, exist_ok=True)
@@ -174,6 +208,8 @@ def main() -> None:
         sheet = run_render(lib, pal, extra)
         if "__trim" in extra:
             trim_sheet(sheet, int(extra["__trim"]))
+        if extra.get("__strip_floor_shadow"):
+            strip_floor_shadow(sheet, 72)
         if args.apply:
             n, w, h = install(tgt, sheet)
             mb = w * h * 4 / 1048576

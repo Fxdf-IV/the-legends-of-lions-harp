@@ -1,32 +1,47 @@
 # scripts/ui/ui_kit.gd
 # Fábrica de elementos de interface HD-2D: fontes OFL embarcadas (Cinzel + Inter),
-# molduras 9-slice dark-fantasy, ícones pixel-art e tokens do DESIGN.md.
+# molduras 9-slice dark-fantasy em madeira/latão, ícones pixel-art e tokens do DESIGN.md.
 class_name UIKit
 extends RefCounted
 
-const C_BG: Color = Color(0.063, 0.094, 0.106, 0.94)
-const C_PANEL: Color = Color(0.110, 0.161, 0.169, 0.96)
-const C_BORDER: Color = Color(0.349, 0.376, 0.322)
-const C_GOLD: Color = Color(0.851, 0.678, 0.376)
-const C_TEXT: Color = Color(0.941, 0.894, 0.784)
-const C_MUTED: Color = Color(0.710, 0.718, 0.643)
+const C_BG: Color = Color(0.078, 0.051, 0.035, 0.94)        # #140D09 nogueira profunda
+const C_PANEL: Color = Color(0.137, 0.090, 0.063, 0.96)     # #231710 nogueira escura
+const C_BORDER: Color = Color(0.620, 0.463, 0.251)          # #9E7640 latão envelhecido
+const C_GOLD: Color = Color(0.910, 0.769, 0.494)            # #E8C47E ouro/latão claro
+const C_BRASS: Color = Color(0.620, 0.463, 0.251)           # #9E7640 bronze/latão
+const C_WOOD_DARK: Color = Color(0.114, 0.075, 0.051, 0.96) # #1D130D nogueira queimada
+const C_PARCHMENT_DIM: Color = Color(0.176, 0.118, 0.078, 0.95) # #2D1E14 pergaminho escuro
+const C_ARCANE: Color = Color(0.690, 0.490, 0.980)
+const C_TEXT: Color = Color(0.957, 0.910, 0.808)            # creme pergaminho
+const C_MUTED: Color = Color(0.769, 0.694, 0.588)           # pergaminho suave
 const C_RED: Color = Color(0.875, 0.439, 0.376)
+const C_GOOD: Color = Color(0.518, 0.922, 0.635)
+const C_WARM: Color = Color(0.980, 0.710, 0.320)
 const C_LIGHTNING: Color = Color(0.514, 0.796, 0.831)
 const C_FIRE: Color = Color(0.933, 0.608, 0.333)
-const C_BTN: Color = Color(0.125, 0.180, 0.188, 0.96)
-const C_BTN_HOVER: Color = Color(0.173, 0.247, 0.255, 0.99)
-const C_BTN_PRESSED: Color = Color(0.212, 0.298, 0.302, 1.0)
-const C_DANGER: Color = Color(0.32, 0.09, 0.10, 0.96)
-const C_DANGER_HOVER: Color = Color(0.46, 0.13, 0.14, 0.99)
+const C_BTN: Color = Color(0.188, 0.125, 0.082, 0.96)       # couro/nogueira oleada
+const C_BTN_HOVER: Color = Color(0.275, 0.180, 0.110, 0.99) # âmbar-nogueira iluminado
+const C_BTN_PRESSED: Color = Color(0.114, 0.075, 0.051, 1.0)# nogueira pressionada
+const C_DANGER: Color = Color(0.32, 0.09, 0.09, 0.96)
+const C_DANGER_HOVER: Color = Color(0.46, 0.13, 0.12, 0.99)
 
 const UI_DIR: String = "res://assets/ui/"
 const FONTS_DIR: String = "res://assets/fonts/"
+const SPRITE_DIR: String = "res://assets/sprites/game2d/"
+
+const ICON_ALIASES: Dictionary = {
+	"blink": "blink",
+	"mana_flow": "mana_flow",
+	"shockwave": "shockwave",
+	"wild_surge": "wild_surge",
+}
 
 static var _title_font: Font = null
 static var _body_font: Font = null
 static var _body_bold_font: Font = null
 static var _tex_cache: Dictionary = {}
 static var _box_cache: Dictionary = {}
+static var _weapon_tex_cache: Dictionary = {}
 
 
 static func clear_cache() -> void:
@@ -35,6 +50,7 @@ static func clear_cache() -> void:
 	_body_bold_font = null
 	_tex_cache.clear()
 	_box_cache.clear()
+	_weapon_tex_cache.clear()
 
 
 static func bg(alpha: float = 0.9) -> Color:
@@ -96,8 +112,12 @@ static func ui_tex(rel_path: String) -> Texture2D:
 
 
 static func ui_icon(icon_name: String, px: int = 18) -> TextureRect:
+	var resolved: String = String(ICON_ALIASES.get(icon_name, icon_name))
+	var tex: Texture2D = ui_tex("icons/icon_%s.png" % resolved)
+	if tex == null and resolved != "star":
+		tex = ui_tex("icons/icon_star.png")
 	var tr := TextureRect.new()
-	tr.texture = ui_tex("icons/icon_%s.png" % icon_name)
+	tr.texture = tex
 	tr.custom_minimum_size = Vector2(px, px)
 	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -106,21 +126,152 @@ static func ui_icon(icon_name: String, px: int = 18) -> TextureRect:
 	return tr
 
 
+static func weapon_icon_tex(weapon: WeaponData) -> Texture2D:
+	if weapon != null and weapon.sprite != null:
+		return weapon.sprite
+	var wkey: String = "weapon_sword"
+	if weapon != null:
+		var wtex_map := {
+			0: "weapon_sword",
+			1: "weapon_axe",
+			2: "weapon_spear",
+			3: "weapon_bow",
+			4: "weapon_crossbow",
+			5: "weapon_dagger",
+			6: "weapon_mace",
+			7: "weapon_hammer",
+			8: "weapon_staff",
+			9: "weapon_tome",
+			10: "weapon_orb",
+		}
+		wkey = String(wtex_map.get(int(weapon.weapon_type), "weapon_sword"))
+		if RunData.hero_type == "cleric":
+			if int(weapon.weapon_type) == 8 and ResourceLoader.exists(SPRITE_DIR + "weapon_censer.png"):
+				wkey = "weapon_censer"
+			elif int(weapon.weapon_type) == 10 and ResourceLoader.exists(SPRITE_DIR + "weapon_holy_bolt.png"):
+				wkey = "weapon_holy_bolt"
+	if _weapon_tex_cache.has(wkey):
+		return _weapon_tex_cache[wkey]
+	var full: String = SPRITE_DIR + wkey + ".png"
+	if not ResourceLoader.exists(full):
+		full = SPRITE_DIR + "weapon_sword.png"
+	var t: Texture2D = load(full) if ResourceLoader.exists(full) else null
+	_weapon_tex_cache[wkey] = t
+	return t
+
+
+static func icon_medallion(tex: Texture2D, icon_px: int = 44, accent: Color = C_BRASS, pad: int = 5, bg_col: Color = Color(0.098, 0.067, 0.047, 0.96)) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg_col
+	sb.border_color = accent
+	sb.set_border_width_all(2)
+	sb.border_width_bottom = 3
+	sb.set_corner_radius_all(8)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.50)
+	sb.shadow_size = 5
+	sb.shadow_offset = Vector2(0, 2)
+	sb.content_margin_left = pad
+	sb.content_margin_right = pad
+	sb.content_margin_top = pad
+	sb.content_margin_bottom = pad
+	p.add_theme_stylebox_override("panel", sb)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tr := TextureRect.new()
+	tr.texture = tex
+	tr.custom_minimum_size = Vector2(icon_px, icon_px)
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(tr)
+	p.set_meta("icon_rect", tr)
+	return p
+
+
+static func progress_pips(current: int, maximum: int, active_col: Color = C_GOLD) -> HBoxContainer:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 4)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var total: int = maxi(1, maximum)
+	var cur: int = clampi(current, 0, total)
+	for i in range(total):
+		var pip := PanelContainer.new()
+		pip.custom_minimum_size = Vector2(14, 10)
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sb := StyleBoxFlat.new()
+		sb.set_corner_radius_all(2)
+		sb.set_border_width_all(1)
+		if i < cur:
+			sb.bg_color = active_col
+			sb.border_color = active_col.lightened(0.28)
+		else:
+			sb.bg_color = Color(0.090, 0.060, 0.042, 0.92)
+			sb.border_color = Color(C_BRASS.r, C_BRASS.g, C_BRASS.b, 0.45)
+		pip.add_theme_stylebox_override("panel", sb)
+		hb.add_child(pip)
+	return hb
+
+
+static func milestone_banner(title: String, subtitle: String, accent: Color = C_GOLD) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.165, 0.108, 0.068, 0.96).lerp(Color(accent.r * 0.22, accent.g * 0.16, accent.b * 0.18, 0.96), 0.30)
+	sb.border_color = accent
+	sb.set_border_width_all(2)
+	sb.border_width_bottom = 3
+	sb.set_corner_radius_all(9)
+	sb.shadow_color = Color(accent.r, accent.g, accent.b, 0.28)
+	sb.shadow_size = 10
+	sb.shadow_offset = Vector2(0, 2)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 9
+	p.add_theme_stylebox_override("panel", sb)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(hb)
+	hb.add_child(ui_icon("star", 22))
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 1)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(vb)
+	var t := label(title, 16, accent.lightened(0.18), HORIZONTAL_ALIGNMENT_CENTER, 3)
+	t.add_theme_font_override("font", title_font())
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(t)
+	if subtitle != "":
+		var s := label(subtitle, 13, C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 2)
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(s)
+	hb.add_child(ui_icon("star", 22))
+	return p
+
+
 static func tex_box(tex_name: String, margin: int = 12, pad_h: int = 12, pad_v: int = 9, tint: Color = Color.WHITE) -> StyleBox:
-	var key: String = "%s|%d|%d|%d|%s" % [tex_name, margin, pad_h, pad_v, tint.to_html()]
+	# Molduras 64x64 / 56x56 têm rebites e cantoneiras contidos em 0..9px: garante margem >= 10px
+	var eff_margin: int = maxi(margin, 10)
+	var key: String = "%s|%d|%d|%d|%s" % [tex_name, eff_margin, pad_h, pad_v, tint.to_html()]
 	if _box_cache.has(key):
 		return _box_cache[key]
 	var t: Texture2D = ui_tex(tex_name + ".png")
 	if t == null:
-		var fb: StyleBoxFlat = style_box(C_PANEL, C_BORDER, 2, 7, pad_h)
+		var fb: StyleBoxFlat = style_box(C_WOOD_DARK, C_BRASS, 2, 7, pad_h)
 		_box_cache[key] = fb
 		return fb
 	var sb := StyleBoxTexture.new()
 	sb.texture = t
-	sb.texture_margin_left = margin
-	sb.texture_margin_right = margin
-	sb.texture_margin_top = margin
-	sb.texture_margin_bottom = margin
+	sb.texture_margin_left = eff_margin
+	sb.texture_margin_right = eff_margin
+	sb.texture_margin_top = eff_margin
+	sb.texture_margin_bottom = eff_margin
 	sb.content_margin_left = pad_h
 	sb.content_margin_right = pad_h
 	sb.content_margin_top = pad_v
@@ -225,7 +376,7 @@ static func button(text: String, size: int = 20, min_width: float = 260.0) -> Bu
 	b.add_theme_color_override("font_hover_color", C_GOLD)
 	b.add_theme_color_override("font_focus_color", C_GOLD)
 	b.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
-	b.add_theme_color_override("font_disabled_color", Color(0.45, 0.42, 0.4))
+	b.add_theme_color_override("font_disabled_color", Color(0.48, 0.44, 0.40))
 	b.add_theme_stylebox_override("normal", tex_box("btn_normal", 12, 14, 8))
 	b.add_theme_stylebox_override("hover", tex_box("btn_hover", 12, 14, 8))
 	b.add_theme_stylebox_override("pressed", tex_box("btn_pressed", 12, 14, 8))
@@ -267,7 +418,7 @@ static func divider(accent: Color = C_GOLD, alpha: float = 0.35, thickness: int 
 
 static func keycap(text: String, size: int = 12, accent: Color = C_GOLD) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", pill_box(Color(0.07, 0.09, 0.11, 0.94), Color(accent.r, accent.g, accent.b, 0.65), 7, 2))
+	p.add_theme_stylebox_override("panel", pill_box(Color(0.095, 0.063, 0.043, 0.95), Color(accent.r, accent.g, accent.b, 0.72), 7, 2))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var lbl := label(text, size, accent, HORIZONTAL_ALIGNMENT_CENTER, 2)
 	lbl.add_theme_font_override("font", body_font(true))
@@ -275,9 +426,9 @@ static func keycap(text: String, size: int = 12, accent: Color = C_GOLD) -> Pane
 	return p
 
 
-static func stat_chip(icon_name: String, text: String, col: Color = C_TEXT, icon_px: int = 15, bg_col: Color = Color(0.08, 0.11, 0.12, 0.9)) -> PanelContainer:
+static func stat_chip(icon_name: String, text: String, col: Color = C_TEXT, icon_px: int = 15, bg_col: Color = Color(0.118, 0.078, 0.055, 0.94)) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", pill_box(bg_col, Color(C_BORDER.r, C_BORDER.g, C_BORDER.b, 0.72), 9, 4))
+	p.add_theme_stylebox_override("panel", pill_box(bg_col, Color(C_BRASS.r, C_BRASS.g, C_BRASS.b, 0.62), 9, 4))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 5)
@@ -322,12 +473,12 @@ static func primary_button(text: String, size: int = 24, min_width: float = 320.
 
 static func panel(bg: Color = C_PANEL, _border: Color = C_BORDER) -> PanelContainer:
 	var p := PanelContainer.new()
-	var tint: Color = Color(1, 1, 1, clampf(bg.a / 0.94, 0.78, 1.0))
-	p.add_theme_stylebox_override("panel", tex_box("panel_frame", 12, 14, 12, tint))
+	var warm_tint: Color = Color(1.0, 1.0, 1.0, clampf(bg.a / 0.94, 0.85, 1.0))
+	p.add_theme_stylebox_override("panel", tex_box("panel_frame", 14, 14, 12, warm_tint))
 	return p
 
 
-static func bar(fill: Color, size: Vector2, bg: Color = Color(0.04, 0.03, 0.04, 0.92)) -> ProgressBar:
+static func bar(fill: Color, size: Vector2, bg: Color = Color(0.075, 0.047, 0.035, 0.94)) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.show_percentage = false
 	b.custom_minimum_size = size
@@ -336,7 +487,7 @@ static func bar(fill: Color, size: Vector2, bg: Color = Color(0.04, 0.03, 0.04, 
 	var sb_bg := StyleBoxFlat.new()
 	sb_bg.bg_color = bg
 	sb_bg.set_corner_radius_all(3)
-	sb_bg.border_color = Color(C_BORDER.r, C_BORDER.g, C_BORDER.b, 0.85)
+	sb_bg.border_color = Color(C_BRASS.r, C_BRASS.g, C_BRASS.b, 0.78)
 	sb_bg.set_border_width_all(1)
 	var sb_fill := StyleBoxFlat.new()
 	sb_fill.bg_color = fill
@@ -354,7 +505,7 @@ static func set_bar_color(b: ProgressBar, fill: Color) -> void:
 
 static func dim_rect(alpha: float = 0.65) -> ColorRect:
 	var r := ColorRect.new()
-	r.color = Color(0.02, 0.035, 0.04, alpha)
+	r.color = Color(0.03, 0.025, 0.028, alpha)
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_STOP
 	return r

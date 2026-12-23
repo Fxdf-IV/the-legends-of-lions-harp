@@ -4,6 +4,14 @@
 extends Control
 
 const VERSION: String = "Demo HD-2D 1.8.1"
+const HERO_ORDER: Array[String] = ["azlan", "mage", "rogue", "paladin", "cleric"]
+const HERO_KIT_SUMMARY: Dictionary = {
+	"azlan": "FOR / DEX · Espada, Machado e Lança · Forma Bestial",
+	"mage": "INT / WIS · 8 Magias Arcanas · Surto Selvagem",
+	"rogue": "DEX / FOR · Adagas, Arco e Besta · Passo de Sombra",
+	"paladin": "FOR / CON · Maça, Martelo e Lança · Santuário",
+	"cleric": "WIS / CHA · Chama Sagrada e Maça · Intervenção",
+}
 
 var _main_box: VBoxContainer
 var _sub_layer: Control
@@ -22,13 +30,19 @@ var _stats_label: Label
 var _profile_portrait: TextureRect
 var _chips_row: HBoxContainer
 var _hero_name_lbl: Label
+var _btn_prev_hero: Button
+var _btn_next_hero: Button
+var _stage_hero_title: Label
+var _stage_hero_kit: Label
+var _stage_embers: CPUParticles2D
+var _hero_tw: Tween
 
 
 func _ready() -> void:
 	get_tree().paused = false
 	GameManager.state = GameManager.GameState.MENU
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	AudioManager.play_music("music_tavern")
+	AudioManager.play_music("music_menu")
 	EnvUtil.add_world_environment(self, 0.12, 0.62, 1.18)
 
 	_build_backdrop()
@@ -88,9 +102,9 @@ func _ready() -> void:
 	UIKit.safe_focus(_b_play)
 	UIKit.stagger_in(left, 0.06, 0.10)
 	_azlan.modulate.a = 0.0
-	var tw: Tween = _azlan.create_tween()
-	tw.tween_interval(0.24)
-	tw.tween_property(_azlan, "modulate:a", 1.0, 0.55)
+	_hero_tw = _azlan.create_tween()
+	_hero_tw.tween_interval(0.24)
+	_hero_tw.tween_property(_azlan, "modulate:a", 1.0, 0.55)
 
 
 func _build_backdrop() -> void:
@@ -196,7 +210,7 @@ func _build_hero_stage(layout: HBoxContainer) -> void:
 	stage.custom_minimum_size = Vector2(460, 500)
 	stage.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stage.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.mouse_filter = Control.MOUSE_FILTER_PASS
 	layout.add_child(stage)
 
 	# Brasão discreto atrás do herói para ancorar o tema da taverna/cripta
@@ -224,7 +238,7 @@ func _build_hero_stage(layout: HBoxContainer) -> void:
 	_azlan_halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(_azlan_halo)
 
-	# Base de pedra e sombra de contato sob os pés de Azlan (sem sprite flutuando no ar)
+	# Base de pedra e sombra de contato sob os pés do herói (sem sprite flutuando no ar)
 	var dais := TextureRect.new()
 	dais.texture = LightUtil.radial_texture()
 	dais.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -234,9 +248,9 @@ func _build_hero_stage(layout: HBoxContainer) -> void:
 	dais.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(dais)
 
-	var embers := EnvUtil.make_embers(Color(1.0, 0.78, 0.35, 0.85), Color(1.0, 0.32, 0.1, 0.0), 26, Vector2(240, 120), 46.0, 2.2)
-	embers.position = Vector2(230, 370)
-	stage.add_child(embers)
+	_stage_embers = EnvUtil.make_embers(Color(1.0, 0.78, 0.35, 0.85), Color(1.0, 0.32, 0.1, 0.0), 26, Vector2(240, 120), 46.0, 2.2)
+	_stage_embers.position = Vector2(230, 370)
+	stage.add_child(_stage_embers)
 
 	# Dois braseiros reais com chamas apoiadas dentro da bacia
 	var brazier_tex: Texture2D = load("res://assets/sprites/game2d/brazier.png")
@@ -274,19 +288,66 @@ func _build_hero_stage(layout: HBoxContainer) -> void:
 		_azlan.material = _azlan_mat
 	stage.add_child(_azlan)
 
+	_btn_prev_hero = UIKit.button("◀", 20, 48)
+	_btn_prev_hero.custom_minimum_size = Vector2(48, 48)
+	_btn_prev_hero.size = Vector2(48, 48)
+	_btn_prev_hero.position = Vector2(10, 214)
+	_btn_prev_hero.focus_mode = Control.FOCUS_NONE
+	_btn_prev_hero.tooltip_text = "Herói anterior (A / ◀)"
+	_btn_prev_hero.pressed.connect(func(): cycle_hero(-1, false))
+	stage.add_child(_btn_prev_hero)
+
+	_btn_next_hero = UIKit.button("▶", 20, 48)
+	_btn_next_hero.custom_minimum_size = Vector2(48, 48)
+	_btn_next_hero.size = Vector2(48, 48)
+	_btn_next_hero.position = Vector2(402, 214)
+	_btn_next_hero.focus_mode = Control.FOCUS_NONE
+	_btn_next_hero.tooltip_text = "Próximo herói (D / ▶)"
+	_btn_next_hero.pressed.connect(func(): cycle_hero(1, false))
+	stage.add_child(_btn_next_hero)
+
+	var plaque := PanelContainer.new()
+	plaque.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.06, 0.09, 0.10, 0.92), Color(UIKit.C_GOLD.r, UIKit.C_GOLD.g, UIKit.C_GOLD.b, 0.58), 12, 6))
+	plaque.custom_minimum_size = Vector2(392, 54)
+	plaque.position = Vector2(34, 436)
+	plaque.size = Vector2(392, 54)
+	plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stage.add_child(plaque)
+
+	var p_vb := VBoxContainer.new()
+	p_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	p_vb.add_theme_constant_override("separation", 2)
+	p_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plaque.add_child(p_vb)
+
+	_stage_hero_title = UIKit.label("", 15, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	_stage_hero_title.add_theme_font_override("font", UIKit.title_font())
+	_stage_hero_title.custom_minimum_size = Vector2(364, 0)
+	_stage_hero_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_stage_hero_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p_vb.add_child(_stage_hero_title)
+
+	_stage_hero_kit = UIKit.label("", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	_stage_hero_kit.custom_minimum_size = Vector2(364, 0)
+	_stage_hero_kit.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_stage_hero_kit.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p_vb.add_child(_stage_hero_kit)
+
 
 func _build_footer() -> void:
 	var nav_hint := HBoxContainer.new()
 	nav_hint.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	nav_hint.offset_left = 24
 	nav_hint.offset_top = -38
-	nav_hint.offset_right = 620
+	nav_hint.offset_right = 780
 	nav_hint.offset_bottom = -12
 	nav_hint.add_theme_constant_override("separation", 8)
 	nav_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(nav_hint)
 	nav_hint.add_child(UIKit.keycap("W/S · Setas", 11))
 	nav_hint.add_child(UIKit.label("Navegar", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
+	nav_hint.add_child(UIKit.keycap("A/D · ◀/▶", 11))
+	nav_hint.add_child(UIKit.label("Herói", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
 	nav_hint.add_child(UIKit.keycap("Enter", 11))
 	nav_hint.add_child(UIKit.label("Confirmar", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2))
 	nav_hint.add_child(UIKit.keycap("F11", 11))
@@ -425,23 +486,95 @@ func _on_reset(b: Button) -> void:
 	b.disabled = true
 
 
+func _available_heroes() -> Array[String]:
+	var list: Array[String] = []
+	for hid in HERO_ORDER:
+		if RunData.is_hero_playable(hid):
+			list.append(hid)
+	if list.is_empty():
+		list.append("azlan")
+	return list
+
+
+func select_hero(hero_id: String, animate: bool = true) -> void:
+	if not RunData.is_hero_playable(hero_id):
+		return
+	SaveManager.data["selected_hero"] = hero_id
+	SaveManager.save_game()
+	_refresh_progress_ui()
+	if animate and _azlan != null:
+		if _hero_tw != null and _hero_tw.is_valid():
+			_hero_tw.kill()
+		_azlan.modulate.a = 0.35
+		_hero_tw = _azlan.create_tween()
+		_hero_tw.tween_property(_azlan, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func cycle_hero(step: int, play_sfx: bool = false) -> void:
+	var list: Array[String] = _available_heroes()
+	if list.size() <= 1:
+		return
+	var cur: String = RunData.resolve_selected_hero()
+	var idx: int = maxi(0, list.find(cur))
+	var next_idx: int = posmod(idx + step, list.size())
+	if play_sfx:
+		AudioManager.play("ui_click", 0.6, 0.0)
+	select_hero(list[next_idx], true)
+
+
 func _refresh_progress_ui() -> void:
 	var cur: Dictionary = SaveManager.get_slot_summary(1)
 	var h_id: String = RunData.resolve_selected_hero()
 	var h_meta: Dictionary = RunData.get_hero_meta(h_id)
 	var h_name: String = String(h_meta.get("name", "Azlan"))
 	var h_title: String = String(h_meta.get("title", "Leonino Fighter"))
+	var list: Array[String] = _available_heroes()
+	var idx: int = maxi(0, list.find(h_id))
+	var can_switch: bool = list.size() > 1
+	if _btn_prev_hero != null:
+		_btn_prev_hero.visible = can_switch
+	if _btn_next_hero != null:
+		_btn_next_hero.visible = can_switch
 	if _azlan != null:
 		var hero_sprite_name: String = "edwin" if h_id == "mage" else h_id
-		_azlan.texture = load("res://assets/sprites/game2d/%s.png" % hero_sprite_name)
+		var h_tex: Texture2D = load("res://assets/sprites/game2d/%s.png" % hero_sprite_name)
+		_azlan.texture = h_tex
+		var target_h: float = 326.0
+		if h_tex != null:
+			target_h = clampf(roundf((float(h_tex.get_height()) / 198.0) * 326.0), 220.0, 336.0)
+		_azlan.position = Vector2(90.0, 418.0 - target_h)
+		_azlan.size = Vector2(280.0, target_h)
+		_azlan.pivot_offset = Vector2(140.0, target_h - 8.0)
+	var is_mage: bool = (h_id == "mage")
+	if _azlan_halo != null:
+		var h_rgb := Color(0.61, 0.43, 1.0) if is_mage else Color(1.0, 0.56, 0.22)
+		_azlan_halo.modulate = Color(h_rgb.r, h_rgb.g, h_rgb.b, _azlan_halo.modulate.a)
+	if _azlan_mat != null:
+		_azlan_mat.set_shader_parameter("rim_color", Color(0.78, 0.65, 1.0, 0.44) if is_mage else Color(1.0, 0.62, 0.24, 0.42))
+	if _stage_embers != null and _stage_embers.color_ramp != null:
+		var ramp: Gradient = _stage_embers.color_ramp
+		var c_a := Color(0.78, 0.65, 1.0, 0.85) if is_mage else Color(1.0, 0.78, 0.35, 0.85)
+		var c_b := Color(0.43, 0.27, 0.72, 0.85) if is_mage else Color(1.0, 0.32, 0.10, 0.85)
+		if ramp.get_point_count() >= 4:
+			ramp.set_color(0, Color(c_a.r, c_a.g, c_a.b, 0.0))
+			ramp.set_color(1, c_a)
+			ramp.set_color(2, c_b)
+			ramp.set_color(3, Color(c_b.r, c_b.g, c_b.b, 0.0))
 	if _profile_portrait != null:
 		var p_file: String = String(h_meta.get("portrait", ""))
-		if p_file != "" and UIKit.ui_tex(p_file) != null:
-			_profile_portrait.texture = UIKit.ui_tex(p_file)
-		elif h_id == "azlan":
-			_profile_portrait.texture = UIKit.ui_tex("azlan_portrait.png")
+		var p_tex: Texture2D = UIKit.ui_tex("azlan_portrait.png") if h_id == "azlan" else UIKit.ui_tex(p_file)
+		if p_tex == null and p_file != "":
+			var sp_path := "res://assets/sprites/game2d/" + p_file
+			if ResourceLoader.exists(sp_path):
+				p_tex = load(sp_path)
+		if p_tex != null:
+			_profile_portrait.texture = p_tex
 	if _hero_name_lbl != null:
 		_hero_name_lbl.text = "%s · %s" % [h_name, h_title]
+	if _stage_hero_title != null:
+		_stage_hero_title.text = ("%s · %s  (%d/%d)" % [h_name, h_title, idx + 1, list.size()]) if can_switch else ("%s · %s" % [h_name, h_title])
+	if _stage_hero_kit != null:
+		_stage_hero_kit.text = String(HERO_KIT_SUMMARY.get(h_id, ""))
 
 	var has_save: bool = bool(cur["exists"]) or int(cur["runs"]) > 0
 	if _progress_label != null:
@@ -463,9 +596,17 @@ func _refresh_progress_ui() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and _sub_layer != null and _sub_layer.visible:
+	if _sub_layer != null and _sub_layer.visible:
+		if event.is_action_pressed("pause"):
+			get_viewport().set_input_as_handled()
+			_close_options()
+		return
+	if (event.is_action_pressed("ui_left") or event.is_action_pressed("move_left")) and not event.is_echo():
 		get_viewport().set_input_as_handled()
-		_close_options()
+		cycle_hero(-1, true)
+	elif (event.is_action_pressed("ui_right") or event.is_action_pressed("move_right")) and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		cycle_hero(1, true)
 
 
 func _close_options() -> void:

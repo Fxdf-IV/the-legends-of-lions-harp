@@ -8,45 +8,87 @@ const EDWIN_SHEET_DIR: String = "res://assets/sprites/game2d/edwin/"
 const DWARF_SHEET_DIR: String = "res://assets/sprites/game2d/edwin/dwarf/"
 const SPRITE_SCALE: float = 0.5
 
+# Ordem importa: CharacterRig2D.impact_frame_for usa o primeiro prefixo que casa.
 const IMPACT_FRAME: Dictionary = {
+	"dwarf_attack_up": 2,
+	"dwarf_attack": 3,
+	"cast_jab": 2,
+	"cast_sweep": 3,
+	"cast_slam": 3,
 	"attack": 2,
-	"dwarf_attack": 2,
 }
 
-# `windup_pow` baixo faz a conjuração SAIR DEPRESSA do quadro parado (F0) e chegar ao
-# quadro de carga (F1); `hold_ratio` alto SEGURA o quadro bom — a passada aberta com a
-# capa voando (F2) — em vez de passar voando por ele. Com 4 quadros desenhados, onde o
-# tempo é gasto importa mais do que quantos são.
+# `windup_pow` próximo de 1.0 distribui todos os quadros reais de antecipação antes da
+# liberação, e `hold_ratio` enxuto (0.22–0.32) permite que o follow-through flua sem
+# congelar no quadro de impacto. `hitstop` e `shudder` ficam zerados no disparo em vazio
+# — HeroMage só aplica impacto tátil quando há acerto confirmado em inimigo.
 const MOVE_PROFILES: Dictionary = {
-	"cast_quick": {
-		"windup_pow": 1.05, "hold_ratio": 0.56,
-		"squash_windup": Vector2(0.95, 1.06), "squash_impact": Vector2(1.10, 0.91),
-		"recoil_windup": -3.0, "recoil_impact": -5.5, "lean_impact": -0.07,
-		"smear_px": 14.0, "smear_dur": 0.08, "shudder": 0.0, "ghosts": 0,
-		"hitstop": 0.0, "cam_kick": 1.8, "zoom_punch": 0.0, "impact_dust": 0,
+	"cast_jab": {
+		"windup_pow": 0.88, "hold_ratio": 0.14,
+		"squash_windup": Vector2(0.96, 1.05), "squash_impact": Vector2(1.09, 0.92),
+		"recoil_windup": -2.0, "recoil_impact": 3.0, "lean_impact": -0.06,
+		"smear_px": 14.0, "smear_dur": 0.075, "shudder": 0.0, "ghosts": 0,
+		"hitstop": 0.0, "cam_kick": 1.6, "zoom_punch": 0.0, "impact_dust": 0,
 	},
-	"cast_heavy": {
-		"windup_pow": 1.15, "hold_ratio": 0.62,
-		"squash_windup": Vector2(0.93, 1.08), "squash_impact": Vector2(1.13, 0.89),
-		"recoil_windup": -4.0, "recoil_impact": -8.0, "lean_impact": -0.10,
-		"smear_px": 18.0, "smear_dur": 0.095, "shudder": 1.6, "ghosts": 0,
-		"hitstop": 0.022, "cam_kick": 3.0, "zoom_punch": 0.012, "impact_dust": 4,
+	"cast_sweep": {
+		"windup_pow": 0.92, "hold_ratio": 0.15,
+		"squash_windup": Vector2(0.94, 1.06), "squash_impact": Vector2(1.11, 0.90),
+		"recoil_windup": -2.5, "recoil_impact": 3.5, "lean_impact": -0.08,
+		"smear_px": 16.0, "smear_dur": 0.085, "shudder": 0.0, "ghosts": 0,
+		"hitstop": 0.0, "cam_kick": 2.2, "zoom_punch": 0.008, "impact_dust": 2,
 	},
-	"cast_aoe": {
-		"windup_pow": 1.20, "hold_ratio": 0.60,
-		"squash_windup": Vector2(0.94, 1.07), "squash_impact": Vector2(1.14, 0.88),
-		"recoil_windup": -3.5, "recoil_impact": -9.0, "lean_impact": -0.11,
-		"smear_px": 20.0, "smear_dur": 0.10, "shudder": 2.2, "ghosts": 1,
-		"hitstop": 0.030, "cam_kick": 3.8, "zoom_punch": 0.016, "impact_dust": 8,
+	"cast_lunge": {
+		"windup_pow": 0.94, "hold_ratio": 0.17,
+		"squash_windup": Vector2(0.93, 1.07), "squash_impact": Vector2(1.12, 0.89),
+		"recoil_windup": -3.0, "recoil_impact": 4.0, "lean_impact": -0.09,
+		"smear_px": 18.0, "smear_dur": 0.090, "shudder": 0.0, "ghosts": 0,
+		"hitstop": 0.0, "cam_kick": 2.8, "zoom_punch": 0.011, "impact_dust": 4,
+	},
+	"cast_slam": {
+		"windup_pow": 0.96, "hold_ratio": 0.18,
+		"squash_windup": Vector2(0.92, 1.09), "squash_impact": Vector2(1.14, 0.88),
+		"recoil_windup": -3.0, "recoil_impact": 4.4, "lean_impact": -0.10,
+		"smear_px": 20.0, "smear_dur": 0.095, "shudder": 0.0, "ghosts": 1,
+		"hitstop": 0.0, "cam_kick": 3.4, "zoom_punch": 0.015, "impact_dust": 7,
 	},
 	"dwarf_cast": {
-		"windup_pow": 1.00, "hold_ratio": 0.58,
+		"windup_pow": 0.92, "hold_ratio": 0.16,
 		"squash_windup": Vector2(1.06, 0.94), "squash_impact": Vector2(1.14, 0.86),
-		"recoil_windup": -2.5, "recoil_impact": -6.5, "lean_impact": -0.09,
-		"smear_px": 12.0, "smear_dur": 0.08, "shudder": 1.4, "ghosts": 0,
-		"hitstop": 0.018, "cam_kick": 2.4, "zoom_punch": 0.01, "impact_dust": 3,
+		"recoil_windup": -2.5, "recoil_impact": 3.8, "lean_impact": -0.09,
+		"smear_px": 12.0, "smear_dur": 0.08, "shudder": 0.0, "ghosts": 0,
+		"hitstop": 0.0, "cam_kick": 2.4, "zoom_punch": 0.01, "impact_dust": 3,
 	},
 }
+
+
+static func get_impact_frame(anim_name: String) -> int:
+	for key in IMPACT_FRAME:
+		if anim_name.begins_with(String(key)):
+			return int(IMPACT_FRAME[key])
+	return 2
+
+
+static func attack_anim_for_move(is_dwarf: bool, move: ComboMove, _spell_id: String, combo_index: int, dir: String) -> String:
+	if is_dwarf:
+		return "dwarf_attack_" + dir
+	var body: String = move.body_animation if move != null else ""
+	match body:
+		"cast_jab", "cast_sweep", "cast_slam":
+			return body + "_" + dir
+		"cast_lunge":
+			return "attack_" + dir
+	# Fallback para armas legadas (Cajado / Tomo / Orbe): alterna os 3 gestos
+	match combo_index % 3:
+		0:
+			return "cast_jab_" + dir
+		1:
+			return "cast_sweep_" + dir
+		_:
+			return "attack_" + dir
+
+
+static func skill_anim_for_active(is_dwarf: bool, dir: String) -> String:
+	return ("dwarf_attack_" if is_dwarf else "cast_slam_") + dir
 
 
 static func build_anim_profile(is_dwarf: bool = false) -> CharacterAnimProfile:
@@ -80,6 +122,18 @@ static func build_anim_profile(is_dwarf: bool = false) -> CharacterAnimProfile:
 static func populate_rig(rig: CharacterRig2D, tex_human: Texture2D, tex_dwarf: Texture2D = null) -> void:
 	if rig == null:
 		return
-	rig.add_sheet_set("", EDWIN_SHEET_DIR, 10.5, 11.0, tex_human, tex_human, 4)
+	rig.add_sheet_set("", EDWIN_SHEET_DIR, 10.5, 12.0, tex_human, tex_human, 4)
+	for dir in ["down", "up", "side"]:
+		var idle_name: String = "idle_" + dir
+		var idle_path: String = EDWIN_SHEET_DIR + "idle_%s.png" % dir
+		if ResourceLoader.exists(idle_path):
+			if rig.sprite != null and rig.sprite.sprite_frames != null and rig.sprite.sprite_frames.has_animation(idle_name):
+				rig.sprite.sprite_frames.remove_animation(idle_name)
+			rig.add_single_anim(idle_name, idle_path, 3.4, true, "", 4)
+	for dir in ["down", "up", "side"]:
+		var fb: String = "attack_" + dir
+		rig.add_single_anim("cast_jab_" + dir, EDWIN_SHEET_DIR + "cast_jab_%s.png" % dir, 14.0, false, fb, 6)
+		rig.add_single_anim("cast_sweep_" + dir, EDWIN_SHEET_DIR + "cast_sweep_%s.png" % dir, 13.0, false, fb, 6)
+		rig.add_single_anim("cast_slam_" + dir, EDWIN_SHEET_DIR + "cast_slam_%s.png" % dir, 12.0, false, fb, 6)
 	if tex_dwarf != null or ResourceLoader.exists(DWARF_SHEET_DIR + "walk_down.png"):
 		rig.add_sheet_set("dwarf_", DWARF_SHEET_DIR, 13.0, 11.5, tex_dwarf if tex_dwarf != null else tex_human, tex_dwarf, 4)

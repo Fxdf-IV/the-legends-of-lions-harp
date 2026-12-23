@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
+import tempfile
 from collections import Counter, deque
 from pathlib import Path
 
@@ -29,29 +30,40 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 EDWIN_DIR = ROOT / "lion-harp-game/assets/sprites/game2d/edwin"
 DWARF_DIR = EDWIN_DIR / "dwarf"
-SCRATCH = Path(r"C:\WINDOWS\TEMP\claude\C--Users-Vi-Projetos-the-legends-of-lions-harp\6ef7ca88-5155-4def-93e1-562426d75044\scratchpad")
+SCRATCH = Path(tempfile.gettempdir()) / "edwin_quantize"
 BACKUP_DIR = SCRATCH / "edwin_pre_quantize"
 PREVIEW_DIR = SCRATCH / "edwin_quantize_preview"
 
 # Folhas já disciplinadas (aprovadas pelo autor) que definem a paleta de cada forma.
 REFERENCE_SHEETS = {
-    "human": [EDWIN_DIR / "walk_down.png", EDWIN_DIR / "attack_down.png"],
-    "dwarf": [DWARF_DIR / "walk_up.png", DWARF_DIR / "attack_up.png"],
+    "human": [EDWIN_DIR / "walk_down.png"],
+    "dwarf": [DWARF_DIR / "walk_up.png"],
 }
 
-# Folhas ruidosas que precisam ser remapeadas.
+# Folhas alvo que precisam ser remapeadas para a paleta-mestre e ter blobs limpos.
 TARGET_SHEETS = {
     "human": [
         EDWIN_DIR / "walk_side.png",
         EDWIN_DIR / "walk_up.png",
+        EDWIN_DIR / "attack_down.png",
         EDWIN_DIR / "attack_side.png",
         EDWIN_DIR / "attack_up.png",
+        EDWIN_DIR / "cast_jab_down.png",
+        EDWIN_DIR / "cast_jab_side.png",
+        EDWIN_DIR / "cast_jab_up.png",
+        EDWIN_DIR / "cast_sweep_down.png",
+        EDWIN_DIR / "cast_sweep_side.png",
+        EDWIN_DIR / "cast_sweep_up.png",
+        EDWIN_DIR / "cast_slam_down.png",
+        EDWIN_DIR / "cast_slam_side.png",
+        EDWIN_DIR / "cast_slam_up.png",
     ],
     "dwarf": [
         DWARF_DIR / "walk_down.png",
         DWARF_DIR / "walk_side.png",
         DWARF_DIR / "attack_down.png",
         DWARF_DIR / "attack_side.png",
+        DWARF_DIR / "attack_up.png",
     ],
 }
 
@@ -126,13 +138,23 @@ def quantize(img: Image.Image, palette: list[tuple[int, int, int]]) -> Image.Ima
     return out
 
 
-def strip_strays(img: Image.Image, cols: int = 4) -> tuple[Image.Image, int]:
+def infer_cols(img: Image.Image) -> int:
+    w, h = img.size
+    if h > 0 and w >= h * 2 and w % h == 0 and (w // h) in (4, 5, 6, 8):
+        return w // h
+    if w >= 512 and w % 4 == 0:
+        return 4
+    return 4
+
+
+def strip_strays(img: Image.Image, cols: int | None = None) -> tuple[Image.Image, int]:
     """Remove componentes desconectados minúsculos, quadro a quadro."""
     out = img.copy()
     px = out.load()
-    fw = img.width // cols
+    n_cols = cols if cols else infer_cols(out)
+    fw = img.width // n_cols
     removed = 0
-    for col in range(cols):
+    for col in range(n_cols):
         x0, x1 = col * fw, (col + 1) * fw
         seen = [[False] * (x1 - x0) for _ in range(img.height)]
         comps: list[list[tuple[int, int]]] = []
@@ -194,7 +216,7 @@ def main() -> None:
             img = Image.open(sheet).convert("RGBA")
             before = unique_colors(img)
             q = quantize(img, palette)
-            q, removed = strip_strays(q)
+            q, removed = strip_strays(q, infer_cols(q))
             after = unique_colors(q)
             tag = f"{form}_{sheet.name}"
             q.save(out_dir / tag)
@@ -208,7 +230,7 @@ def main() -> None:
         # Folhas já limpas: só passam pela remoção de pixels soltos.
         for sheet in REFERENCE_SHEETS[form]:
             img = Image.open(sheet).convert("RGBA")
-            cleaned, removed = strip_strays(img)
+            cleaned, removed = strip_strays(img, infer_cols(img))
             if removed:
                 print(f"   {sheet.relative_to(ROOT).as_posix():62s} (referência) {removed:3d} px soltos")
                 cleaned.save(out_dir / f"{form}_ref_{sheet.name}")

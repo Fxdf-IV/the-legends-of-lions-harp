@@ -1,0 +1,633 @@
+{
+ "frames": [
+  {
+   "filename": "ember-breath 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 1",
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 2",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 3",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 4",
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 5",
+   "frame": {
+    "x": 0,
+    "y": 116,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 6",
+   "frame": {
+    "x": 160,
+    "y": 116,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 7",
+   "frame": {
+    "x": 320,
+    "y": 116,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 8",
+   "frame": {
+    "x": 480,
+    "y": 116,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 9",
+   "frame": {
+    "x": 640,
+    "y": 116,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 10",
+   "frame": {
+    "x": 0,
+    "y": 232,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 11",
+   "frame": {
+    "x": 160,
+    "y": 232,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 12",
+   "frame": {
+    "x": 320,
+    "y": 232,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 13",
+   "frame": {
+    "x": 480,
+    "y": 232,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 14",
+   "frame": {
+    "x": 640,
+    "y": 232,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 15",
+   "frame": {
+    "x": 0,
+    "y": 348,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 16",
+   "frame": {
+    "x": 160,
+    "y": 348,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 17",
+   "frame": {
+    "x": 320,
+    "y": 348,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 18",
+   "frame": {
+    "x": 480,
+    "y": 348,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 19",
+   "frame": {
+    "x": 640,
+    "y": 348,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 20",
+   "frame": {
+    "x": 0,
+    "y": 464,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 21",
+   "frame": {
+    "x": 160,
+    "y": 464,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 22",
+   "frame": {
+    "x": 320,
+    "y": 464,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 23",
+   "frame": {
+    "x": 480,
+    "y": 464,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 24",
+   "frame": {
+    "x": 640,
+    "y": 464,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 25",
+   "frame": {
+    "x": 0,
+    "y": 580,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  },
+  {
+   "filename": "ember-breath 26",
+   "frame": {
+    "x": 160,
+    "y": 580,
+    "w": 160,
+    "h": 116
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 116
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 116
+   },
+   "duration": 56
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "ember-breath.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 800,
+   "h": 696
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "ember-breath",
+    "from": 0,
+    "to": 26,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "fire/fire-breath",
+   "name": "Fire breath",
+   "fps": 18,
+   "loop": true,
+   "frames": 27,
+   "frameSize": [
+    160,
+    116
+   ],
+   "pivot": [
+    12,
+    72
+   ],
+   "columns": 5
+  }
+ }
+}

@@ -13,6 +13,7 @@ static var _entity_shader: Shader = null
 static var _weapon_shader: Shader = null
 static var _vignette_shader: Shader = null
 static var _dof_shader: Shader = null
+static var _cast_shadow_shader: Shader = null
 
 
 static func clear_cache() -> void:
@@ -25,6 +26,7 @@ static func clear_cache() -> void:
 	_weapon_shader = null
 	_vignette_shader = null
 	_dof_shader = null
+	_cast_shadow_shader = null
 
 
 static func add_world_environment(parent: Node, bloom: float = 0.12, intensity: float = 0.62, threshold: float = 1.18) -> WorldEnvironment:
@@ -269,3 +271,44 @@ static func make_weapon_material() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = _weapon_shader
 	return mat
+
+
+static func make_cast_shadow_material(alpha: float = 0.40, blur_px: float = 2.2) -> ShaderMaterial:
+	if _cast_shadow_shader == null:
+		_cast_shadow_shader = load("res://assets/shaders/hd2d_cast_shadow.gdshader")
+	var mat := ShaderMaterial.new()
+	mat.shader = _cast_shadow_shader
+	mat.set_shader_parameter("frame_uv_bounds", Vector2(0.0, 1.0))
+	mat.set_shader_parameter("shadow_color", Color(0.03, 0.02, 0.06, alpha))
+	mat.set_shader_parameter("blur_px", blur_px)
+	return mat
+
+
+static func make_prop_cast_shadow(texture: Texture2D, tex_scale: float = 1.0, offset_y_factor: float = 0.5, alpha: float = 0.38) -> Sprite2D:
+	if texture == null:
+		return null
+	var cs := Sprite2D.new()
+	cs.texture = texture
+	cs.z_index = -1
+	cs.centered = true
+	cs.offset = Vector2(0, -texture.get_height() * offset_y_factor)
+	cs.position = Vector2(-11.0, 4.0)
+	cs.skew = -0.58
+	cs.scale = Vector2(tex_scale * 1.04, tex_scale * 0.46)
+	cs.material = make_cast_shadow_material(alpha, 2.2)
+	return cs
+
+
+static func add_hd2d_directional_light(parent: Node, color: Color, energy: float, height: float = 0.40, rot_deg: float = 38.0, cast_shadows: bool = true) -> DirectionalLight2D:
+	var dl := DirectionalLight2D.new()
+	dl.color = color
+	dl.energy = energy
+	dl.height = height
+	dl.rotation_degrees = rot_deg
+	dl.shadow_enabled = cast_shadows
+	if cast_shadows:
+		dl.shadow_filter = Light2D.SHADOW_FILTER_PCF5
+		dl.shadow_filter_smooth = 2.8
+		dl.shadow_color = Color(0.04, 0.03, 0.07, 0.46)
+	parent.add_child(dl)
+	return dl

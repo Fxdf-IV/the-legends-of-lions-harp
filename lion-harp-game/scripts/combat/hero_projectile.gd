@@ -16,6 +16,16 @@ const SHEET_BY_SPELL: Dictionary = {
 const SHEET_FALLBACK: String = "proj-arcane-missile"
 
 
+static func _seg_to_seg_dist_sq(a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> float:
+	if Geometry2D.segment_intersects_segment(a0, a1, b0, b1) != null:
+		return 0.0
+	var c0: Vector2 = Geometry2D.get_closest_point_to_segment(a0, b0, b1)
+	var c1: Vector2 = Geometry2D.get_closest_point_to_segment(a1, b0, b1)
+	var c2: Vector2 = Geometry2D.get_closest_point_to_segment(b0, a0, a1)
+	var c3: Vector2 = Geometry2D.get_closest_point_to_segment(b1, a0, a1)
+	return minf(minf(a0.distance_squared_to(c0), a1.distance_squared_to(c1)), minf(b0.distance_squared_to(c2), b1.distance_squared_to(c3)))
+
+
 static func clear_pool() -> void:
 	for p in _pool:
 		if is_instance_valid(p):
@@ -104,7 +114,7 @@ func _process(delta: float) -> void:
 				best_d = d
 				best_e = e as Node2D
 		if best_e != null:
-			var want_ang: float = (best_e.global_position + Vector2(0, -18) - global_position).angle()
+			var want_ang: float = (best_e.global_position + Vector2(0, -30) - global_position).angle()
 			var cur_ang: float = dir.angle()
 			var diff: float = wrapf(want_ang - cur_ang, -PI, PI)
 			dir = Vector2.from_angle(cur_ang + clampf(diff, -homing * delta, homing * delta))
@@ -115,14 +125,18 @@ func _process(delta: float) -> void:
 		var use_solid: bool = dungeon.has_method("is_point_solid")
 		for step_i in range(1, 4):
 			var check_p: Vector2 = prev_pos.lerp(next_pos, float(step_i) / 3.0)
-			if (dungeon.is_point_solid(check_p) if use_solid else dungeon.is_point_blocked(check_p)):
+			var ground_p: Vector2 = check_p + (Vector2(0, 24.0) if spell_id != "" else Vector2.ZERO)
+			if (dungeon.is_point_solid(ground_p) if use_solid else dungeon.is_point_blocked(ground_p)):
 				_detonate(check_p, null)
 				_release()
 				return
+	var prev_global: Vector2 = global_position
 	position = next_pos
+	var next_global: Vector2 = global_position
 	if _body != null and is_instance_valid(_body):
 		_body.rotation = dir.angle()
 
+	var hit_candidates: Array[Dictionary] = []
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or bool(e.get("dead")):
 			continue
@@ -130,21 +144,40 @@ func _process(delta: float) -> void:
 		if _hit_ids.has(oid):
 			continue
 		var er: float = float(e.get("radius")) if e.get("radius") != null else 16.0
-		var target_pos: Vector2 = (e as Node2D).global_position + Vector2(0, -18)
-		if global_position.distance_to(target_pos) <= radius + er + 8.0:
-			_hit_ids[oid] = true
-			if aoe_radius > 0.0:
-				_detonate(global_position, e)
+		var e_pos: Vector2 = (e as Node2D).global_position
+		var foot_p: Vector2 = e_pos + Vector2(0, -4.0)
+		var head_p: Vector2 = e_pos + Vector2(0, -48.0)
+		var hit_r: float = radius + er + 9.0
+		if _seg_to_seg_dist_sq(prev_global, next_global, foot_p, head_p) <= hit_r * hit_r:
+			hit_candidates.append({
+				"node": e,
+				"oid": oid,
+				"along": (e_pos - prev_global).dot(dir),
+			})
+	if hit_candidates.size() > 1:
+		hit_candidates.sort_custom(func(a, b): return float(a["along"]) < float(b["along"]))
+	var seg_len: float = prev_global.distance_to(next_global)
+	for cand in hit_candidates:
+		var e: Node = cand["node"]
+		var oid: int = int(cand["oid"])
+		if not is_instance_valid(e) or bool(e.get("dead")) or _hit_ids.has(oid):
+			continue
+		_hit_ids[oid] = true
+		var hit_pos: Vector2 = prev_global + dir * clampf(float(cand["along"]), 0.0, seg_len) if seg_len > 0.01 else next_global
+		if aoe_radius > 0.0:
+			global_position = hit_pos
+			_detonate(hit_pos, e)
+			_release()
+			return
+		else:
+			_apply_direct_hit(e, 1.0)
+			if pierce <= 0:
+				global_position = hit_pos
+				_spawn_impact(hit_pos)
 				_release()
 				return
-			else:
-				_apply_direct_hit(e, 1.0)
-				if pierce <= 0:
-					_spawn_impact(global_position)
-					_release()
-					return
-				pierce -= 1
-				BurstFX.spawn(get_parent(), global_position, color, 20.0, 4, false, 0.16)
+			pierce -= 1
+			BurstFX.spawn(get_parent(), hit_pos, color, 20.0, 4, false, 0.16)
 
 
 func _apply_direct_hit(enemy: Node, mult: float) -> void:
@@ -152,6 +185,14 @@ func _apply_direct_hit(enemy: Node, mult: float) -> void:
 		return
 	var h: Node2D = hero_ref if is_instance_valid(hero_ref) else self
 	Combat.hit_with_weapon(h, enemy, damage * mult, slot, crit, dir * knockback)
+	if crit:
+		AudioManager.play_at("crit", global_position, 0.70, 0.06)
+	elif effect in ["chill", "chill_vuln"]:
+		AudioManager.play_at("ice_hit", global_position, 0.56, 0.10)
+	else:
+		AudioManager.play_variant("hit", 3, 0.54, 0.09)
+	if is_instance_valid(hero_ref) and hero_ref.has_method("add_shake"):
+		hero_ref.add_shake(2.6 if crit else 1.3)
 	if not is_instance_valid(enemy) or bool(enemy.get("dead")):
 		return
 	match effect:
@@ -173,15 +214,25 @@ func _detonate(pos: Vector2, direct_target: Node) -> void:
 		BurstFX.spawn(get_parent(), pos, color, 26.0, 6, false, 0.2)
 		return
 	BurstFX.spawn(get_parent(), pos, color, aoe_radius, 16, true, 0.36)
+	if spell_id == "chromatic_orb" and aoe_radius >= 110.0 and get_parent() != null:
+		PixelFX.spawn(get_parent(), "wild-ignition", pos, {
+			"scale": Vector2(0.48, 0.48),
+			"modulate": Color(color.r * 1.2, color.g * 1.2, color.b * 1.2, 0.95),
+			"speed_scale": 1.55,
+			"z_index": 7,
+		})
 	AudioManager.play_at("explosion" if aoe_radius >= 65.0 else "hit", pos, 0.5, 0.15)
+	if is_instance_valid(hero_ref) and hero_ref.has_method("add_shake"):
+		hero_ref.add_shake(3.8 if aoe_radius >= 110.0 else 2.2)
 	if direct_target != null and is_instance_valid(direct_target):
 		_apply_direct_hit(direct_target, 1.0)
+	var ground_pos: Vector2 = pos + (Vector2(0, 22.0) if spell_id != "" else Vector2.ZERO)
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or e == direct_target or bool(e.get("dead")):
 			continue
 		var er: float = float(e.get("radius")) if e.get("radius") != null else 16.0
-		if pos.distance_to((e as Node2D).global_position) <= aoe_radius + er:
-			if Combat.has_line_of_sight(get_tree(), pos, (e as Node2D).global_position):
+		if ground_pos.distance_to((e as Node2D).global_position) <= aoe_radius + er:
+			if Combat.has_line_of_sight(get_tree(), ground_pos, (e as Node2D).global_position):
 				_apply_direct_hit(e, 0.78)
 
 

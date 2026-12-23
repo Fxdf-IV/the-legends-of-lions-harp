@@ -6,33 +6,33 @@
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2_cm")
-body_animation = "galvanic_touch"
+body_animation = "cast_jab"
 weapon_animation = "spell/galvanic_touch"
-duration = 0.34
-damage_frame = 6
-movement_impulse = Vector2(18, 0)
-can_cancel_after_frame = 11
+duration = 0.38
+damage_frame = 8
+movement_impulse = Vector2(34, 0)
+can_cancel_after_frame = 19
 damage_multiplier = 1.05
 
 [sub_resource type="Resource" id="m1"]
 script = ExtResource("2_cm")
-body_animation = "galvanic_touch"
+body_animation = "cast_sweep"
 weapon_animation = "spell/galvanic_touch"
-duration = 0.36
-damage_frame = 6
-movement_impulse = Vector2(20, 0)
-can_cancel_after_frame = 12
-damage_multiplier = 1.15
+duration = 0.40
+damage_frame = 8
+movement_impulse = Vector2(36, 0)
+can_cancel_after_frame = 20
+damage_multiplier = 1.16
 
 [sub_resource type="Resource" id="m2"]
 script = ExtResource("2_cm")
-body_animation = "galvanic_touch"
+body_animation = "cast_slam"
 weapon_animation = "spell/galvanic_touch"
-duration = 0.44
-damage_frame = 8
-movement_impulse = Vector2(28, 0)
-can_cancel_after_frame = 16
-damage_multiplier = 1.45
+duration = 0.48
+damage_frame = 10
+movement_impulse = Vector2(46, 0)
+can_cancel_after_frame = 24
+damage_multiplier = 1.48
 
 [resource]
 script = ExtResource("1_wd")
@@ -42,10 +42,10 @@ sprite = ExtResource("3_ico")
 hand_offset = Vector2(0, 0)
 proficiency_required = ["mage"]
 combo_moves = [SubResource("m0"), SubResource("m1"), SubResource("m2")]
-base_damage = 16.5
+base_damage = 19.5
 primary_attr = "INT"
 secondary_attr = "WIS"
-reach = 122.0
-knockback = 230.0
+reach = 126.0
+knockback = 210.0
 accent_color = Color(0.514, 0.796, 0.831, 1)
 proficiency_id = "staves"

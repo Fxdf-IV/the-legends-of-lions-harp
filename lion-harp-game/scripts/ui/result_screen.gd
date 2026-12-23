@@ -93,7 +93,42 @@ func show_result(r: Dictionary, cause: String) -> void:
 	build_panel.add_child(build_vb)
 	build_vb.add_child(UIKit.label("Build da Run", 19, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 3))
 	build_vb.add_child(UIKit.divider())
-	var sum_lbl := UIKit.label(_build_summary_text(r), 14, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	var attr_flow := HFlowContainer.new()
+	attr_flow.add_theme_constant_override("h_separation", 6)
+	attr_flow.add_theme_constant_override("v_separation", 4)
+	var attr_keys: Array = ["INT", "WIS", "CHA", "CON"] if RunData.hero_type == "mage" else (["DEX", "FOR", "WIS", "CON"] if RunData.hero_type == "rogue" else (["FOR", "CON", "WIS", "DEX"] if RunData.hero_type == "paladin" else (["WIS", "CHA", "CON", "FOR"] if RunData.hero_type == "cleric" else ["FOR", "DEX", "CON"])))
+	for ak in attr_keys:
+		var val: int = RunData.get_attribute(ak)
+		var acol: Color = UIKit.C_GOLD if val >= 20 else (UIKit.C_WARM if val >= 15 else UIKit.C_TEXT)
+		var ap := PanelContainer.new()
+		ap.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.10, 0.08, 0.068, 0.94), acol if val >= 15 else Color(UIKit.C_BRASS.r, UIKit.C_BRASS.g, UIKit.C_BRASS.b, 0.55), 7, 2))
+		ap.add_child(UIKit.label("%s %d/20%s" % [ak, val, " ★" if val >= 20 else ""], 11, acol, HORIZONTAL_ALIGNMENT_CENTER, 1))
+		attr_flow.add_child(ap)
+	build_vb.add_child(attr_flow)
+	var slots_grid := VBoxContainer.new()
+	slots_grid.add_theme_constant_override("separation", 4)
+	for i in range(RunData.MAX_WEAPON_SLOTS):
+		var w: WeaponData = RunData.get_weapon(i)
+		var srow := HBoxContainer.new()
+		srow.add_theme_constant_override("separation", 6)
+		srow.add_child(UIKit.icon_medallion(UIKit.weapon_icon_tex(w) if w != null else null, 26, UIKit.C_BRASS, 3, Color(0.075, 0.06, 0.052, 0.94)))
+		var wtxt: String = "[%d] —" % (i + 1)
+		var wcol: Color = UIKit.C_MUTED
+		if w != null:
+			wcol = UIKit.C_TEXT
+			var inf: Dictionary = RunData.get_infusion(i)
+			var inf_text: String = ""
+			if not inf.is_empty():
+				var lv: int = int(inf["level"])
+				inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][clampi(lv, 0, 3)]]
+				wcol = RunData.ELEMENT_COLORS.get(String(inf["element"]), UIKit.C_TEXT)
+			wtxt = "[%d] %s%s" % [i + 1, w.weapon_name, inf_text]
+		var wlbl := UIKit.label(wtxt, 13, wcol, HORIZONTAL_ALIGNMENT_LEFT, 1)
+		wlbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		srow.add_child(wlbl)
+		slots_grid.add_child(srow)
+	build_vb.add_child(slots_grid)
+	var sum_lbl := UIKit.label(_build_summary_text(r), 13, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 0)
 	sum_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	build_vb.add_child(sum_lbl)
 	var dmg_text: String = _build_damage_text()

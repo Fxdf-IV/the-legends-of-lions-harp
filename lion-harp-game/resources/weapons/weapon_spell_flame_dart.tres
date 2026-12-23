@@ -6,33 +6,33 @@
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2_cm")
-body_animation = "flame_dart"
+body_animation = "cast_jab"
 weapon_animation = "spell/flame_dart"
-duration = 0.34
-damage_frame = 6
-movement_impulse = Vector2(0, 0)
-can_cancel_after_frame = 11
-damage_multiplier = 1.0
+duration = 0.40
+damage_frame = 8
+movement_impulse = Vector2(8, 0)
+can_cancel_after_frame = 20
+damage_multiplier = 1.00
 
 [sub_resource type="Resource" id="m1"]
 script = ExtResource("2_cm")
-body_animation = "flame_dart"
+body_animation = "cast_sweep"
 weapon_animation = "spell/flame_dart"
-duration = 0.34
-damage_frame = 6
-movement_impulse = Vector2(0, 0)
-can_cancel_after_frame = 11
+duration = 0.41
+damage_frame = 8
+movement_impulse = Vector2(8, 0)
+can_cancel_after_frame = 20
 damage_multiplier = 1.08
 
 [sub_resource type="Resource" id="m2"]
 script = ExtResource("2_cm")
-body_animation = "flame_dart"
+body_animation = "cast_lunge"
 weapon_animation = "spell/flame_dart"
-duration = 0.42
-damage_frame = 8
-movement_impulse = Vector2(-14, 0)
-can_cancel_after_frame = 16
-damage_multiplier = 1.38
+duration = 0.48
+damage_frame = 10
+movement_impulse = Vector2(20, 0)
+can_cancel_after_frame = 24
+damage_multiplier = 1.42
 
 [resource]
 script = ExtResource("1_wd")
@@ -42,7 +42,7 @@ sprite = ExtResource("3_ico")
 hand_offset = Vector2(0, 0)
 proficiency_required = ["mage"]
 combo_moves = [SubResource("m0"), SubResource("m1"), SubResource("m2")]
-base_damage = 14.0
+base_damage = 18.0
 primary_attr = "INT"
 secondary_attr = "CHA"
 reach = 500.0

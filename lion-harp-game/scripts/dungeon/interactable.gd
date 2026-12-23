@@ -9,6 +9,7 @@ var prompt: String = "Interagir"
 var interact_radius: float = 80.0
 var enabled: bool = true
 var sprite: Sprite2D
+var cast_shadow: Sprite2D = null
 var _pulse: float = 0.0
 var _mat: ShaderMaterial = null
 var _outline_w: float = 0.0
@@ -20,6 +21,11 @@ static func create(parent: Node, pos: Vector2, texture: Texture2D, p_prompt: Str
 	it.prompt = p_prompt
 	if solid_radius > 0.0:
 		it.add_child(EnvUtil.make_shadow(solid_radius * 1.25, 0.45))
+		if texture != null:
+			it.cast_shadow = EnvUtil.make_prop_cast_shadow(texture, tex_scale, 0.5, 0.36)
+			if it.cast_shadow != null:
+				it.cast_shadow.show_behind_parent = true
+				it.add_child(it.cast_shadow)
 	it.sprite = Sprite2D.new()
 	it.sprite.texture = texture
 	it.sprite.scale = Vector2(tex_scale, tex_scale)
@@ -59,6 +65,10 @@ func set_texture(texture: Texture2D) -> void:
 	sprite.texture = texture
 	if texture != null:
 		sprite.offset = Vector2(0, -texture.get_height() * 0.5)
+	if cast_shadow != null:
+		cast_shadow.texture = texture
+		if texture != null:
+			cast_shadow.offset = Vector2(0, -texture.get_height() * 0.5)
 
 
 func interact(hero: Node) -> void:

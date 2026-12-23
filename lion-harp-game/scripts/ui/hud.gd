@@ -19,6 +19,9 @@ var _hp_label: Label
 var _stats_label: Label
 var _xp_bar: ProgressBar
 var _level_label: Label
+var _milestone_label: Label
+var _milestone_badge: PanelContainer
+var _last_milestone_lv: int = -1
 var _timer_label: Label
 var _timer_sub: Label
 var _gold_label: Label
@@ -50,6 +53,7 @@ var _radar_title: Label
 var _last_biome_diff_key: String = ""
 var _plasma_label: Label
 var _beast_label: Label
+var _boss_panel: PanelContainer
 var _boss_box: VBoxContainer
 var _boss_bar: ProgressBar
 var _boss_trail_bar: ProgressBar
@@ -63,7 +67,6 @@ var _prompt_label: Label
 var _vignette: ColorRect
 var _vignette_mat: ShaderMaterial
 var _boss: Node = null
-var _weapon_tex_cache: Dictionary = {}
 var _radar: MiniRadar = null
 var _offscreen: OffscreenIndicators = null
 var _reticle: AimReticle = null
@@ -77,6 +80,8 @@ var _frame_style_normal: StyleBox
 var _frame_style_raged: StyleBox
 var _slot_style_normal: StyleBox
 var _slot_style_ready: StyleBox
+var _hotbar_style_idle: StyleBox
+var _hotbar_style_active: StyleBox
 
 
 class MiniRadar extends Control:
@@ -88,7 +93,7 @@ class MiniRadar extends Control:
 		var sz: Vector2 = size
 		if sz.x <= 4.0 or sz.y <= 4.0:
 			return
-		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.03, 0.035, 0.05, 0.84))
+		draw_rect(Rect2(Vector2.ZERO, sz), Color(0.055, 0.042, 0.032, 0.88))
 		var arena_size: Vector2 = ARENA_SIZE_FALLBACK
 		if dungeon_ref != null and is_instance_valid(dungeon_ref):
 			var arena_rect: Variant = dungeon_ref.get("ARENA")
@@ -101,14 +106,14 @@ class MiniRadar extends Control:
 			if typeof(walk_rects) == TYPE_ARRAY and not (walk_rects as Array).is_empty():
 				for wr in walk_rects:
 					var w_r: Rect2 = Rect2((wr as Rect2).position * sc, (wr as Rect2).size * sc)
-					draw_rect(w_r, Color(0.16, 0.18, 0.24, 0.94))
+					draw_rect(w_r, Color(0.18, 0.15, 0.13, 0.94))
 			else:
-				draw_rect(Rect2(Vector2.ZERO, sz), Color(0.11, 0.12, 0.16, 0.85))
+				draw_rect(Rect2(Vector2.ZERO, sz), Color(0.14, 0.11, 0.09, 0.88))
 			var blocks: Variant = dungeon_ref.get("_block_rects")
 			if typeof(blocks) == TYPE_ARRAY:
 				for r in blocks:
 					var br: Rect2 = Rect2(r.position * sc, r.size * sc)
-					draw_rect(br, Color(0.36, 0.38, 0.48, 0.95))
+					draw_rect(br, Color(0.42, 0.35, 0.27, 0.95))
 
 			var res_v: Variant = dungeon_ref.get("_resonance_pillars")
 			if typeof(res_v) == TYPE_ARRAY:
@@ -186,7 +191,7 @@ class MiniRadar extends Control:
 			var pts := PackedVector2Array([hp + dir * 4.8, hp - dir * 3.0 + side * 3.0, hp - dir * 3.0 - side * 3.0])
 			draw_colored_polygon(pts, hcol)
 
-		draw_rect(Rect2(Vector2(1, 1), sz - Vector2(2, 2)), Color(0.55, 0.46, 0.28, 0.6), false, 1.0)
+		draw_rect(Rect2(Vector2(1, 1), sz - Vector2(2, 2)), Color(0.62, 0.46, 0.25, 0.72), false, 1.0)
 
 
 # Setas limpas e contidas na margem apontando apenas para objetivos prioritários fora de tela.
@@ -331,25 +336,20 @@ func _build() -> void:
 		_vignette.color = Color(0, 0, 0, 0)
 	root.add_child(_vignette)
 
-	# Barra de XP contínua no topo da tela
-	_xp_bar = UIKit.bar(Color(0.36, 0.78, 1.0), Vector2(0, 8))
-	_xp_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_xp_bar.offset_bottom = 8
-	root.add_child(_xp_bar)
-
-	# Painel do Herói: Busto + Nível + HP com trailing bar + Atributos (topo-esquerdo)
+	# Painel do Herói (topo-esquerdo): retrato 68x68 em latão, HP rubi com brilho, XP âmbar e badge de marco
 	var hp_panel := PanelContainer.new()
-	hp_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 12, 10))
+	hp_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 14, 12, 10))
 	hp_panel.position = Vector2(16, 16)
 	root.add_child(hp_panel)
 	var hp_outer := HBoxContainer.new()
-	hp_outer.add_theme_constant_override("separation", 10)
+	hp_outer.add_theme_constant_override("separation", 11)
 	hp_panel.add_child(hp_outer)
 
-	_frame_style_normal = UIKit.tex_box("panel_gold", 12, 4, 4)
-	_frame_style_raged = UIKit.tex_box("panel_raged", 12, 4, 4)
+	_frame_style_normal = UIKit.tex_box("panel_gold", 10, 4, 4)
+	_frame_style_raged = UIKit.tex_box("panel_raged", 10, 4, 4)
 	_portrait_frame = PanelContainer.new()
-	_portrait_frame.custom_minimum_size = Vector2(64, 64)
+	_portrait_frame.custom_minimum_size = Vector2(68, 68)
+	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_portrait_frame.add_theme_stylebox_override("panel", _frame_style_normal)
 	hp_outer.add_child(_portrait_frame)
 	_portrait = TextureRect.new()
@@ -361,43 +361,67 @@ func _build() -> void:
 
 	var hp_vb := VBoxContainer.new()
 	hp_vb.add_theme_constant_override("separation", 4)
+	hp_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	hp_outer.add_child(hp_vb)
 	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
 	hp_vb.add_child(row)
 	_level_label = UIKit.label("Nv 1", 18, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 4)
 	_level_label.add_theme_font_override("font", UIKit.title_font())
 	row.add_child(_level_label)
+	_milestone_badge = PanelContainer.new()
+	_milestone_badge.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.22, 0.14, 0.05, 0.94), Color(UIKit.C_GOLD.r, UIKit.C_GOLD.g, UIKit.C_GOLD.b, 0.68), 6, 1))
+	_milestone_badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_milestone_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_milestone_badge.visible = false
+	_milestone_label = UIKit.label("", 11, UIKit.C_WARM, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	_milestone_badge.add_child(_milestone_label)
+	row.add_child(_milestone_badge)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
-	_hp_label = UIKit.label("100 / 100", 16)
+	_hp_label = UIKit.label("100 / 100", 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_RIGHT, 3)
 	row.add_child(_hp_label)
 
-	# Trailing damage bar + barra de vida + sobrecarga de escudo
+	# Trailing damage bar + barra de vida rubi com reflexo especular superior + sobrecarga de escudo
 	var hp_stack := Control.new()
-	hp_stack.custom_minimum_size = Vector2(246, 16)
+	hp_stack.custom_minimum_size = Vector2(248, 17)
 	hp_vb.add_child(hp_stack)
-	_hp_trail_bar = UIKit.bar(Color(0.98, 0.84, 0.52, 0.88), Vector2(246, 16))
+	_hp_trail_bar = UIKit.bar(Color(0.96, 0.78, 0.42, 0.88), Vector2(248, 17))
 	_hp_trail_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hp_trail_bar.value = 1.0
 	hp_stack.add_child(_hp_trail_bar)
-	_hp_bar = UIKit.bar(Color(0.84, 0.20, 0.20), Vector2(246, 16), Color(0, 0, 0, 0))
+	_hp_bar = UIKit.bar(Color(0.79, 0.16, 0.18), Vector2(248, 17), Color(0, 0, 0, 0))
 	_hp_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hp_bar.value = 1.0
 	hp_stack.add_child(_hp_bar)
-	_shield_bar = UIKit.bar(Color(0.45, 0.88, 1.0, 0.72), Vector2(246, 5), Color(0, 0, 0, 0))
+	var hp_gloss := ColorRect.new()
+	hp_gloss.color = Color(1.0, 0.90, 0.84, 0.22)
+	hp_gloss.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hp_gloss.offset_left = 2
+	hp_gloss.offset_right = -2
+	hp_gloss.offset_top = 2
+	hp_gloss.offset_bottom = 5
+	hp_gloss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_stack.add_child(hp_gloss)
+	_shield_bar = UIKit.bar(Color(0.45, 0.88, 1.0, 0.78), Vector2(248, 5), Color(0, 0, 0, 0))
 	_shield_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	_shield_bar.offset_top = -5
 	_shield_bar.value = 0.0
 	_shield_bar.visible = false
 	hp_stack.add_child(_shield_bar)
 
-	_stats_label = UIKit.label("FOR 0 · DEX 0 · CON 0", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
+	# Faixa âmbar de XP integrada ao cluster do herói (sem faixa fria cruzando o topo da tela)
+	_xp_bar = UIKit.bar(Color(0.92, 0.66, 0.20), Vector2(248, 8))
+	_xp_bar.value = 0.0
+	hp_vb.add_child(_xp_bar)
+
+	_stats_label = UIKit.label("FOR 0 · DEX 0 · CON 0", 11, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
 	hp_vb.add_child(_stats_label)
 
 	# Badges compactos com ícones reais em fluxo abaixo do painel de HP (sem poluir o centro)
 	var pills_flow := HFlowContainer.new()
-	pills_flow.position = Vector2(16, 114)
+	pills_flow.position = Vector2(16, 128)
 	pills_flow.custom_minimum_size = Vector2(360, 0)
 	pills_flow.add_theme_constant_override("h_separation", 6)
 	pills_flow.add_theme_constant_override("v_separation", 5)
@@ -431,37 +455,33 @@ func _build() -> void:
 	_shrine_pill = shrine_b.pill
 	_shrine_label = shrine_b.label
 
-	# Medalhão do Relógio & Chefe (centro superior — centralização real em qualquer largura)
-	var t_panel := PanelContainer.new()
-	t_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 14, 8))
-	_place_center(t_panel, true, 14.0)
-	t_panel.custom_minimum_size = Vector2(308, 0)
-	root.add_child(t_panel)
-	var tbox := VBoxContainer.new()
-	tbox.add_theme_constant_override("separation", 2)
-	t_panel.add_child(tbox)
-	_timer_label = UIKit.label("00:00", 28, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 6)
-	tbox.add_child(_timer_label)
-	_timer_sub = UIKit.label("", 12, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	tbox.add_child(_timer_sub)
+	# Placa de Chefe (topo central — aparece somente enquanto um chefe estiver vivo)
+	_boss_panel = PanelContainer.new()
+	_boss_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_raged", 14, 16, 9))
+	_place_center(_boss_panel, true, 16.0)
+	_boss_panel.custom_minimum_size = Vector2(360, 0)
+	_boss_panel.visible = false
+	root.add_child(_boss_panel)
 	_boss_box = VBoxContainer.new()
+	_boss_box.add_theme_constant_override("separation", 4)
 	_boss_box.visible = false
-	tbox.add_child(_boss_box)
-	_boss_name = UIKit.label("ZUMBI ELITE", 14, Color(0.92, 0.62, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_boss_panel.add_child(_boss_box)
+	_boss_name = UIKit.label("ZUMBI ELITE", 15, Color(0.95, 0.72, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 3)
+	_boss_name.add_theme_font_override("font", UIKit.title_font())
 	_boss_box.add_child(_boss_name)
 	var boss_stack := Control.new()
-	boss_stack.custom_minimum_size = Vector2(276, 13)
+	boss_stack.custom_minimum_size = Vector2(328, 15)
 	_boss_box.add_child(boss_stack)
-	_boss_trail_bar = UIKit.bar(Color(0.98, 0.85, 0.55, 0.85), Vector2(276, 13))
+	_boss_trail_bar = UIKit.bar(Color(0.98, 0.82, 0.46, 0.88), Vector2(328, 15))
 	_boss_trail_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_boss_trail_bar.value = 1.0
 	boss_stack.add_child(_boss_trail_bar)
-	_boss_bar = UIKit.bar(Color(0.65, 0.22, 0.8), Vector2(276, 13), Color(0, 0, 0, 0))
+	_boss_bar = UIKit.bar(Color(0.65, 0.22, 0.8), Vector2(328, 15), Color(0, 0, 0, 0))
 	_boss_bar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	boss_stack.add_child(_boss_bar)
 	# Marcador de 50% (limiar de Fúria do Chefe)
 	var fury_tick := ColorRect.new()
-	fury_tick.color = Color(1.0, 0.94, 0.78, 0.72)
+	fury_tick.color = Color(1.0, 0.94, 0.78, 0.78)
 	fury_tick.set_anchors_preset(Control.PRESET_VCENTER_WIDE)
 	fury_tick.anchor_left = 0.5
 	fury_tick.anchor_right = 0.5
@@ -472,90 +492,158 @@ func _build() -> void:
 	fury_tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	boss_stack.add_child(fury_tick)
 
-	# Recursos (topo-direito ancorado à direita)
+	# Cluster Topo-Direito (inspirado na referência Stardew HD-2D): Tempo, Ouro e Abates unidos em nogueira/latão
 	var res_panel := PanelContainer.new()
-	res_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 12, 9))
+	res_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 14, 14, 10))
 	_place_corner_right(res_panel, true, Vector2(-16, 16))
-	res_panel.custom_minimum_size = Vector2(178, 0)
+	res_panel.custom_minimum_size = Vector2(204, 0)
 	root.add_child(res_panel)
 	var res_vb := VBoxContainer.new()
-	res_vb.add_theme_constant_override("separation", 4)
+	res_vb.add_theme_constant_override("separation", 5)
 	res_panel.add_child(res_vb)
+	var time_hb := HBoxContainer.new()
+	time_hb.add_theme_constant_override("separation", 8)
+	time_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	time_hb.add_child(UIKit.ui_icon("star", 20))
+	var time_col := VBoxContainer.new()
+	time_col.add_theme_constant_override("separation", 0)
+	time_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_timer_label = UIKit.label("00:00", 23, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 5)
+	_timer_label.add_theme_font_override("font", UIKit.title_font())
+	time_col.add_child(_timer_label)
+	_timer_sub = UIKit.label("", 11, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_RIGHT, 2)
+	time_col.add_child(_timer_sub)
+	time_hb.add_child(time_col)
+	res_vb.add_child(time_hb)
+	res_vb.add_child(UIKit.divider(UIKit.C_BRASS, 0.55, 1))
 	var gold_hb := HBoxContainer.new()
-	gold_hb.add_theme_constant_override("separation", 6)
-	gold_hb.add_child(UIKit.ui_icon("gold", 16))
-	_gold_label = UIKit.label("Ouro 0", 16, UIKit.C_GOLD)
+	gold_hb.add_theme_constant_override("separation", 8)
+	gold_hb.add_child(UIKit.ui_icon("gold", 20))
+	_gold_label = UIKit.label("Ouro 0", 16, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 3)
+	_gold_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	gold_hb.add_child(_gold_label)
 	res_vb.add_child(gold_hb)
 	var kills_hb := HBoxContainer.new()
-	kills_hb.add_theme_constant_override("separation", 6)
-	kills_hb.add_child(UIKit.ui_icon("skull", 16))
-	_kills_label = UIKit.label("Abates 0", 14, UIKit.C_MUTED)
+	kills_hb.add_theme_constant_override("separation", 8)
+	kills_hb.add_child(UIKit.ui_icon("skull", 20))
+	_kills_label = UIKit.label("Abates 0", 15, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 3)
+	_kills_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	kills_hb.add_child(_kills_label)
 	res_vb.add_child(kills_hb)
 
-	# Arsenal (inferior central — centralização real e respiro vertical)
+	# Dock Unificado Inferior Central: [1][2][3] armas/magias (38x38) | divisória latão | [ESP][Q/RMB][R] (56x56)
+	_hotbar_style_idle = UIKit.tex_box("card_frame", 10, 8, 6)
+	_hotbar_style_active = UIKit.tex_box("panel_gold", 10, 8, 6)
+
+	var dock_panel := PanelContainer.new()
+	dock_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 14, 12, 8))
+	_place_center(dock_panel, false, -14.0)
+	root.add_child(dock_panel)
+
+	var dock_hb := HBoxContainer.new()
+	dock_hb.add_theme_constant_override("separation", 10)
+	dock_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	dock_panel.add_child(dock_hb)
+
 	var slots_box := HBoxContainer.new()
 	slots_box.add_theme_constant_override("separation", 8)
-	_place_center(slots_box, false, -16.0)
-	root.add_child(slots_box)
+	slots_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dock_hb.add_child(slots_box)
 	for i in range(RunData.MAX_WEAPON_SLOTS):
 		var p := PanelContainer.new()
-		p.custom_minimum_size = Vector2(160, 66)
+		p.custom_minimum_size = Vector2(170, 68)
+		p.add_theme_stylebox_override("panel", _hotbar_style_idle)
 		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 8)
+		hb.add_theme_constant_override("separation", 7)
 		p.add_child(hb)
+		var ico_box := PanelContainer.new()
+		ico_box.custom_minimum_size = Vector2(46, 46)
+		ico_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var ib_sb := StyleBoxFlat.new()
+		ib_sb.bg_color = Color(0.082, 0.055, 0.039, 0.96)
+		ib_sb.border_color = Color(UIKit.C_BRASS.r, UIKit.C_BRASS.g, UIKit.C_BRASS.b, 0.68)
+		ib_sb.set_border_width_all(1)
+		ib_sb.set_corner_radius_all(4)
+		ib_sb.content_margin_left = 4
+		ib_sb.content_margin_right = 4
+		ib_sb.content_margin_top = 4
+		ib_sb.content_margin_bottom = 4
+		ico_box.add_theme_stylebox_override("panel", ib_sb)
+		hb.add_child(ico_box)
 		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(40, 40)
+		icon.custom_minimum_size = Vector2(38, 38)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		hb.add_child(icon)
+		ico_box.add_child(icon)
 		var vb := VBoxContainer.new()
 		vb.add_theme_constant_override("separation", 1)
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		hb.add_child(vb)
-		var key := UIKit.label("[%d]" % (i + 1), 11, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_LEFT, 2)
-		var nm := UIKit.label("—", 14)
+		var key := UIKit.label("[%d]" % (i + 1), 11, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		var nm := UIKit.label("—", 12, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		nm.clip_text = true
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		var inf_hb := HBoxContainer.new()
-		inf_hb.add_theme_constant_override("separation", 4)
-		var inf_ico := UIKit.ui_icon("fire", 13)
+		inf_hb.add_theme_constant_override("separation", 3)
+		var inf_ico := UIKit.ui_icon("fire", 14)
 		inf_ico.visible = false
-		var inf := UIKit.label("", 11, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		var inf := UIKit.label("", 10, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 2)
+		var pips: Array = []
 		inf_hb.add_child(inf_ico)
 		inf_hb.add_child(inf)
+		for _pi in range(3):
+			var pip := ColorRect.new()
+			pip.custom_minimum_size = Vector2(6, 6)
+			pip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			pip.visible = false
+			inf_hb.add_child(pip)
+			pips.append(pip)
 		vb.add_child(key)
 		vb.add_child(nm)
 		vb.add_child(inf_hb)
 		slots_box.add_child(p)
-		_slots.append({"panel": p, "icon": icon, "name": nm, "inf": inf, "inf_icon": inf_ico})
+		_slots.append({"panel": p, "icon": icon, "ico_box": ico_box, "name": nm, "inf": inf, "inf_icon": inf_ico, "pips": pips})
 
-	_plasma_label = UIKit.label("FUSÃO ELITE: PLASMA", 13, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER)
-	_place_center(_plasma_label, false, -92.0)
-	_plasma_label.custom_minimum_size = Vector2(520, 0)
-	_plasma_label.visible = false
-	root.add_child(_plasma_label)
-	_beast_label = UIKit.label("FORMA BESTIAL ATIVA — IMORTAL · GOLPES CURAM", 13, Color(1.0, 0.45, 0.25), HORIZONTAL_ALIGNMENT_CENTER)
-	_place_center(_beast_label, false, -92.0)
-	_beast_label.custom_minimum_size = Vector2(640, 0)
-	_beast_label.visible = false
-	root.add_child(_beast_label)
+	# Divisória vertical sutil de latão separando Arsenal e Habilidades
+	var dock_sep_wrap := MarginContainer.new()
+	dock_sep_wrap.add_theme_constant_override("margin_top", 4)
+	dock_sep_wrap.add_theme_constant_override("margin_bottom", 4)
+	dock_sep_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dock_sep := ColorRect.new()
+	dock_sep.custom_minimum_size = Vector2(2, 58)
+	dock_sep.color = Color(UIKit.C_BRASS.r, UIKit.C_BRASS.g, UIKit.C_BRASS.b, 0.58)
+	dock_sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock_sep_wrap.add_child(dock_sep)
+	dock_hb.add_child(dock_sep_wrap)
 
-	# Habilidades (inferior esquerdo — 3 slots quadrados estilo ARPG com cooldown visual)
+	# Habilidades integradas no dock ([ESP] [Q/RMB] [R] em molduras 56x56 skill_slot / skill_slot_ready)
 	_slot_style_normal = UIKit.tex_box("skill_slot", 10, 4, 4)
 	_slot_style_ready = UIKit.tex_box("skill_slot_ready", 10, 4, 4)
 	var ab_row := HBoxContainer.new()
 	ab_row.add_theme_constant_override("separation", 8)
-	_place(ab_row, Control.PRESET_BOTTOM_LEFT, Vector2(16, -98))
-	root.add_child(ab_row)
+	ab_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	dock_hb.add_child(ab_row)
 	var is_edwin: bool = RunData.hero_type == "mage"
 	_dash_slot = _make_skill_slot(ab_row, "blink" if is_edwin else "dash", GameManager.describe_action("dash"), Color(0.61, 0.43, 1.0) if is_edwin else Color(0.55, 0.88, 1.0))
 	_active_slot = _make_skill_slot(ab_row, "shockwave" if is_edwin else "active", GameManager.describe_action("active_skill"), Color(0.52, 0.85, 1.0) if is_edwin else Color(1.0, 0.58, 0.35))
 	_ult_slot = _make_skill_slot(ab_row, "wild_surge" if is_edwin else "ult", GameManager.describe_action("ultimate"), Color(0.75, 0.48, 1.0) if is_edwin else Color(1.0, 0.42, 0.25))
 
+	_plasma_label = UIKit.label("FUSÃO ELITE: PLASMA", 13, RunData.ELEMENT_COLORS["plasma"], HORIZONTAL_ALIGNMENT_CENTER)
+	_place_center(_plasma_label, false, -116.0)
+	_plasma_label.custom_minimum_size = Vector2(520, 0)
+	_plasma_label.visible = false
+	root.add_child(_plasma_label)
+	_beast_label = UIKit.label("FORMA BESTIAL ATIVA — IMORTAL · GOLPES CURAM", 13, Color(1.0, 0.45, 0.25), HORIZONTAL_ALIGNMENT_CENTER)
+	_place_center(_beast_label, false, -116.0)
+	_beast_label.custom_minimum_size = Vector2(640, 0)
+	_beast_label.visible = false
+	root.add_child(_beast_label)
+
 	# Minimapa Tático (canto inferior direito ancorado à direita)
 	var radar_panel := PanelContainer.new()
-	radar_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 10, 8))
+	radar_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 14, 10, 8))
 	_place_corner_right(radar_panel, false, Vector2(-16, -16))
 	radar_panel.custom_minimum_size = Vector2(178, 132)
 	root.add_child(radar_panel)
@@ -571,10 +659,10 @@ func _build() -> void:
 	_radar.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	r_vb.add_child(_radar)
 
-	# Banner de dica e prompt de interação (hierarquia vertical limpa sem sobrepor)
+	# Banner de dica e prompt de interação (hierarquia vertical limpa acima do dock unificado)
 	_hint_panel = PanelContainer.new()
-	_hint_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 12, 18, 8))
-	_place_center(_hint_panel, false, -172.0)
+	_hint_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_frame", 14, 18, 8))
+	_place_center(_hint_panel, false, -196.0)
 	_hint_panel.custom_minimum_size = Vector2(720, 0)
 	_hint_panel.visible = false
 	root.add_child(_hint_panel)
@@ -583,8 +671,8 @@ func _build() -> void:
 	_hint_panel.add_child(_hint_label)
 
 	_prompt_panel = PanelContainer.new()
-	_prompt_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_gold", 12, 16, 6))
-	_place_center(_prompt_panel, false, -120.0)
+	_prompt_panel.add_theme_stylebox_override("panel", UIKit.tex_box("panel_gold", 14, 16, 6))
+	_place_center(_prompt_panel, false, -144.0)
 	_prompt_panel.custom_minimum_size = Vector2(360, 0)
 	_prompt_panel.visible = false
 	root.add_child(_prompt_panel)
@@ -620,12 +708,12 @@ func _make_badge_pill(parent: Control, icon_name: String, text: String, bg: Colo
 
 func _make_skill_slot(parent: Control, icon_name: String, key_text: String, accent: Color) -> Dictionary:
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 3)
+	vb.add_theme_constant_override("separation", 2)
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	parent.add_child(vb)
 
 	var frame := PanelContainer.new()
-	frame.custom_minimum_size = Vector2(58, 58)
+	frame.custom_minimum_size = Vector2(56, 56)
 	frame.add_theme_stylebox_override("panel", _slot_style_ready)
 	vb.add_child(frame)
 
@@ -634,31 +722,31 @@ func _make_skill_slot(parent: Control, icon_name: String, key_text: String, acce
 	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(inner)
 
-	var ico := UIKit.ui_icon(icon_name, 30)
+	var ico := UIKit.ui_icon(icon_name, 32)
 	ico.set_anchors_preset(Control.PRESET_CENTER)
-	ico.offset_left = -15
-	ico.offset_top = -15
-	ico.offset_right = 15
-	ico.offset_bottom = 15
+	ico.offset_left = -16
+	ico.offset_top = -16
+	ico.offset_right = 16
+	ico.offset_bottom = 16
 	inner.add_child(ico)
 
 	var cd_shade := ColorRect.new()
-	cd_shade.color = Color(0.03, 0.04, 0.06, 0.78)
+	cd_shade.color = Color(0.055, 0.036, 0.025, 0.80)
 	cd_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cd_shade.visible = false
 	cd_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	inner.add_child(cd_shade)
 
-	var cd_lbl := UIKit.label("", 13, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 3)
+	var cd_lbl := UIKit.label("", 12, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_CENTER, 3)
 	cd_lbl.set_anchors_preset(Control.PRESET_CENTER)
-	cd_lbl.offset_left = -24
-	cd_lbl.offset_right = 24
-	cd_lbl.offset_top = -10
-	cd_lbl.offset_bottom = 10
+	cd_lbl.offset_left = -22
+	cd_lbl.offset_right = 22
+	cd_lbl.offset_top = -9
+	cd_lbl.offset_bottom = 9
 	inner.add_child(cd_lbl)
 
 	var short_key: String = key_text.replace("Mouse Direito", "RMB").replace("Espaço", "ESP").to_upper()
-	var key_lbl := UIKit.label(short_key, 11, UIKit.C_MUTED, HORIZONTAL_ALIGNMENT_CENTER, 2)
+	var key_lbl := UIKit.label(short_key, 10, UIKit.C_GOLD, HORIZONTAL_ALIGNMENT_CENTER, 2)
 	vb.add_child(key_lbl)
 
 	return {"frame": frame, "icon": ico, "shade": cd_shade, "cd_label": cd_lbl, "accent": accent, "ready": -1}
@@ -669,7 +757,7 @@ func _update_skill_slot(slot: Dictionary, ready_frac: float, center_txt: String,
 	if int(slot["ready"]) != ready_i:
 		slot["ready"] = ready_i
 		(slot["frame"] as PanelContainer).add_theme_stylebox_override("panel", _slot_style_ready if is_ready else _slot_style_normal)
-		(slot["icon"] as TextureRect).modulate = Color.WHITE if is_ready else Color(0.65, 0.68, 0.72, 0.88)
+		(slot["icon"] as TextureRect).modulate = Color(1.06, 1.03, 0.96, 1.0) if is_ready else Color(0.62, 0.56, 0.50, 0.82)
 	var shade: ColorRect = slot["shade"] as ColorRect
 	var clamped: float = clampf(ready_frac, 0.0, 1.0)
 	if clamped >= 0.999:
@@ -747,7 +835,7 @@ func _process(delta: float) -> void:
 			UIKit.set_bar_color(_hp_bar, Color(1.0, 0.25 + 0.2 * sin(_pulse_t * 8.0), 0.2))
 		elif _hp_bar_mode != 2:
 			_hp_bar_mode = 2
-			UIKit.set_bar_color(_hp_bar, Color(0.84, 0.20, 0.20))
+			UIKit.set_bar_color(_hp_bar, Color(0.79, 0.16, 0.18))
 
 	var sh_val: int = int(ceil(float(hero.call("get_shield_hp")))) if (hero != null and is_instance_valid(hero) and hero.has_method("get_shield_hp")) else 0
 	if _shield_bar != null:
@@ -767,6 +855,18 @@ func _process(delta: float) -> void:
 		_stats_label.text = "FOR %d  ·  DEX %d  ·  CON %d" % [RunData.get_attribute("FOR"), RunData.get_attribute("DEX"), RunData.get_attribute("CON")]
 	_xp_bar.value = float(RunData.current_xp) / maxf(1.0, RunData.xp_to_next_level)
 	_level_label.text = "Nv %d" % RunData.current_level
+	if _milestone_label != null and _last_milestone_lv != RunData.current_level:
+		_last_milestone_lv = RunData.current_level
+		if RunData.has_method("get_next_level_milestone"):
+			var nxt_v: Variant = RunData.call("get_next_level_milestone", RunData.current_level)
+			if typeof(nxt_v) == TYPE_DICTIONARY and not (nxt_v as Dictionary).is_empty():
+				_milestone_label.text = "★ Marco Nv %d" % int((nxt_v as Dictionary).get("level", RunData.current_level))
+			else:
+				_milestone_label.text = ""
+		else:
+			_milestone_label.text = "★ Marco Nv 5" if RunData.current_level < 5 else ("★ Marco Nv 8" if RunData.current_level < 8 else "")
+		if _milestone_badge != null:
+			_milestone_badge.visible = _milestone_label.text != ""
 	_gold_label.text = "Ouro %d" % RunData.gold
 	_kills_label.text = "Abates %d" % RunData.kills
 
@@ -857,6 +957,8 @@ func _process(delta: float) -> void:
 				_boss_name.add_theme_color_override("font_color", tcol)
 			_timer_sub.text = "Derrote: %s" % bname
 			_boss_box.visible = true
+			if _boss_panel != null:
+				_boss_panel.visible = true
 			var bfrac: float = clampf(_boss.hp / maxf(1.0, _boss.max_hp), 0.0, 1.0)
 			_boss_bar.value = bfrac
 			if _boss_trail_val < bfrac:
@@ -868,6 +970,8 @@ func _process(delta: float) -> void:
 			_boss_name.text = bname.to_upper() + ("  · FÚRIA" if _boss.enraged else "")
 		else:
 			_boss_box.visible = false
+			if _boss_panel != null:
+				_boss_panel.visible = false
 			_boss_trail_val = 1.0
 			if RunData.boss_defeated:
 				_timer_sub.text = "Chefe derrotado!"
@@ -887,24 +991,13 @@ func _process(delta: float) -> void:
 		var active: bool = (i == RunData.active_slot and w != null) and not beast_override
 		if s.get("active", -1) != int(active):
 			s["active"] = int(active)
-			s["panel"].add_theme_stylebox_override("panel", UIKit.tex_box("panel_gold" if active else "panel_frame", 12, 10, 7))
+			s["panel"].add_theme_stylebox_override("panel", _hotbar_style_active if active else _hotbar_style_idle)
 		s["panel"].modulate = Color(0.45, 0.35, 0.35, 0.75) if beast_override else (Color.WHITE if w != null else Color(0.76, 0.78, 0.8, 0.65))
 		s["name"].text = w.weapon_name if w != null else "— vazio —"
 		s["name"].add_theme_color_override("font_color", UIKit.C_TEXT if w != null else UIKit.C_MUTED)
 		var icon: TextureRect = s["icon"]
 		if w != null:
-			var wtex: Texture2D = w.sprite
-			if wtex == null:
-				var wtex_map := {0: "weapon_sword", 1: "weapon_axe", 2: "weapon_spear", 3: "weapon_bow", 4: "weapon_crossbow", 5: "weapon_dagger", 6: "weapon_mace", 7: "weapon_hammer", 8: "weapon_staff", 9: "weapon_tome", 10: "weapon_orb"}
-				var wkey: String = String(wtex_map.get(int(w.weapon_type), "weapon_sword"))
-				if RunData.hero_type == "cleric":
-					if int(w.weapon_type) == 8 and ResourceLoader.exists(HeroAzlan.SPRITE_DIR + "weapon_censer.png"):
-						wkey = "weapon_censer"
-					elif int(w.weapon_type) == 10 and ResourceLoader.exists(HeroAzlan.SPRITE_DIR + "weapon_holy_bolt.png"):
-						wkey = "weapon_holy_bolt"
-				if not _weapon_tex_cache.has(wkey):
-					_weapon_tex_cache[wkey] = load(HeroAzlan.SPRITE_DIR + wkey + ".png")
-				wtex = _weapon_tex_cache[wkey]
+			var wtex: Texture2D = UIKit.weapon_icon_tex(w)
 			icon.texture = wtex
 			icon.visible = wtex != null
 		else:
@@ -912,16 +1005,25 @@ func _process(delta: float) -> void:
 			icon.visible = false
 		var inf: Dictionary = RunData.get_infusion(i)
 		var inf_icon: TextureRect = s["inf_icon"]
+		var pips: Array = s.get("pips", [])
 		if inf.is_empty():
 			s["inf"].text = ""
 			inf_icon.visible = false
+			for pip in pips:
+				(pip as ColorRect).visible = false
 		else:
 			var lv: int = int(inf["level"])
 			var el: String = String(inf["element"])
-			s["inf"].text = "%s %s" % [RunData.ELEMENT_NAMES.get(el, el.capitalize()), ["", "I", "II", "III"][lv]]
-			s["inf"].add_theme_color_override("font_color", RunData.ELEMENT_COLORS.get(el, UIKit.C_TEXT))
+			var rom: String = ["", "I", "II", "III"][clampi(lv, 0, 3)]
+			var ecol: Color = RunData.ELEMENT_COLORS.get(el, UIKit.C_TEXT)
+			s["inf"].text = rom
+			s["inf"].add_theme_color_override("font_color", ecol)
 			inf_icon.texture = UIKit.ui_tex("icons/icon_%s.png" % el)
 			inf_icon.visible = inf_icon.texture != null
+			for pi in range(pips.size()):
+				var pip_r: ColorRect = pips[pi] as ColorRect
+				pip_r.visible = true
+				pip_r.color = ecol if pi < lv else Color(0.18, 0.12, 0.08, 0.90)
 
 	_beast_label.visible = ult_on and RunData.hero_type in ["azlan", "mage"]
 	if _beast_label.visible and RunData.hero_type == "mage":

@@ -1,9 +1,12 @@
 # Créditos e Origem do Áudio (`assets/audio/game2d/`)
 
-> **Atualização 06/12/2026 (Demo HD-2D 1.7 — OST CC0 Real):** As trilhas `music_tavern.ogg`, `music_dungeon.ogg` e `music_boss.ogg` (estéreo 44.1 kHz, loopáveis via `tools/install_cc0_ost.py`) utilizam músicas **CC0 1.0 Universal (Domínio Público)** do OpenGameArt.org:
-> - **Taverna (`music_tavern.ogg`):** *Meadow Thoughts* — Écrivain (`https://opengameart.org/content/meadow-thoughts`)
-> - **Dungeon (`music_dungeon.ogg`):** *The Darkest Dungeon (Version 2)* — Pro Sensory (`https://opengameart.org/content/the-darkest-dungeon`)
-> - **Chefe (`music_boss.ogg`):** *Epic Boss Battle [Seamlessly Looping]* — SubspaceAudio / Juhani Junkala (`https://opengameart.org/content/boss-battle-music`)
+> **Atualização 14/12/2026 (OST Autoral + Fallback de Chefe):** As 6 faixas autorais anexadas foram masterizadas em OGG Vorbis estéreo 44.1 kHz (`-16.5 LUFS`) via `tools/install_suno_ost.py`:
+> - **Menu Principal (`music_menu.ogg`, `music_menu_2.ogg`):** `MENU-OST` e `MENU-OST (1)` (playlist rotativa com crossfade).
+> - **Taverna (`music_tavern.ogg`, `music_tavern_2.ogg`):** `TAVERN_SONG` e `TAVERN_SONG (1)` (playlist rotativa com crossfade).
+> - **Dungeon (`music_dungeon.ogg`, `music_dungeon_2.ogg`):** `DUNGEON_OST` e `DUNGEON_OST (1)` (playlist rotativa com crossfade).
+> - **Chefes (`music_boss.ogg`):** Mantido temporariamente como fallback CC0 (*Epic Boss Battle [Seamlessly Looping]* — SubspaceAudio / Juhani Junkala, `https://opengameart.org/content/boss-battle-music`) enquanto `music_miniboss.ogg` (`https://suno.com/s/YWfdJoGIYXGbdbbX`) e o novo `music_boss.ogg` (`https://suno.com/s/NAfFUicJkcN1AHBw`) aguardam os arquivos locais `.m4a`/`.mp3` (links públicos do Suno retornam `api/forbidden` / stream `encoding: 1.0.0`).
+
+> **Histórico 06/12/2026 (Demo HD-2D 1.7 — OST CC0 Real):** As trilhas anteriores `music_tavern.ogg`, `music_dungeon.ogg` e `music_boss.ogg` utilizavam músicas **CC0 1.0 Universal (Domínio Público)** do OpenGameArt.org (*Meadow Thoughts* — Écrivain, *The Darkest Dungeon (Version 2)* — Pro Sensory, *Epic Boss Battle* — Juhani Junkala).
 
 > **Atualização 06/12/2026 (Demo HD-2D 1.6.3):** Todos os **51 efeitos sonoros (SFX)** em `lion-harp-game/assets/audio/game2d/*.wav` (exceto as trilhas `music_*.ogg`) foram regenerados via API ElevenLabs (`eleven_text_to_sound_v3`, ferramenta `tools/gen_elevenlabs_sfx.py`) com direção sonora única (*dark medieval fantasy action RPG, dry close-mic foley*) e masterizados via `ffmpeg` em 2 passes para `44.1 kHz / 16-bit PCM mono` sem silêncio inicial e loudness calibrado por categoria.
 

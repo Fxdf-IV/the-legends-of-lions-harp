@@ -6,33 +6,33 @@
 
 [sub_resource type="Resource" id="m0"]
 script = ExtResource("2_cm")
-body_animation = "glacial_ray"
+body_animation = "cast_jab"
 weapon_animation = "spell/glacial_ray"
-duration = 0.36
-damage_frame = 7
+duration = 0.43
+damage_frame = 9
 movement_impulse = Vector2(0, 0)
-can_cancel_after_frame = 12
-damage_multiplier = 1.0
+can_cancel_after_frame = 21
+damage_multiplier = 1.02
 
 [sub_resource type="Resource" id="m1"]
 script = ExtResource("2_cm")
-body_animation = "glacial_ray"
+body_animation = "cast_lunge"
 weapon_animation = "spell/glacial_ray"
-duration = 0.38
-damage_frame = 7
+duration = 0.45
+damage_frame = 9
 movement_impulse = Vector2(0, 0)
-can_cancel_after_frame = 13
-damage_multiplier = 1.12
+can_cancel_after_frame = 22
+damage_multiplier = 1.15
 
 [sub_resource type="Resource" id="m2"]
 script = ExtResource("2_cm")
-body_animation = "glacial_ray"
+body_animation = "cast_lunge"
 weapon_animation = "spell/glacial_ray"
-duration = 0.46
-damage_frame = 9
+duration = 0.52
+damage_frame = 11
 movement_impulse = Vector2(-12, 0)
-can_cancel_after_frame = 17
-damage_multiplier = 1.38
+can_cancel_after_frame = 26
+damage_multiplier = 1.46
 
 [resource]
 script = ExtResource("1_wd")
@@ -42,7 +42,7 @@ sprite = ExtResource("3_ico")
 hand_offset = Vector2(0, 0)
 proficiency_required = ["mage"]
 combo_moves = [SubResource("m0"), SubResource("m1"), SubResource("m2")]
-base_damage = 15.0
+base_damage = 19.0
 primary_attr = "INT"
 secondary_attr = "WIS"
 reach = 390.0

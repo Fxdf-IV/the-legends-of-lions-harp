@@ -7,17 +7,19 @@ extends Node2D
 const ROOM: Rect2 = Rect2(0, 0, 1728, 1024)
 const WALL_H: float = 156.0
 
-# Posições reservadas para futuros NPCs genéricos frequentadores (desbloqueadas por nível 2..5)
+const TAVERN_SPRITE_DIR: String = "res://assets/sprites/game2d/tavern/"
+
+# Posições reservadas para NPCs frequentadores (desbloqueadas por nível 2..5)
 const PATRON_SLOTS: Array = [
-	{"min_level": 2, "pos": Vector2(690, 690)},
-	{"min_level": 2, "pos": Vector2(1010, 720)},
-	{"min_level": 3, "pos": Vector2(730, 770)},
-	{"min_level": 3, "pos": Vector2(970, 640)},
-	{"min_level": 4, "pos": Vector2(560, 740)},
-	{"min_level": 4, "pos": Vector2(1140, 650)},
-	{"min_level": 5, "pos": Vector2(850, 860)},
-	{"min_level": 5, "pos": Vector2(460, 310)},
-	{"min_level": 5, "pos": Vector2(1240, 320)},
+	{"min_level": 2, "pos": Vector2(640, 686), "sprite": "npc_patron_0.png", "flip": false},
+	{"min_level": 2, "pos": Vector2(1062, 718), "sprite": "npc_patron_1.png", "flip": true},
+	{"min_level": 3, "pos": Vector2(742, 742), "sprite": "npc_patron_2.png", "flip": true},
+	{"min_level": 3, "pos": Vector2(958, 668), "sprite": "npc_patron_0.png", "flip": true},
+	{"min_level": 4, "pos": Vector2(560, 740), "sprite": "npc_patron_1.png", "flip": false},
+	{"min_level": 4, "pos": Vector2(1140, 650), "sprite": "npc_patron_2.png", "flip": true},
+	{"min_level": 5, "pos": Vector2(800, 868), "sprite": "npc_patron_0.png", "flip": false},
+	{"min_level": 5, "pos": Vector2(460, 310), "sprite": "npc_patron_2.png", "flip": false},
+	{"min_level": 5, "pos": Vector2(1240, 320), "sprite": "npc_patron_1.png", "flip": true},
 ]
 
 const STATIONS: Dictionary = {
@@ -56,9 +58,13 @@ var _bard: Interactable
 var _borin_rig: CharacterRig2D
 var _garrett_rig: CharacterRig2D
 var _bard_rig: CharacterRig2D
+var _patron_rigs: Array = []
+var _hero_badge_tex: TextureRect
+var _tavern_pips_slot: HBoxContainer
 var _forge_light: PointLight2D
 var _altar_light: PointLight2D
 var _kitchen_light: PointLight2D
+var _hearth_light: PointLight2D
 var _cm: CanvasModulate
 var _title_label: Label
 var _forge_fx: AnimatedSprite2D
@@ -110,26 +116,27 @@ func _ready() -> void:
 
 func _build_room() -> void:
 	var t_lvl: int = SaveManager.get_tavern_level()
-	EnvUtil.add_world_environment(self, 0.12, 0.58 if t_lvl <= 1 else 0.62, 1.12 if t_lvl <= 1 else 1.18)
-	EnvUtil.add_hd2d_tilt_shift(self, 0.55)
-	EnvUtil.add_atmospheric_vignette(self, 0.42 if t_lvl <= 1 else 0.30, Color(0.03, 0.02, 0.02))
+	EnvUtil.add_world_environment(self, 0.14, 0.62 if t_lvl <= 1 else 0.66, 1.14 if t_lvl <= 1 else 1.18)
+	EnvUtil.add_hd2d_tilt_shift(self, 0.50)
+	EnvUtil.add_atmospheric_vignette(self, 0.30 if t_lvl <= 1 else 0.24, Color(0.05, 0.03, 0.02))
 
-	# Iluminação ambiente evolui da penumbra fria (Nv 1) até o calor dourado (Nv 5)
+	# Iluminação ambiente quente (Stardew HD-2D / Children of Morta): calibrada para DirectionalLight2D + PointLight2D
 	var cm_levels := {
-		1: Color(0.36, 0.34, 0.37),
-		2: Color(0.43, 0.39, 0.38),
-		3: Color(0.49, 0.43, 0.40),
-		4: Color(0.53, 0.46, 0.41),
-		5: Color(0.57, 0.50, 0.43),
+		1: Color(0.34, 0.31, 0.32),
+		2: Color(0.38, 0.34, 0.34),
+		3: Color(0.42, 0.37, 0.35),
+		4: Color(0.46, 0.40, 0.37),
+		5: Color(0.50, 0.43, 0.38),
 	}
 	_cm = CanvasModulate.new()
 	_cm.color = cm_levels.get(t_lvl, cm_levels[1])
 	add_child(_cm)
+	EnvUtil.add_hd2d_directional_light(self, Color(1.0, 0.86, 0.62), 0.34 if t_lvl <= 1 else 0.42, 0.40, 38.0, true)
 
 	var wood: Texture2D = MapBuilder.tex("floor_wood_planks")
-	var floor_mod := Color(0.74, 0.69, 0.65) if t_lvl <= 1 else Color(0.92, 0.84, 0.76)
+	var floor_mod := Color(0.84, 0.75, 0.66) if t_lvl <= 1 else Color(0.98, 0.88, 0.76)
 	MapBuilder.tiled_lit(self, wood, ROOM, floor_mod, -20, 2.4)
-	# Tábuas envelhecidas: abundantes no Nível 1 ("pobre"), mais raras conforme a reforma avança
+	# Tábuas envelhecidas: mais comuns no Nível 1, mais raras conforme a reforma avança
 	var dmg_wood: Texture2D = MapBuilder.tex("floor_wood_planks_damaged")
 	var dmg_spots: Array = [
 		Vector2(192, 320), Vector2(448, 704), Vector2(704, 256), Vector2(1024, 384),
@@ -138,10 +145,10 @@ func _build_room() -> void:
 	]
 	var dmg_count: int = dmg_spots.size() if t_lvl == 1 else (7 if t_lvl == 2 else (4 if t_lvl == 3 else 2))
 	for di in range(dmg_count):
-		MapBuilder.tiled_lit(self, dmg_wood, Rect2(dmg_spots[di], Vector2(128, 64)), Color(0.76, 0.68, 0.62) if t_lvl <= 1 else Color(0.84, 0.76, 0.68), -19, 2.5)
+		MapBuilder.tiled_lit(self, dmg_wood, Rect2(dmg_spots[di], Vector2(128, 64)), Color(0.82, 0.72, 0.63) if t_lvl <= 1 else Color(0.88, 0.78, 0.68), -19, 2.5)
 
 	# Parede norte com enxaimel variado e viga de rodapé
-	var wall_mod := Color(0.78, 0.74, 0.70) if t_lvl <= 1 else Color(0.95, 0.88, 0.80)
+	var wall_mod := Color(0.86, 0.78, 0.70) if t_lvl <= 1 else Color(0.98, 0.90, 0.80)
 	MapBuilder.tiled_lit(self, MapBuilder.tex("wall_timber_structure"), Rect2(0, 0, ROOM.size.x, WALL_H), wall_mod, -18, 2.8)
 	var wall_cross: Texture2D = MapBuilder.tex("wall_timber_structure_cross")
 	var wall_diag: Texture2D = MapBuilder.tex("wall_timber_structure_diagonal")
@@ -212,7 +219,7 @@ func _build_room() -> void:
 	if t_lvl >= 2:
 		var sign_s := Sprite2D.new()
 		sign_s.texture = MapBuilder.sprite_tex("harp_sign")
-		sign_s.position = Vector2(660, 74)
+		sign_s.position = Vector2(692, 70)
 		sign_s.modulate = Color(0.72, 0.68, 0.64) if t_lvl == 2 else Color.WHITE
 		sign_s.z_index = -15
 		add_child(sign_s)
@@ -235,28 +242,75 @@ func _build_room() -> void:
 		w.position = Vector2(x, 70)
 		w.z_index = -15
 		add_child(w)
-		var wl_energy: float = 0.24 if t_lvl <= 1 else (0.58 if t_lvl == 2 else 0.82)
-		var wl_col: Color = Color(0.62, 0.70, 0.85) if t_lvl <= 1 else Color(1.0, 0.85, 0.55)
-		var wl: PointLight2D = LightUtil.make_light(wl_col, wl_energy, 1.8 if t_lvl <= 1 else 2.1)
+		var wl_energy: float = 0.44 if t_lvl <= 1 else (0.68 if t_lvl == 2 else 0.90)
+		var wl_col: Color = Color(0.95, 0.78, 0.56) if t_lvl <= 1 else Color(1.0, 0.84, 0.52)
+		var wl: PointLight2D = LightUtil.make_light(wl_col, wl_energy, 2.0 if t_lvl <= 1 else 2.35)
 		wl.position = Vector2(x, 118)
 		add_child(wl)
+		# Poça direcional de luz dourada no piso (estilo Stardew HD-2D)
+		var skew: float = 96.0 if x < 864 else -88.0
+		var pool := Polygon2D.new()
+		pool.polygon = PackedVector2Array([
+			Vector2(x - 36, WALL_H + 4),
+			Vector2(x + 36, WALL_H + 4),
+			Vector2(x + skew + 78, WALL_H + 235),
+			Vector2(x + skew - 54, WALL_H + 235),
+		])
+		pool.color = Color(1.0, 0.82, 0.48, 0.065 if t_lvl <= 1 else (0.105 if t_lvl == 2 else 0.145))
+		pool.z_index = -17
+		add_child(pool)
+		var floor_bounce: PointLight2D = LightUtil.make_light(Color(1.0, 0.80, 0.48), 0.22 if t_lvl <= 1 else (0.34 if t_lvl == 2 else 0.44), 1.9)
+		floor_bounce.position = Vector2(x + skew * 0.42, WALL_H + 140)
+		add_child(floor_bounce)
 	_build_trophy_wall()
 
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
 
-	# Divisórias internas e colunas de madeira para dar leitura de cômodos/nichos reais
+	# Divisórias estruturais dividindo ala da Forja (oeste) e ala do Altar (leste)
 	var wall_timb: Texture2D = MapBuilder.tex("wall_timber")
-	MapBuilder.wall_block(world, Rect2(88, 206, 270, 48), trim, wall_timb, Color(0.62, 0.50, 0.38) if t_lvl <= 1 else Color(0.74, 0.60, 0.45), Color(0.72, 0.58, 0.46) if t_lvl <= 1 else Color(0.84, 0.68, 0.52), 36.0)
-	# Pilastras estruturais dividindo ala da Forja (oeste) e ala do Altar (leste)
 	MapBuilder.wall_block(world, Rect2(496, 360, 44, 48), trim, wall_timb, Color(0.46, 0.36, 0.28), Color(0.62, 0.50, 0.38), 44.0)
 	MapBuilder.wall_block(world, Rect2(1188, 360, 44, 48), trim, wall_timb, Color(0.46, 0.36, 0.28), Color(0.62, 0.50, 0.38), 44.0)
 	MapBuilder.wall_block(world, Rect2(496, 650, 44, 48), trim, wall_timb, Color(0.46, 0.36, 0.28), Color(0.62, 0.50, 0.38), 44.0)
 	MapBuilder.wall_block(world, Rect2(1188, 650, 44, 48), trim, wall_timb, Color(0.46, 0.36, 0.28), Color(0.62, 0.50, 0.38), 44.0)
 
-	var bar_light: PointLight2D = LightUtil.make_light(Color(1.0, 0.72, 0.40), 0.42 if t_lvl <= 1 else 0.72, 2.0)
-	bar_light.position = Vector2(220, 215)
+	# Balcão principal de Garrett (pixel art HD-2D com torneiras de hidromel e sombra projetada)
+	var bar_tex: Texture2D = _load_tavern_tex("prop_bar_counter.png")
+	if bar_tex != null:
+		var bar_sp: Sprite2D = MapBuilder.prop(world, Vector2(205, 268), bar_tex, 1.24, 0.0)
+		bar_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var bar_cs: Sprite2D = EnvUtil.make_prop_cast_shadow(bar_tex, 1.0, 0.5, 0.36)
+		if bar_cs != null:
+			bar_cs.show_behind_parent = true
+			bar_cs.position = Vector2(-11.0 / 1.24, 4.0 / 1.24)
+			bar_cs.scale = Vector2(1.04, 0.46)
+			bar_sp.add_child(bar_cs)
+		MapBuilder.solid_rect(world, Rect2(104, 232, 202, 36))
+	else:
+		MapBuilder.wall_block(world, Rect2(88, 206, 270, 48), trim, wall_timb, Color(0.62, 0.50, 0.38) if t_lvl <= 1 else Color(0.74, 0.60, 0.45), Color(0.72, 0.58, 0.46) if t_lvl <= 1 else Color(0.84, 0.68, 0.52), 36.0)
+
+	# Lareira de pedra na parede norte (entre os troféus e o canto do bardo)
+	var hearth_tex: Texture2D = _load_tavern_tex("prop_hearth.png")
+	_hearth_light = null
+	if hearth_tex != null:
+		var hearth_sp: Sprite2D = MapBuilder.prop(world, Vector2(548, 174), hearth_tex, 1.0, 0.0)
+		hearth_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var h_cs: Sprite2D = EnvUtil.make_prop_cast_shadow(hearth_tex, 1.0, 0.5, 0.34)
+		if h_cs != null:
+			h_cs.show_behind_parent = true
+			hearth_sp.add_child(h_cs)
+		MapBuilder.solid_rect(world, Rect2(474, 138, 148, 38))
+		PixelFX.spawn(hearth_sp, "brazier", Vector2(0, -30), {"loop": true, "scale": Vector2(0.56, 0.56), "modulate": Color(1.35, 1.12, 0.85), "z_index": 2})
+		var h_embers := EnvUtil.make_embers(Color(1.0, 0.72, 0.28, 0.88), Color(1.0, 0.28, 0.08, 0.0), 12, Vector2(20, 8), 38.0, 1.4)
+		h_embers.position = Vector2(0, -34)
+		hearth_sp.add_child(h_embers)
+		_hearth_light = LightUtil.make_light(Color(1.0, 0.58, 0.24), 0.92 if t_lvl <= 1 else 1.28, 3.4, true)
+		_hearth_light.position = Vector2(0, -36)
+		hearth_sp.add_child(_hearth_light)
+
+	var bar_light: PointLight2D = LightUtil.make_light(Color(1.0, 0.72, 0.40), 0.48 if t_lvl <= 1 else 0.76, 2.1)
+	bar_light.position = Vector2(208, 224)
 	add_child(bar_light)
 
 	# Porta para a dungeon (norte central)
@@ -264,8 +318,8 @@ func _build_room() -> void:
 	door.interact_radius = 110.0
 	door.interacted.connect(_on_door)
 
-	# Poeira flutuante (fria e esparsa no Nv 1 → dourada e acolhedora nos níveis superiores)
-	var dust_col: Color = Color(0.75, 0.76, 0.84, 0.18) if t_lvl <= 1 else Color(1.0, 0.85, 0.52, 0.28)
+	# Poeira flutuante (morna e esparsa no Nv 1 → dourada e acolhedora nos níveis superiores)
+	var dust_col: Color = Color(0.95, 0.84, 0.62, 0.18) if t_lvl <= 1 else Color(1.0, 0.85, 0.52, 0.28)
 	var dust := EnvUtil.make_embers(dust_col, Color(0.7, 0.55, 0.25, 0.0), 18 if t_lvl <= 1 else 26, Vector2(680, 340), 10.0, 4.2)
 	dust.position = ROOM.get_center()
 	dust.gravity = Vector2(3, -2)
@@ -295,22 +349,27 @@ func _build_room() -> void:
 	_altar_embers.position = Vector2(0, -44)
 	_altar.add_child(_altar_embers)
 
-	# NPCs essenciais do Nível 1: Ferreiro Borin e Taverneiro Garrett
-	_borin = Interactable.create(world, Vector2(368, 472), _build_npc_texture(Color(0.62, 0.46, 0.34), Color(0.18, 0.15, 0.13), Color(0.42, 0.30, 0.22), Color(0.30, 0.20, 0.14)), "Falar com Borin", 1.0, 16.0)
+	# NPCs essenciais do Nível 1: Ferreiro Borin e Taverneiro Garrett (4-frame idle pixel art)
+	var borin_path: String = TAVERN_SPRITE_DIR + "npc_borin.png"
+	_borin = Interactable.create(world, Vector2(368, 472), _load_tavern_tex("npc_borin.png"), "Falar com Borin", 1.0, 16.0)
 	_borin.interact_radius = 90.0
 	_borin.interacted.connect(_talk_to_borin)
-	_borin_rig = _attach_npc_rig(_borin)
+	_borin_rig = _attach_npc_rig(_borin, borin_path, 4, 3.2)
 
-	_garrett = Interactable.create(world, Vector2(195, 212), _build_npc_texture(Color(0.86, 0.68, 0.56), Color(0.48, 0.30, 0.10), Color(0.24, 0.32, 0.22), Color(0.58, 0.46, 0.28)), "Falar com Garrett", 1.0, 16.0)
-	_garrett.interact_radius = 95.0
+	var garrett_path: String = TAVERN_SPRITE_DIR + "npc_garrett.png"
+	_garrett = Interactable.create(world, Vector2(205, 224), _load_tavern_tex("npc_garrett.png"), "Falar com Garrett", 1.0, 16.0)
+	_garrett.interact_radius = 130.0
 	_garrett.interacted.connect(_talk_to_garrett)
-	_garrett_rig = _attach_npc_rig(_garrett)
+	_garrett_rig = _attach_npc_rig(_garrett, garrett_path, 4, 3.0)
 
-	# Livro de Obras / Reforma da Taverna (ao lado do balcão de Garrett — evolução Nv 1 -> 5)
-	_renovation = Interactable.create(world, Vector2(405, 238), _build_board_texture(), "Livro de Obras (Reformar Taverna)", 0.62, 18.0)
-	_renovation.sprite.modulate = Color(0.92, 0.86, 0.72)
+	# Escrivaninha de Obras / Reforma da Taverna (ao lado do balcão de Garrett — evolução Nv 1 -> 5)
+	_renovation = Interactable.create(world, Vector2(388, 246), _load_tavern_tex("prop_renovation_desk.png"), "Livro de Obras (Reformar Taverna)", 0.96, 20.0)
+	_renovation.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_renovation.interact_radius = 95.0
 	_renovation.interacted.connect(_open_station_panel.bind("renovation"))
+	var desk_l: PointLight2D = LightUtil.make_light(Color(1.0, 0.76, 0.38), 0.38, 1.5, true)
+	desk_l.position = Vector2(16, -42)
+	_renovation.add_child(desk_l)
 
 	# Estações progressivas (desbloqueadas nos Níveis 2..5; Nv 1 mostra áreas em escombros)
 	_kitchen = null
@@ -334,11 +393,15 @@ func _build_room() -> void:
 		PixelFX.spawn(_kitchen, "brazier", Vector2(0, -24), {"loop": true, "scale": Vector2(0.4, 0.4), "modulate": Color(1.2, 1.0, 0.85), "z_index": 2})
 
 	if SaveManager.is_tavern_station_unlocked("board"):
-		_board = Interactable.create(world, Vector2(1110, 174), _build_board_texture(), "Mural de Contratos", 1.0, 0.0)
+		_board = Interactable.create(world, Vector2(1082, 168), _load_tavern_tex("prop_contract_board.png"), "Mural de Contratos", 1.0, 0.0)
+		_board.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_board.interact_radius = 100.0
 		_board.interacted.connect(_open_station_panel.bind("board"))
+		var bd_l: PointLight2D = LightUtil.make_light(Color(1.0, 0.78, 0.40), 0.48, 1.5)
+		bd_l.position = Vector2(0, -48)
+		_board.add_child(bd_l)
 	else:
-		_place_ruin_cluster(Vector2(1110, 224), false)
+		_place_ruin_cluster(Vector2(1082, 224), false)
 
 	if SaveManager.is_tavern_station_unlocked("chronicle"):
 		_chronicle = Interactable.create(world, Vector2(1460, 260), MapBuilder.sprite_tex("table"), "Crônica da Harpa (Histórico · Bestiário · Lore)", 0.95, 24.0)
@@ -363,10 +426,11 @@ func _build_room() -> void:
 		_place_ruin_cluster(Vector2(580, 255), false)
 
 	if SaveManager.is_tavern_station_unlocked("bard"):
-		_bard = Interactable.create(world, Vector2(660, 200), _build_npc_texture(Color(0.88, 0.72, 0.58), Color(0.62, 0.24, 0.28), Color(0.45, 0.24, 0.58), Color(0.85, 0.68, 0.28)), "Ouvir Orfeo (Bardo)", 1.0, 16.0)
+		var orfeo_path: String = TAVERN_SPRITE_DIR + "npc_orfeo.png"
+		_bard = Interactable.create(world, Vector2(676, 210), _load_tavern_tex("npc_orfeo.png"), "Ouvir Orfeo (Bardo)", 1.0, 16.0)
 		_bard.interact_radius = 95.0
 		_bard.interacted.connect(_talk_to_bard)
-		_bard_rig = _attach_npc_rig(_bard)
+		_bard_rig = _attach_npc_rig(_bard, orfeo_path, 4, 3.2)
 
 	if SaveManager.is_tavern_station_unlocked("caravan"):
 		_caravan = Interactable.create(world, Vector2(1060, 810), MapBuilder.sprite_tex("chest_closed"), "Mercado de Caravana (Rotativo)", 0.95, 22.0)
@@ -404,13 +468,50 @@ func _build_room() -> void:
 		old_tbl.modulate = Color(0.68, 0.64, 0.60)
 		_place_ruin_cluster(Vector2(210, 810), true)
 
-	for p in [Vector2(92, 920), Vector2(146, 940), Vector2(1610, 260), Vector2(1590, 940)]:
+	for p in [Vector2(88, 926), Vector2(152, 940), Vector2(1590, 940)]:
 		var bsp: Sprite2D = MapBuilder.prop(world, p, MapBuilder.sprite_tex("barrel"), 1.0, 20.0)
 		if t_lvl <= 1:
 			bsp.modulate = Color(0.75, 0.72, 0.70)
 
-	# Tochas na parede norte: Nv 1 tem apenas 1 tocha fraca junto à saída; Nv 2+ acende ambos os lados
-	var torch_xs: Array = [740] if t_lvl <= 1 else [440, 1280]
+	# Decoração temática HD-2D: suporte de armas junto à Forja, estantes, vasos de outono e caixotes com lanterna
+	var rack_tex: Texture2D = _load_tavern_tex("prop_weapon_rack.png")
+	if rack_tex != null:
+		var rack_sp: Sprite2D = MapBuilder.prop(world, Vector2(156, 444), rack_tex, 0.96, 22.0)
+		rack_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if t_lvl <= 1:
+			rack_sp.modulate = Color(0.84, 0.80, 0.76)
+
+	var shelf_tex: Texture2D = _load_tavern_tex("prop_bookshelf.png")
+	if shelf_tex != null:
+		var sh_east: Sprite2D = MapBuilder.prop(world, Vector2(1610, 250), shelf_tex, 0.96, 24.0)
+		sh_east.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if t_lvl <= 1:
+			sh_east.modulate = Color(0.78, 0.74, 0.72)
+		if t_lvl >= 2:
+			var sh_west: Sprite2D = MapBuilder.prop(world, Vector2(108, 692), shelf_tex, 0.94, 24.0)
+			sh_west.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	var planter_tex: Texture2D = _load_tavern_tex("prop_planter.png")
+	if planter_tex != null:
+		var p_spots: Array = [Vector2(780, 224)] if t_lvl <= 1 else [Vector2(780, 224), Vector2(948, 224), Vector2(104, 344), Vector2(1624, 650)]
+		for ppos in p_spots:
+			var psp: Sprite2D = MapBuilder.prop(world, ppos, planter_tex, 0.88 if t_lvl <= 1 else 0.92, 16.0)
+			psp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			if t_lvl <= 1:
+				psp.modulate = Color(0.78, 0.72, 0.68)
+
+	var clutter_tex: Texture2D = _load_tavern_tex("prop_clutter.png")
+	if clutter_tex != null:
+		var c_spots: Array = [Vector2(132, 835), Vector2(1600, 845)]
+		for cpos in c_spots:
+			var csp: Sprite2D = MapBuilder.prop(world, cpos, clutter_tex, 0.96, 20.0)
+			csp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			var clt_l: PointLight2D = LightUtil.make_light(Color(1.0, 0.72, 0.34), 0.36 if t_lvl <= 1 else 0.46, 1.55)
+			clt_l.position = Vector2(18, -54)
+			csp.add_child(clt_l)
+
+	# Tochas na parede norte: a lareira ilumina o lado oeste, tochas flanqueiam a porta e a ala leste
+	var torch_xs: Array = [756] if t_lvl <= 1 else [756, 1264]
 	for x in torch_xs:
 		var torch: Sprite2D = MapBuilder.prop(world, Vector2(x, 130), MapBuilder.sprite_tex("torch"), 1.2)
 		PixelFX.spawn(torch, "torch", Vector2(0, -34), {"loop": true, "scale": Vector2(0.45 if t_lvl <= 1 else 0.52, 0.45 if t_lvl <= 1 else 0.52), "modulate": Color(1.15, 0.98, 0.85) if t_lvl <= 1 else Color(1.35, 1.15, 0.95), "z_index": 2})
@@ -420,6 +521,7 @@ func _build_room() -> void:
 		var l: PointLight2D = LightUtil.make_light(Color(1.0, 0.65, 0.3), 0.78 if t_lvl <= 1 else 1.15, 2.6 if t_lvl <= 1 else 3.1)
 		torch.add_child(l)
 
+	_spawn_patrons(t_lvl)
 	_build_ambience(t_lvl)
 
 	# Boneco de Treino (canto sudeste) com base de terra/pedra dedicada e amplo espaço de combate
@@ -492,18 +594,35 @@ func select_hero(hero_id: String) -> void:
 	hero = _spawn_selected_hero(pos)
 	hero.input_locked = was_locked
 	var hlabel: String = "Edwin (Mago Selvagem)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else ("Aldric (Paladino)" if hero_id == "paladin" else ("Elara (Clériga)" if hero_id == "cleric" else "Azlan (Leonino)")))
+	if _hero_badge_tex != null:
+		_hero_badge_tex.texture = _hero_portrait_tex(hero_id)
 	_show_hint("Herói selecionado: %s. Teste suas armas/skills no Boneco de Treino!" % hlabel)
+
+
+func _hero_portrait_tex(hero_id: String) -> Texture2D:
+	if hero_id == "mage":
+		var t_ed: Texture2D = UIKit.ui_tex("edwin_portrait.png")
+		if t_ed != null:
+			return t_ed
+	if hero_id == "azlan":
+		var t_az: Texture2D = UIKit.ui_tex("azlan_portrait.png")
+		if t_az != null:
+			return t_az
+	var meta: Dictionary = RunData.get_hero_meta(hero_id)
+	var pfile: String = String(meta.get("portrait", "azlan.png"))
+	var full: String = UIKit.SPRITE_DIR + pfile
+	return load(full) if ResourceLoader.exists(full) else UIKit.ui_tex("azlan_portrait.png")
 
 
 func _build_ambience(t_lvl: int = 1) -> void:
 	# Feixes de luz das janelas (fracos no Nv 1, mais quentes do Nv 2 em diante), névoa, manchas/palha e teias
 	var wi: int = 0
 	for x in [220, 1180, 1500]:
-		var alpha: float = 0.04 if t_lvl <= 1 else (0.09 if t_lvl == 2 else 0.13)
-		var col: Color = Color(0.68, 0.78, 0.96) if t_lvl <= 1 else Color(1.0, 0.8, 0.5)
+		var alpha: float = 0.06 if t_lvl <= 1 else (0.10 if t_lvl == 2 else 0.14)
+		var col: Color = Color(0.98, 0.80, 0.54) if t_lvl <= 1 else Color(1.0, 0.82, 0.52)
 		Ambience.add_light_shaft(self, Vector2(x, 112), 420.0, 120.0 if x < 864 else -110.0, 44.0, 160.0, col, alpha, wi * 2.3)
 		wi += 1
-	Ambience.add_ground_fog(self, Rect2(0, WALL_H, ROOM.size.x, ROOM.size.y - WALL_H), Color(0.70, 0.72, 0.80) if t_lvl <= 1 else Color(1.0, 0.82, 0.6), 0.10 if t_lvl <= 1 else 0.07)
+	Ambience.add_ground_fog(self, Rect2(0, WALL_H, ROOM.size.x, ROOM.size.y - WALL_H), Color(0.84, 0.74, 0.62) if t_lvl <= 1 else Color(1.0, 0.84, 0.62), 0.07 if t_lvl <= 1 else 0.06)
 	var avoid := func(p: Vector2) -> bool:
 		for c in [Vector2(280, 505), Vector2(1400, 505), Vector2(864, WALL_H), Vector2(1420, 815)]:
 			if p.distance_to(c) < 130.0:
@@ -523,13 +642,66 @@ func _build_ambience(t_lvl: int = 1) -> void:
 		Ambience.add_cobweb(self, Vector2(ROOM.size.x - 48, ROOM.size.y - 48), true, true, web_mod)
 
 
-func _attach_npc_rig(it: Interactable) -> CharacterRig2D:
+func _load_tavern_tex(filename: String) -> Texture2D:
+	var path: String = TAVERN_SPRITE_DIR + filename
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null
+
+
+func _spawn_patrons(t_lvl: int) -> void:
+	_patron_rigs.clear()
+	var cap: int = SaveManager.get_tavern_patron_capacity(t_lvl)
+	if cap <= 0:
+		return
+	var spawned: int = 0
+	for i in range(PATRON_SLOTS.size()):
+		if spawned >= cap:
+			break
+		var slot: Dictionary = PATRON_SLOTS[i]
+		if t_lvl < int(slot.get("min_level", 2)):
+			continue
+		var sp_name: String = String(slot.get("sprite", "npc_patron_0.png"))
+		var sp_path: String = TAVERN_SPRITE_DIR + sp_name
+		var tex: Texture2D = _load_tavern_tex(sp_name)
+		if tex == null:
+			continue
+		var holder := Node2D.new()
+		holder.position = slot.get("pos", Vector2(700, 700))
+		world.add_child(holder)
+		var p := CharacterAnimProfile.new()
+		p.sprite_scale = 0.90
+		p.shadow_radius = 15.0
+		p.shadow_alpha = 0.36
+		p.default_cols = 4
+		p.direction_mode = "1dir_flip"
+		p.idle_breath_amp = 0.012
+		p.idle_breath_speed = 1.45 + (i % 3) * 0.18
+		p.spring_stiffness = 260.0
+		p.spring_damping = 14.0
+		var rig := CharacterRig2D.new()
+		holder.add_child(rig)
+		rig.setup(p)
+		rig.add_single_anim("idle", sp_path, 2.7 + (i % 3) * 0.35, true, "", 4, tex)
+		if rig.sprite != null:
+			rig.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			rig.sprite.flip_h = bool(slot.get("flip", false))
+			rig.sprite.play("idle")
+			rig.sprite.frame = i % 4
+			rig.sync_frame_anchor()
+		_patron_rigs.append(rig)
+		spawned += 1
+
+
+func _attach_npc_rig(it: Interactable, sheet_path: String = "", cols: int = 1, fps: float = 3.2) -> CharacterRig2D:
 	it.sprite.visible = false
+	if it.cast_shadow != null:
+		it.cast_shadow.visible = false
 	var p := CharacterAnimProfile.new()
-	p.sprite_scale = 1.0
+	p.sprite_scale = 0.92
 	p.shadow_radius = 16.0
-	p.shadow_alpha = 0.4
-	p.default_cols = 1
+	p.shadow_alpha = 0.42
+	p.default_cols = cols
 	p.direction_mode = "1dir_flip"
 	p.idle_breath_amp = 0.015
 	p.idle_breath_speed = 1.6
@@ -538,69 +710,15 @@ func _attach_npc_rig(it: Interactable) -> CharacterRig2D:
 	var rig := CharacterRig2D.new()
 	it.add_child(rig)
 	rig.setup(p)
-	rig.add_static_sprite("idle", it.sprite.texture)
+	if sheet_path != "" and cols > 1 and ResourceLoader.exists(sheet_path):
+		rig.add_single_anim("idle", sheet_path, fps, true, "", cols, it.sprite.texture)
+	else:
+		rig.add_static_sprite("idle", it.sprite.texture)
 	if rig.sprite != null:
+		rig.sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		rig.sprite.play("idle")
 		rig.sync_frame_anchor()
 	return rig
-
-
-func _build_npc_texture(skin: Color, hair: Color, shirt: Color, trim: Color) -> ImageTexture:
-	var w: int = 30
-	var h: int = 58
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	# Botas
-	for y in range(50, 56):
-		for x in range(9, 21):
-			img.set_pixel(x, y, trim)
-	# Pernas
-	for y in range(38, 50):
-		for x in range(10, 14):
-			img.set_pixel(x, y, trim.darkened(0.2))
-		for x in range(16, 20):
-			img.set_pixel(x, y, trim.darkened(0.2))
-	# Torso + braços
-	for y in range(18, 38):
-		for x in range(7, 23):
-			if x < 9 or x > 20:
-				img.set_pixel(x, y, skin if y > 30 else shirt)
-			else:
-				img.set_pixel(x, y, shirt)
-	# Cabeça
-	var cx: float = 15.0
-	var cy: float = 10.0
-	for y in range(3, 18):
-		for x in range(7, 24):
-			if Vector2(x - cx, y - cy).length() <= 7.2:
-				img.set_pixel(x, y, skin)
-	# Cabelo
-	for y in range(3, 9):
-		for x in range(7, 24):
-			if Vector2(x - cx, y - cy).length() <= 7.2 and y < 8:
-				img.set_pixel(x, y, hair)
-	return ImageTexture.create_from_image(img)
-
-
-func _build_board_texture() -> ImageTexture:
-	var w: int = 96
-	var h: int = 72
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var wood := Color(0.42, 0.28, 0.17)
-	var wood_dark := Color(0.28, 0.18, 0.11)
-	var parchment := Color(0.82, 0.74, 0.56)
-	var nail := Color(0.55, 0.52, 0.48)
-	for y in range(4, 68):
-		for x in range(2, 94):
-			img.set_pixel(x, y, wood if (x + y) % 11 != 0 else wood_dark)
-	for i in range(3):
-		var px: int = 10 + i * 28
-		for y in range(12, 56):
-			for x in range(px, px + 22):
-				img.set_pixel(x, y, parchment)
-		img.set_pixel(px + 11, 10, nail)
-	return ImageTexture.create_from_image(img)
 
 
 func _talk_to_borin(_h: Node) -> void:
@@ -680,72 +798,64 @@ func _build_trophy_wall() -> void:
 	_trophies.clear()
 	var bestiary: Dictionary = SaveManager.data.get("bestiary", {})
 	var defs: Array = [
-		["boss", "Zumbi Elite", 315.0, Color(0.75, 0.35, 1.0)],
-		["armored_knight", "Cavaleiro Couraçado", 495.0, Color(0.4, 0.82, 1.0)],
-		["plague_lord", "Senhor da Peste", 950.0, Color(0.45, 0.95, 0.35)],
+		["boss", "Zumbi Elite", 304.0, Color(0.75, 0.35, 1.0), "prop_trophy_boss.png"],
+		["armored_knight", "Cavaleiro Couraçado", 366.0, Color(0.4, 0.82, 1.0), "prop_trophy_knight.png"],
+		["plague_lord", "Senhor da Peste", 428.0, Color(0.45, 0.95, 0.35), "prop_trophy_plague.png"],
 	]
 	for d in defs:
 		var bid: String = String(d[0])
 		var title: String = String(d[1])
 		var px: float = float(d[2])
 		var col: Color = d[3]
+		var sp_file: String = String(d[4])
 		var kills: int = int(bestiary.get(bid, 0))
 		var unlocked: bool = kills > 0
 		var sp := Sprite2D.new()
-		sp.texture = _build_trophy_texture(col, unlocked)
+		sp.texture = _load_tavern_tex(sp_file if unlocked else "prop_trophy_locked.png")
 		sp.position = Vector2(px, 66.0)
 		sp.z_index = -15
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		add_child(sp)
 		if unlocked:
-			var tl: PointLight2D = LightUtil.make_light(col, 0.42, 1.1)
-			tl.position = Vector2(0, 8)
+			var tl: PointLight2D = LightUtil.make_light(col, 0.45, 1.15)
+			tl.position = Vector2(0, 6)
 			sp.add_child(tl)
 		_trophies.append({"id": bid, "title": title, "unlocked": unlocked, "kills": kills, "sprite": sp})
-
-
-func _build_trophy_texture(accent: Color, unlocked: bool) -> ImageTexture:
-	var w: int = 40
-	var h: int = 46
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var frame := Color(0.46, 0.34, 0.18) if unlocked else Color(0.24, 0.20, 0.18)
-	var bg := Color(0.20, 0.14, 0.10) if unlocked else Color(0.11, 0.10, 0.11)
-	var emblem := accent if unlocked else Color(0.22, 0.22, 0.24, 0.65)
-	for y in range(2, h - 2):
-		for x in range(3, w - 3):
-			var border: bool = x <= 5 or x >= w - 6 or y <= 4 or y >= h - 5
-			img.set_pixel(x, y, frame if border else bg)
-	var cx: float = w * 0.5
-	var cy: float = h * 0.48
-	for y in range(10, h - 10):
-		for x in range(8, w - 8):
-			var dist: float = Vector2(x - cx, y - cy).length()
-			if dist <= 10.5:
-				var c: Color = emblem.lightened(0.25) if (unlocked and dist <= 5.5) else emblem
-				img.set_pixel(x, y, c)
-	return ImageTexture.create_from_image(img)
 
 
 func _build_ui() -> void:
 	var hud := CanvasLayer.new()
 	hud.layer = 10
 	add_child(hud)
-	var top := UIKit.panel(Color(0.08, 0.06, 0.05, 0.88))
+	var top := UIKit.panel(Color(0.095, 0.072, 0.058, 0.92))
 	top.position = Vector2(16, 14)
 	hud.add_child(top)
+	var top_hb := HBoxContainer.new()
+	top_hb.add_theme_constant_override("separation", 12)
+	top.add_child(top_hb)
+	var hero_p_tex: Texture2D = _hero_portrait_tex(RunData.resolve_selected_hero())
+	var p_med := UIKit.icon_medallion(hero_p_tex, 54, UIKit.C_GOLD, 3, Color(0.07, 0.052, 0.044, 0.96))
+	p_med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	top_hb.add_child(p_med)
+	_hero_badge_tex = p_med.get_meta("icon_rect") as TextureRect
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
-	top.add_child(vb)
-	_title_label = UIKit.label("Taverna Lion's Harp · Nv %d (%s)" % [SaveManager.get_tavern_level(), String(SaveManager.get_tavern_tier_def().get("name", ""))], 21, UIKit.C_GOLD)
-	vb.add_child(_title_label)
+	vb.add_theme_constant_override("separation", 5)
+	top_hb.add_child(vb)
+	var t_row := HBoxContainer.new()
+	t_row.add_theme_constant_override("separation", 10)
+	vb.add_child(t_row)
+	_title_label = UIKit.label("Taverna Lion's Harp · Nv %d (%s)" % [SaveManager.get_tavern_level(), String(SaveManager.get_tavern_tier_def().get("name", ""))], 20, UIKit.C_GOLD)
+	t_row.add_child(_title_label)
+	_tavern_pips_slot = UIKit.progress_pips(SaveManager.get_tavern_level(), SaveManager.MAX_TAVERN_LEVEL, UIKit.C_GOLD)
+	_tavern_pips_slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t_row.add_child(_tavern_pips_slot)
 	_res_chips = HBoxContainer.new()
 	_res_chips.add_theme_constant_override("separation", 6)
 	vb.add_child(_res_chips)
 	_res_label = UIKit.label("", 15)
 	_res_label.visible = false
 	vb.add_child(_res_label)
-	_prog_label = UIKit.label("", 13, UIKit.C_MUTED)
+	_prog_label = UIKit.label("", 12, UIKit.C_MUTED)
 	vb.add_child(_prog_label)
 
 	var help_row := HBoxContainer.new()
@@ -867,6 +977,9 @@ func _process(delta: float) -> void:
 	_altar_light.energy = (base_a + altar_lvl * 0.4) * (0.92 + 0.08 * sin(_flicker * 3.0))
 	if _kitchen_light != null:
 		_kitchen_light.energy = 0.52 * (0.92 + 0.08 * sin(_flicker * 8.5 + 1.2))
+	if _hearth_light != null:
+		var h_base: float = 0.92 if t_lvl <= 1 else 1.28
+		_hearth_light.energy = h_base * (0.90 + 0.10 * sin(_flicker * 9.5 + 0.4))
 	var flashes_on: bool = bool(SaveManager.get_setting("flashes"))
 	if _borin_rig != null:
 		_borin_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
@@ -874,6 +987,9 @@ func _process(delta: float) -> void:
 		_garrett_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
 	if _bard_rig != null:
 		_bard_rig.tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
+	for prig in _patron_rigs:
+		if prig != null and is_instance_valid(prig):
+			(prig as CharacterRig2D).tick(delta, false, false, Vector2.ONE, Color.WHITE, 0.0, Color.WHITE, Color(1, 1, 1, 0), flashes_on, 1.0)
 	var g_val: int = SaveManager.get_value("gold")
 	var s_val: int = SaveManager.get_value("scrap")
 	var x_val: int = SaveManager.get_value("xp")

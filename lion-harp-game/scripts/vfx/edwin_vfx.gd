@@ -26,24 +26,32 @@ const PRISMATIC_COLORS: Array[Color] = [
 ]
 
 
+static var _cached_quad_tex: ImageTexture = null
+static var _cached_mote_tex: ImageTexture = null
+
+
 # ─── Aura de Magia Selvagem (presença persistente do Fluxo Arcano) ────────────
 # Equivalente de Edwin à aura bestial de Azlan: materializa em runtime o "Ponto Focal
 # Luminoso" violeta (<1%) do guia visual, com intensidade atada aos Acúmulos de Mana.
 static func _quad_texture() -> ImageTexture:
-	var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
-	img.fill(Color.WHITE)
-	return ImageTexture.create_from_image(img)
+	if _cached_quad_tex == null or not is_instance_valid(_cached_quad_tex):
+		var img := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		_cached_quad_tex = ImageTexture.create_from_image(img)
+	return _cached_quad_tex
 
 
 static func _mote_texture() -> ImageTexture:
-	var img := Image.create(3, 3, false, Image.FORMAT_RGBA8)
-	img.fill(Color.TRANSPARENT)
-	img.set_pixel(1, 1, Color.WHITE)
-	img.set_pixel(0, 1, Color(1, 1, 1, 0.5))
-	img.set_pixel(2, 1, Color(1, 1, 1, 0.5))
-	img.set_pixel(1, 0, Color(1, 1, 1, 0.5))
-	img.set_pixel(1, 2, Color(1, 1, 1, 0.5))
-	return ImageTexture.create_from_image(img)
+	if _cached_mote_tex == null or not is_instance_valid(_cached_mote_tex):
+		var img := Image.create(3, 3, false, Image.FORMAT_RGBA8)
+		img.fill(Color.TRANSPARENT)
+		img.set_pixel(1, 1, Color.WHITE)
+		img.set_pixel(0, 1, Color(1, 1, 1, 0.5))
+		img.set_pixel(2, 1, Color(1, 1, 1, 0.5))
+		img.set_pixel(1, 0, Color(1, 1, 1, 0.5))
+		img.set_pixel(1, 2, Color(1, 1, 1, 0.5))
+		_cached_mote_tex = ImageTexture.create_from_image(img)
+	return _cached_mote_tex
 
 
 static func create_wild_aura(body_pivot: Node2D, is_dwarf: bool = false) -> Dictionary:
@@ -292,6 +300,7 @@ static func spawn_charge(parent: Node, pos: Vector2, color: Color = COL_WILD_VIO
 	if parent == null or not is_instance_valid(parent):
 		return
 	var spr: AnimatedSprite2D = PixelFX.spawn(parent, "wild-cast-orb", pos, {
+		"pivot_override": Vector2(60.0, 46.0),
 		"scale": Vector2(0.26, 0.26),
 		"modulate": Color(color.r * 1.2, color.g * 1.2, color.b * 1.2, 0.85),
 		"speed_scale": maxf(0.6, 1.6 / maxf(windup_time, 0.08) * 0.2),
@@ -322,7 +331,6 @@ static func spawn_blink(parent: Node, from_pos: Vector2, to_pos: Vector2, empowe
 		"speed_scale": 1.35,
 		"z_index": 7,
 	})
-	BladeTrailFX.spawn_lance(parent, from_pos + Vector2(0, -24), (to_pos - from_pos).angle(), maxf(from_pos.distance_to(to_pos), 40.0), 18.0, COL_WILD_VIOLET, "plasma", 0.18, empowered)
 	BurstFX.spawn(parent, to_pos + Vector2(0, -22), COL_WILD_CYAN if empowered else COL_WILD_VIOLET, 76.0 if empowered else 54.0, 14, true, 0.30)
 
 
@@ -358,34 +366,93 @@ static func spawn_shockwave(parent: Node, pos: Vector2, radius: float = 165.0, e
 #   · estouros num `dest` apenas PREVISTO, antes de o projétil chegar lá.
 # Magias de projétil não desenham nada no disparo: quem conta a história é o corpo que voa
 # (HeroProjectile.SHEET_BY_SPELL) e o impacto dele, no lugar onde realmente acertou.
-static func spawn_spell_fx(parent: Node, spell_id: String, origin: Vector2, facing: float, target_pos: Vector2 = Vector2.ZERO, is_crit: bool = false) -> void:
+static func spawn_spell_fx(parent: Node, spell_id: String, origin: Vector2, facing: float, target_pos: Vector2 = Vector2.ZERO, is_crit: bool = false, combo_index: int = 0) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return
 	var dest: Vector2 = target_pos if target_pos != Vector2.ZERO else origin + Vector2.from_angle(facing) * 180.0
+	var f_dir: Vector2 = Vector2.from_angle(facing)
 	match spell_id:
-		"flame_dart", "arcane_missile", "chromatic_orb":
-			# Nada aqui: o projétil é o efeito. Só o clarão curto na mão (spawn_hand_focus,
-			# disparado por HeroMage) marca a saída.
-			pass
+		"flame_dart":
+			BurstFX.spawn(parent, origin + f_dir * 10.0, COL_FIRE, 26.0 if combo_index < 2 else 38.0, 5 if combo_index < 2 else 9, false, 0.16, "hit-spark")
+		"arcane_missile":
+			BurstFX.spawn(parent, origin, COL_WILD_LIGHT, 24.0 + float(combo_index) * 5.0, 5 + combo_index * 2, false, 0.16)
+		"chromatic_orb":
+			var c_orb: Color = [Color(1.0, 0.43, 0.23), COL_CHILL, COL_WILD_LIGHT][combo_index % 3]
+			BurstFX.spawn(parent, origin + f_dir * 8.0, c_orb, 30.0 if combo_index < 2 else 44.0, 7, true, 0.20)
 		"glacial_ray":
 			var beam_len: float = maxf(origin.distance_to(dest), 60.0)
-			PixelFX.spawn(parent, "glacial-spike-ray", origin, {
+			var beam_sx: float = clampf(beam_len / 202.0, 0.50, 2.20)
+			var peak_y: float = 0.86 if combo_index == 0 else (1.02 if combo_index == 1 else 1.24)
+			var ray_spr: AnimatedSprite2D = PixelFX.spawn(parent, "glacial-spike-ray", origin, {
 				"rotation": facing,
-				"scale": Vector2(clampf(beam_len / 247.2, 0.618, 1.545), 0.927),
-				"speed_scale": 1.65,
+				"pivot_override": Vector2(30.0, 50.0),
+				"flip_v": cos(facing) < 0.0,
+				"loop": false,
+				"scale": Vector2(beam_sx, 0.22),
+				"speed_scale": 2.1,
 				"z_index": 6,
 			})
+			if ray_spr != null:
+				var tw_r: Tween = ray_spr.create_tween()
+				tw_r.tween_property(ray_spr, "scale:y", peak_y, 0.04)
+				tw_r.tween_interval(0.11)
+				tw_r.tween_property(ray_spr, "scale:y", 0.05, 0.11)
+				tw_r.tween_callback(ray_spr.queue_free)
 			BurstFX.spawn(parent, dest, COL_WILD_CYAN, 54.0, 12, true, 0.30, "frost-bloom")
+			if combo_index == 1:
+				BurstFX.spawn(parent, origin.lerp(dest, 0.55), COL_WILD_CYAN, 42.0, 8, true, 0.25, "frost-bloom")
+			elif combo_index >= 2:
+				BurstFX.spawn(parent, origin.lerp(dest, 0.35), COL_WILD_CYAN, 44.0, 9, true, 0.25, "frost-bloom")
+				BurstFX.spawn(parent, origin.lerp(dest, 0.68), COL_WILD_CYAN, 50.0, 11, true, 0.27, "frost-bloom")
 		"ember_cone":
-			BladeTrailFX.spawn(parent, origin, facing, deg_to_rad(88.0), 18.0, 140.0, COL_FIRE, "fire", 1.0, 0.24, is_crit, 0.9)
-			BurstFX.spawn(parent, origin + Vector2.from_angle(facing) * 76.0, COL_FIRE, 84.0, 16, true, 0.32, "fire-ring")
+			var ec_sc := Vector2(1.42, 1.32) if combo_index >= 2 else Vector2(1.14, 1.06)
+			var ec_ang: float = facing if combo_index >= 2 else (facing + (0.09 if combo_index == 0 else -0.09))
+			PixelFX.spawn(parent, "ember-breath", origin, {
+				"rotation": ec_ang,
+				"pivot_override": Vector2(20.0, 58.0),
+				"flip_v": (cos(ec_ang) < 0.0) != (combo_index == 1),
+				"loop": false,
+				"scale": ec_sc,
+				"speed_scale": 1.85,
+				"z_index": 7,
+			})
+			if combo_index >= 2:
+				PixelFX.spawn(parent, "bonfire-eruption", origin + f_dir * 82.0, {
+					"scale": Vector2(0.72, 0.65),
+					"speed_scale": 1.85,
+					"loop": false,
+					"z_index": 5,
+				})
+			BurstFX.spawn(parent, origin + f_dir * 76.0, COL_FIRE, 104.0 if combo_index >= 2 else 84.0, 14, true, 0.30, "fire-ring")
 		"arcane_bonfire":
-			# Duas camadas justificadas: a zona no chão e o fogo que vive nela
-			PixelFX.spawn(parent, "arcane-bonfire", dest, {
-				"scale": Vector2(0.431, 0.431),
+			# Anel de erupção inicial + chamas mágicas vivas (sem lenha) + runa no chão
+			var erupt_sc: float = 0.82 if combo_index >= 2 else 0.68
+			PixelFX.spawn(parent, "bonfire-eruption", dest, {
+				"scale": Vector2(erupt_sc, erupt_sc),
+				"speed_scale": 1.75,
+				"loop": false,
+				"z_index": 5,
+			})
+			if combo_index >= 2:
+				var f_side: Vector2 = f_dir.orthogonal() * 46.0
+				for sgn_b in [-1.0, 1.0]:
+					PixelFX.spawn(parent, "bonfire-eruption", dest + f_side * float(sgn_b), {
+						"scale": Vector2(0.46, 0.46),
+						"speed_scale": 1.9,
+						"loop": false,
+						"z_index": 5,
+					})
+			var bonfire_spr: AnimatedSprite2D = PixelFX.spawn(parent, "arcane-bonfire", dest, {
+				"scale": Vector2(0.76, 0.76),
 				"loop": true,
 				"z_index": 5,
 			})
+			if bonfire_spr != null:
+				var tw_b: Tween = bonfire_spr.create_tween()
+				tw_b.tween_interval(3.45)
+				tw_b.tween_property(bonfire_spr, "modulate:a", 0.0, 0.35)
+				tw_b.parallel().tween_property(bonfire_spr, "scale", Vector2(0.45, 0.32), 0.35)
+				tw_b.tween_callback(bonfire_spr.queue_free)
 			PixelFX.spawn(parent, "wild-arcane-circle", dest, {
 				"scale": Vector2(0.705, 0.526),
 				"loop": false,
@@ -393,19 +460,91 @@ static func spawn_spell_fx(parent: Node, spell_id: String, origin: Vector2, faci
 				"z_index": 4,
 			})
 		"galvanic_touch":
-			PixelFX.spawn(parent, "galvanic-chain", origin, {
-				"rotation": facing,
-				"scale": Vector2(0.763, 0.763),
-				"speed_scale": 1.6,
-				"z_index": 7,
-			})
-			BurstFX.spawn(parent, origin + Vector2.from_angle(facing) * 52.0, COL_WILD_CYAN, 58.0, 12, true, 0.26, "hit-spark")
+			if combo_index == 0:
+				PixelFX.spawn(parent, "galvanic-chain", origin, {
+					"rotation": facing,
+					"pivot_override": Vector2(18.0, 48.0),
+					"flip_v": cos(facing) < 0.0,
+					"loop": false,
+					"scale": Vector2(0.96, 0.90),
+					"speed_scale": 1.85,
+					"z_index": 7,
+				})
+				PixelFX.spawn(parent, "zap-hit", origin + f_dir * 42.0, {
+					"loop": false,
+					"scale": Vector2(0.88, 0.88),
+					"speed_scale": 1.75,
+					"z_index": 7,
+				})
+				LightUtil.flash_light(parent, origin + f_dir * 36.0, COL_WILD_CYAN, 0.65, 1.1, 0.12)
+			elif combo_index == 1:
+				for off_ang in [-0.11, 0.11]:
+					PixelFX.spawn(parent, "galvanic-chain", origin, {
+						"rotation": facing + off_ang,
+						"pivot_override": Vector2(18.0, 48.0),
+						"flip_v": cos(facing) < 0.0,
+						"loop": false,
+						"scale": Vector2(1.04, 0.94),
+						"speed_scale": 1.9,
+						"z_index": 7,
+					})
+				PixelFX.spawn(parent, "zap-hit", origin + f_dir * 48.0, {
+					"loop": false,
+					"scale": Vector2(1.02, 1.02),
+					"speed_scale": 1.75,
+					"z_index": 7,
+				})
+				LightUtil.flash_light(parent, origin + f_dir * 42.0, COL_WILD_CYAN, 0.78, 1.25, 0.13)
+			else:
+				PixelFX.spawn(parent, "galvanic-burst", origin + f_dir * 48.0, {
+					"loop": false,
+					"scale": Vector2(0.86, 0.86),
+					"speed_scale": 1.65,
+					"z_index": 7,
+				})
+				PixelFX.spawn(parent, "galvanic-chain", origin, {
+					"rotation": facing,
+					"pivot_override": Vector2(18.0, 48.0),
+					"flip_v": cos(facing) < 0.0,
+					"loop": false,
+					"scale": Vector2(1.16, 1.06),
+					"speed_scale": 1.8,
+					"z_index": 7,
+				})
+				BurstFX.spawn(parent, origin + f_dir * 62.0, COL_WILD_CYAN, 78.0, 12, true, 0.26, "hit-spark")
+				LightUtil.flash_light(parent, origin + f_dir * 48.0, COL_WILD_CYAN, 0.95, 1.45, 0.16)
 		"chill_touch":
-			PixelFX.spawn(parent, "chill-touch-impact", origin + Vector2.from_angle(facing) * 56.0, {
-				"scale": Vector2(1.115, 1.115),
-				"speed_scale": 1.45,
-				"z_index": 7,
-			})
+			if combo_index >= 2:
+				PixelFX.spawn(parent, "chill-reap", origin + f_dir * 34.0, {
+					"scale": Vector2(1.16, 1.16),
+					"flip_h": cos(facing) < 0.0,
+					"loop": false,
+					"speed_scale": 1.55,
+					"z_index": 7,
+				})
+				PixelFX.spawn(parent, "chill-touch-impact", origin + f_dir * 52.0, {
+					"scale": Vector2(0.58, 0.58),
+					"speed_scale": 1.7,
+					"loop": false,
+					"z_index": 7,
+				})
+				BurstFX.spawn(parent, origin + f_dir * 56.0, COL_CHILL, 64.0, 12, true, 0.28, "frost-bloom")
+			else:
+				PixelFX.spawn(parent, "chill-claw-slash", origin + f_dir * 28.0, {
+					"rotation": facing,
+					"flip_v": (cos(facing) < 0.0) != (combo_index == 1),
+					"loop": false,
+					"scale": Vector2(1.28, 1.20),
+					"speed_scale": 1.65,
+					"z_index": 7,
+				})
+				if combo_index == 1:
+					PixelFX.spawn(parent, "chill-touch-impact", origin + f_dir * 52.0, {
+						"scale": Vector2(0.42, 0.42),
+						"speed_scale": 1.9,
+						"loop": false,
+						"z_index": 7,
+					})
 		_:
 			BurstFX.spawn(parent, origin, COL_WILD_VIOLET, 34.0, 8, true, 0.22)
 
@@ -432,15 +571,16 @@ static func spawn_wild_surge(parent: Node, outcome_id: String, pos: Vector2, fac
 			for i in range(7):
 				var ang: float = facing + (float(i) - 3.0) * 0.22
 				var col: Color = PRISMATIC_COLORS[i]
-				BladeTrailFX.spawn_lance(parent, pos + Vector2(0, -22), ang, 310.0, 22.0, col, "plasma", 0.30, true)
-				if i % 2 == 0:
-					PixelFX.spawn(parent, "prismatic-spray-beam", pos + Vector2(0, -22), {
-						"rotation": ang,
-						"scale": Vector2(1.13, 1.017),
-						"modulate": Color(col.r * 1.2, col.g * 1.2, col.b * 1.2, 0.92),
-						"speed_scale": 1.5,
-						"z_index": 7,
-					})
+				PixelFX.spawn(parent, "prismatic-spray-beam", pos + Vector2(0, -22), {
+					"rotation": ang,
+					"pivot_override": Vector2(30.0, 50.0),
+					"flip_v": cos(ang) < 0.0,
+					"loop": false,
+					"scale": Vector2(1.45, 0.96 if i % 2 == 0 else 0.78),
+					"modulate": Color(col.r * 1.25, col.g * 1.25, col.b * 1.25, 0.92),
+					"speed_scale": 2.2,
+					"z_index": 7,
+				})
 		"spontaneous_ignition":
 			PixelFX.spawn(parent, "wild-ignition", pos + Vector2(0, -18), {
 				"scale": Vector2(0.709, 0.709),

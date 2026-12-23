@@ -34,7 +34,7 @@ const EDWIN_SPELLS: Array = [
 	{"id": "ember_cone", "path": SPELL_EMBER_CONE, "title": "Cone de Brasas", "desc": "Rajada curta em cone frontal que incendeia grupos próximos.", "color": Color(1.0, 0.54, 0.26)},
 	{"id": "arcane_bonfire", "path": SPELL_ARCANE_BONFIRE, "title": "Fogueira Arcana", "desc": "Invoca zona de fogo persistente no solo que controla espaço e inflama graxa.", "color": Color(1.0, 0.62, 0.25)},
 	{"id": "galvanic_touch", "path": SPELL_GALVANIC_TOUCH, "title": "Toque Galvânico", "desc": "Descarga elétrica de curto alcance que atordoa e empurra cercos.", "color": Color(0.55, 0.90, 1.0)},
-	{"id": "chill_touch", "path": SPELL_CHILL_TOUCH, "title": "Toque Gelado", "desc": "Projétil gélido-necrótico que resfria e deixa o alvo vulnerável.", "color": Color(0.45, 0.92, 0.78)},
+	{"id": "chill_touch", "path": SPELL_CHILL_TOUCH, "title": "Toque Gelado", "desc": "Garra gélido-necrótica de contato que puxa alvos, aplica Lentidão e Vulnerável.", "color": Color(0.45, 0.92, 0.78)},
 ]
 const WEAPON_DAGGER: String = "res://resources/weapons/weapon_twin_daggers_data.tres"
 const WEAPON_BOW: String = "res://resources/weapons/weapon_short_bow_data.tres"
@@ -52,7 +52,7 @@ const PROFICIENCIES: Dictionary = {
 	"axes": {"name": "Fúria do Lenhador", "desc": "+15% de dano com o Machado Pesado por nível.", "max": 3, "weapon": 1},
 	"polearms": {"name": "Disciplina da Haste", "desc": "+15% de dano com a Lança por nível.", "max": 3, "weapon": 2, "hero": "azlan"},
 	"staves": {"name": "Canalização Ígnea & Glacial", "desc": "+15% de dano com Dardo de Chamas, Raio Glacial e Toque Galvânico por nível.", "max": 3, "weapon": 8, "hero": "mage"},
-	"tomes": {"name": "Grimório Proibido", "desc": "+15% de dano com Cone de Brasas, Fogueira Arcana e Toque Gelado por nível.", "max": 3, "weapon": 9},
+	"tomes": {"name": "Grimório Proibido", "desc": "+15% de dano com Cone de Brasas, Fogueira Arcana e Toque Gelado por nível.", "max": 3, "weapon": 9, "hero": "mage"},
 	"orbs": {"name": "Ressonância Selvagem", "desc": "+15% de dano com Míssil Arcano e Orbe Cromático por nível.", "max": 3, "weapon": 10, "hero": "mage"},
 	"daggers": {"name": "Sombra Ligeira", "desc": "+15% de dano com Adagas Duplas por nível.", "max": 3, "weapon": 5},
 	"bows": {"name": "Mira Certeira", "desc": "+15% de dano com o Arco Curto por nível.", "max": 3, "weapon": 3},
@@ -64,8 +64,11 @@ const PROFICIENCIES: Dictionary = {
 	"guiding_bolts": {"name": "Luz Guiada", "desc": "+15% de dano com o Raio Guiado por nível.", "max": 3, "weapon": 10, "hero": "cleric"},
 	"oracle_maces": {"name": "Cetro do Oráculo", "desc": "+15% de dano com a Maça do Oráculo por nível.", "max": 3, "weapon": 6, "hero": "cleric"},
 	"swift": {"name": "Passos Ligeiros", "desc": "+8% de velocidade de movimento por nível.", "max": 3, "weapon": -1},
-	"magnet": {"name": "Instinto de Caçador", "desc": "+40% de raio de coleta de XP por nível.", "max": 3, "weapon": -1},
-	"regen": {"name": "Sangue Leonino", "desc": "+0,6 HP regenerado por segundo por nível.", "max": 3, "weapon": -1},
+	"magnet": {"name": "Instinto de Caçador", "desc": "+40% de raio de coleta de XP por nível.", "max": 3, "weapon": -1, "exclude_heroes": ["mage"]},
+	"regen": {"name": "Sangue Leonino", "desc": "+0,6 HP regenerado por segundo por nível.", "max": 3, "weapon": -1, "exclude_heroes": ["mage"]},
+	"arcane_ward": {"name": "Égide Arcana", "desc": "+0,6 HP/s restaurado por condensação de mana por nível.", "max": 3, "weapon": -1, "hero": "mage"},
+	"astral_pull": {"name": "Sintonia Astral", "desc": "+35% de alcance de coleta e +10% de carga do Surto Selvagem por nível.", "max": 2, "weapon": -1, "hero": "mage"},
+	"wild_focus": {"name": "Pulso Selvagem", "desc": "+8% de dano elemental/arcano e +4% de chance crítica por nível.", "max": 3, "weapon": -1, "hero": "mage"},
 }
 
 const ELEMENT_NAMES: Dictionary = {
@@ -98,6 +101,19 @@ const ATTR_INFUSIONS: Dictionary = {
 	"apex_int": {"name": "Mente Arcana", "desc": "INT 20: +20% dano elemental/arcano."},
 	"apex_wis": {"name": "Terceiro Olho", "desc": "WIS 20: +25% XP ganho e +25% raio de coleta."},
 	"apex_cha": {"name": "Favor da Fortuna", "desc": "CHA 20: +30% Ouro obtido e +1 Reroll imediato."},
+	"astral_archmage": {"name": "Arquimago Astral", "reqs": {"INT": 20, "WIS": 20}, "desc": "+25% de dano arcano/elemental e +18% de carga da Ultimate."},
+	"chaos_sovereign": {"name": "Soberano do Caos", "reqs": {"INT": 20, "CHA": 20}, "desc": "+15% de chance crítica e +15% de velocidade de conjuração."},
+	"arcane_vessel": {"name": "Vaso Imortal", "reqs": {"WIS": 20, "CON": 20}, "desc": "+30 HP máximo e +1,4 HP/s de regeneração arcana."},
+}
+
+# Marcos explícitos de progressão de nível (GDD)
+const LEVEL_MILESTONES: Dictionary = {
+	3: {"level": 3, "title": "Arsenal & Grimório", "desc": "Expansão de Magia/Arma (2º slot) ou Infusão Elemental.", "focus": "arsenal", "major": false},
+	5: {"level": 5, "title": "Evolução de Kit", "desc": "Marco Maior: evolução de Habilidade do Kit (Nv II/III) ou Maestria Rara!", "focus": "kit", "major": true},
+	8: {"level": 8, "title": "Convergência Elemental", "desc": "Catalisa Infusões II/III rumo às Fusões Elite (Plasma, Gelo-Trovão, Veneno Ácido).", "focus": "infusion", "major": false},
+	10: {"level": 10, "title": "Despertar de Ápice", "desc": "Marco Maior: impulso +2/+3 de Atributo rumo ao Ápice (20 pts) ou Kit Nv III!", "focus": "apex", "major": true},
+	12: {"level": 12, "title": "Mestre da Harpa", "desc": "Prioriza Fusão Elite, 3º Slot/Reforja ou Evolução final do Kit.", "focus": "mastery", "major": false},
+	15: {"level": 15, "title": "Ápice Lendário", "desc": "Sinergias máximas de Atributo 20+20 e Maestrias Épicas.", "focus": "apex", "major": true},
 }
 
 const HERO_META: Dictionary = {
@@ -410,12 +426,15 @@ func _check_attribute_infusions() -> void:
 		["apex_int", i20],
 		["apex_wis", w20],
 		["apex_cha", ch20],
+		["astral_archmage", i20 and w20],
+		["chaos_sovereign", i20 and ch20],
+		["arcane_vessel", w20 and c20],
 	]
 	for item in checks:
 		var id: String = String(item[0])
 		if bool(item[1]) and not (id in active_attr_infusions):
 			active_attr_infusions.append(id)
-			if id == "apex_con":
+			if id == "apex_con" or id == "arcane_vessel":
 				recalc_max_hp()
 				hp = minf(hp + 30.0, float(max_hp))
 			elif id == "apex_cha":
@@ -431,7 +450,7 @@ func get_attribute(attr: String) -> int:
 
 func recalc_max_hp() -> void:
 	var hero_base: int = BASE_HP - 15 if hero_type == "mage" else (BASE_HP - 10 if hero_type == "rogue" else (BASE_HP + 30 if hero_type == "paladin" else (BASE_HP - 5 if hero_type == "cleric" else BASE_HP)))
-	var apex_bonus: int = 30 if has_attr_infusion("apex_con") else 0
+	var apex_bonus: int = (30 if has_attr_infusion("apex_con") else 0) + (30 if has_attr_infusion("arcane_vessel") else 0)
 	var glyph_hp: int = 15 if active_glyph == "bastion" else 0
 	max_hp = hero_base + get_attribute("CON") * 5 + SaveManager.get_value("altar_level") * 15 + meal_hp_bonus + apex_bonus + glyph_hp
 
@@ -447,11 +466,17 @@ func get_attack_speed_mult() -> float:
 	var fs: float = 1.25 if (shrine_buff_id == "frost" and shrine_buff_time > 0.0) else 1.0
 	var per_dex: float = AzlanBalance.get_f("progression", "dex_atk_speed_per_pt", 0.032) if hero_type == "azlan" else 0.02
 	var base_scale: float = AzlanBalance.get_f("combat", "attack_speed_scale", 1.0) if hero_type == "azlan" else 1.0
-	return (1.0 + get_attribute("DEX") * per_dex) * ks * fs * base_scale
+	var chaos_spd: float = 1.15 if has_attr_infusion("chaos_sovereign") else 1.0
+	return (1.0 + get_attribute("DEX") * per_dex) * ks * fs * base_scale * chaos_spd
 
 
 func get_crit_chance() -> float:
-	return get_attribute("DEX") * 0.015 + (0.10 if has_attr_infusion("apex_dex") else 0.0)
+	return (
+		get_attribute("DEX") * 0.015
+		+ (0.10 if has_attr_infusion("apex_dex") else 0.0)
+		+ get_proficiency("wild_focus") * 0.04
+		+ (0.15 if has_attr_infusion("chaos_sovereign") else 0.0)
+	)
 
 
 func get_evasion_chance() -> float:
@@ -465,7 +490,13 @@ func get_tenacity_mult() -> float:
 
 
 func get_regen_per_second() -> float:
-	return get_attribute("CON") * 0.08 + get_proficiency("regen") * 0.6 + (1.5 if has_attr_infusion("apex_con") else 0.0)
+	return (
+		get_attribute("CON") * 0.08
+		+ get_proficiency("regen") * 0.6
+		+ get_proficiency("arcane_ward") * 0.6
+		+ (1.5 if has_attr_infusion("apex_con") else 0.0)
+		+ (1.4 if has_attr_infusion("arcane_vessel") else 0.0)
+	)
 
 
 func get_damage_reduction_mult() -> float:
@@ -489,7 +520,9 @@ func get_attr_damage_mult() -> float:
 
 func get_elemental_damage_mult() -> float:
 	var g_elem: float = 1.25 if active_glyph == "alchemist" else 1.0
-	return (1.0 + float(get_attribute("INT")) * 0.04) * (1.20 if has_attr_infusion("apex_int") else 1.0) * g_elem
+	var wild_bonus: float = 1.0 + get_proficiency("wild_focus") * 0.08
+	var arch_bonus: float = 1.25 if has_attr_infusion("astral_archmage") else 1.0
+	return (1.0 + float(get_attribute("INT")) * 0.04) * (1.20 if has_attr_infusion("apex_int") else 1.0) * g_elem * wild_bonus * arch_bonus
 
 
 func reforge_weapon_slot(slot: int) -> void:
@@ -513,7 +546,9 @@ func transfer_infusion(from_slot: int, to_slot: int) -> bool:
 
 
 func get_ult_charge_mult() -> float:
-	return 1.0 + float(get_attribute("WIS")) * 0.03
+	var astral_ult: float = 1.0 + get_proficiency("astral_pull") * 0.10
+	var arch_ult: float = 1.18 if has_attr_infusion("astral_archmage") else 1.0
+	return (1.0 + float(get_attribute("WIS")) * 0.03) * astral_ult * arch_ult
 
 
 func get_gold_mult() -> float:
@@ -563,8 +598,17 @@ func activate_curse(duration: float = 45.0) -> void:
 	curse_time_left = maxf(curse_time_left, duration)
 
 
+func get_pickup_radius_mult() -> float:
+	return (
+		1.0
+		+ get_proficiency("magnet") * 0.4
+		+ get_proficiency("astral_pull") * 0.35
+		+ float(get_attribute("WIS")) * 0.02
+	) * (1.25 if has_attr_infusion("apex_wis") else 1.0)
+
+
 func get_pickup_radius() -> float:
-	return 95.0 * (1.0 + get_proficiency("magnet") * 0.4 + float(get_attribute("WIS")) * 0.02) * (1.25 if has_attr_infusion("apex_wis") else 1.0)
+	return 95.0 * get_pickup_radius_mult()
 
 
 func get_forge_damage_mult() -> float:
@@ -649,6 +693,9 @@ func add_proficiency(id: String) -> void:
 func is_proficiency_eligible(id: String) -> bool:
 	var def: Dictionary = PROFICIENCIES[id]
 	if get_proficiency(id) >= int(def["max"]):
+		return false
+	var excl: Array = def.get("exclude_heroes", [])
+	if hero_type in excl:
 		return false
 	var req_h: String = String(def.get("hero", ""))
 	if req_h != "" and hero_type != req_h:
@@ -796,6 +843,23 @@ func _check_fusions() -> void:
 
 func has_fusion(fusion_id: String) -> bool:
 	return fusion_id in active_fusions
+
+
+func get_level_milestone_info(lv: int = -1) -> Dictionary:
+	var target_lv: int = current_level if lv < 0 else lv
+	if LEVEL_MILESTONES.has(target_lv):
+		return (LEVEL_MILESTONES[target_lv] as Dictionary).duplicate()
+	return {}
+
+
+func get_next_level_milestone(after_lv: int = -1) -> Dictionary:
+	var base_lv: int = current_level if after_lv < 0 else after_lv
+	var keys: Array = LEVEL_MILESTONES.keys()
+	keys.sort()
+	for k in keys:
+		if int(k) > base_lv:
+			return (LEVEL_MILESTONES[k] as Dictionary).duplicate()
+	return {}
 
 
 # ─── XP e nível ──────────────────────────────────────────────────────────────

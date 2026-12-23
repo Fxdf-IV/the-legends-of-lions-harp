@@ -244,11 +244,11 @@ var _flicker_t: float = 0.0
 var _cm: CanvasModulate
 var _fog: ColorRect
 
-# Luz ambiente acompanha o ritmo da run: começa fria, escurece rumo ao chefe e pulsa durante a luta
-const CM_START: Color = Color(0.46, 0.45, 0.56)
-const CM_TENSE: Color = Color(0.39, 0.37, 0.49)
-const CM_BOSS: Color = Color(0.44, 0.34, 0.45)
-const CM_VICTORY: Color = Color(0.52, 0.48, 0.52)
+# Luz ambiente acompanha o ritmo da run: calibrada para DirectionalLight2D lunar frio vs tochas quentes
+const CM_START: Color = Color(0.34, 0.35, 0.46)
+const CM_TENSE: Color = Color(0.28, 0.28, 0.40)
+const CM_BOSS: Color = Color(0.35, 0.26, 0.38)
+const CM_VICTORY: Color = Color(0.42, 0.39, 0.46)
 
 
 func _ready() -> void:
@@ -323,6 +323,7 @@ func _build_world() -> void:
 	_cm = CanvasModulate.new()
 	_cm.color = CM_START
 	add_child(_cm)
+	EnvUtil.add_hd2d_directional_light(self, Color(0.72, 0.82, 1.0), 0.30, 0.42, 36.0, true)
 
 	# Piso com normal map e variação de lajotas conforme bioma (extraído para DungeonBiomes)
 	var bdef: Dictionary = DungeonBiomes.get_def(arena_preset)
@@ -400,6 +401,17 @@ func _build_world() -> void:
 
 		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(center - Vector2(320, 256), Vector2(640, 512)), Color(0.50, 0.49, 0.60), -19, 2.4)
 		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_pattern_depth"), Rect2(center - Vector2(288, 224), Vector2(576, 448)), Color(0.74, 0.72, 0.84), -18, 2.9)
+		# Ornamentos e luzes rúnicas quentes nas 4 cabeceiras de ponte da Praça Central
+		for bh in [
+			{"pos": Vector2(1748, 1472), "rect": Rect2(1716, 1344, 48, 256)},
+			{"pos": Vector2(2860, 1472), "rect": Rect2(2844, 1344, 48, 256)},
+			{"pos": Vector2(2304, 1108), "rect": Rect2(2176, 1076, 256, 48)},
+			{"pos": Vector2(2304, 1964), "rect": Rect2(2176, 1964, 256, 48)},
+		]:
+			MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), bh["rect"], Color(0.72, 0.62, 0.48), -18, 2.6)
+			var rune_l: PointLight2D = LightUtil.make_light(Color(1.0, 0.70, 0.34), 0.56, 1.75)
+			rune_l.position = bh["pos"]
+			add_child(rune_l)
 
 		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_stone_trimsheet"), Rect2(fountain_pos - Vector2(140, 130), Vector2(280, 260)), Color(0.42, 0.52, 0.66), -18, 2.4)
 		MapBuilder.tiled_lit(self, MapBuilder.tex("floor_tiles_blue_large"), Rect2(fountain_pos - Vector2(126, 116), Vector2(252, 232)), Color(0.72, 0.86, 1.0), -17, 2.8)
@@ -777,6 +789,7 @@ func _process(delta: float) -> void:
 		if challenge_time_left <= 0.0:
 			challenge_active = false
 			EventBus.emit_signal("hint_requested", "Portal de Desafio encerrou.", 3.0)
+			_update_combat_music()
 	_update_hints()
 	_update_director(delta)
 	if _fountain_cd > 0.0:
@@ -969,7 +982,7 @@ func _spawn_boss(boss_type: String = "boss") -> void:
 	BurstFX.spawn(world, pos + Vector2(0, -60), Color(0.7, 0.3, 1.0), 180.0, 30, true, 0.8, "dark-explosion")
 	PixelFX.spawn(world, "magic-circle-cast", pos, {"scale": Vector2(1.25, 0.8), "modulate": Color(0.95, 0.55, 1.35), "speed_scale": 1.6, "z_index": -1})
 	AudioManager.play("boss_roar", 1.0, 0.0)
-	AudioManager.set_boss_music(true)
+	_update_combat_music()
 	EventBus.emit_signal("screen_shake_requested", 12.0)
 	EventBus.emit_signal("boss_spawned", _boss)
 	EventBus.emit_signal("hint_requested", "%s despertou! Observe as marcas no chão e puna na recuperação." % _boss.display_name.to_upper(), 5.0)
@@ -1099,6 +1112,7 @@ func spawn_elite_invasion() -> Enemy:
 	inv.move_speed *= 1.15
 	_invader_ref = inv
 	AudioManager.play("boss_roar", 0.8, 0.1)
+	_update_combat_music()
 	EventBus.emit_signal("screen_shake_requested", 8.0)
 	EventBus.emit_signal("hint_requested", "EVENTO: Invasão de Elite! Derrote o Invasor para ganhar +35%% Ult e +1 Reroll.", 5.0)
 	return inv
@@ -1136,6 +1150,7 @@ func start_challenge_event(target_kills: int = 5, duration: float = 30.0) -> voi
 	challenge_kills = 0
 	challenge_target = maxi(1, target_kills)
 	challenge_time_left = maxf(5.0, duration)
+	_update_combat_music()
 	var ctypes := ["elite", "shielded", "runner", "elite", "ranged"]
 	for i in range(challenge_target):
 		var cp: Vector2 = _find_spawn_point()
@@ -1196,6 +1211,7 @@ func _on_enemy_killed(enemy: Node) -> void:
 			EventBus.emit_signal("hint_requested", "DESAFIO CONCLUÍDO! +50 Ouro · +1 Relíquia · Escolha de Baú!", 5.5)
 			if not _ending and _choice_mode == "":
 				_open_chest_choice()
+			_update_combat_music()
 	var pos: Vector2 = enemy.global_position
 	if enemy == _invader_ref:
 		_invader_ref = null
@@ -1203,6 +1219,7 @@ func _on_enemy_killed(enemy: Node) -> void:
 		RunData.ultimate_charge = minf(100.0, RunData.ultimate_charge + 35.0)
 		EventBus.emit_signal("ultimate_charge_changed", RunData.ultimate_charge)
 		EventBus.emit_signal("hint_requested", "Invasor derrotado! +35%% Ultimate e +1 Reroll.", 4.0)
+		_update_combat_music()
 	var too_many: bool = get_tree().get_nodes_in_group("pickup").size() > MAX_PICKUPS
 	if enemy is BossZombieElite:
 		for i in range(8):
@@ -1447,6 +1464,21 @@ func _on_hero_died() -> void:
 	_finish(false, "%s caiu em combate aos %s." % [hname, UIKit.format_time(RunData.run_time)])
 
 
+func _update_combat_music() -> void:
+	if _ending:
+		return
+	if _boss_spawned and _boss != null and is_instance_valid(_boss) and not _boss.dead:
+		var b_type: String = _boss.boss_id if ("boss_id" in _boss) else ""
+		var is_final: bool = (b_type == "plague_lord") or (RunData.run_mode != "endless" and boss_index >= boss_schedule.size() - 1)
+		AudioManager.set_boss_music(true, "final" if is_final else "mini")
+		return
+	var invader_alive: bool = _invader_ref != null and is_instance_valid(_invader_ref) and not _invader_ref.dead
+	if invader_alive or challenge_active:
+		AudioManager.set_boss_music(true, "mini")
+		return
+	AudioManager.set_boss_music(false)
+
+
 func _on_boss_defeated(_boss_id: String) -> void:
 	if _ending:
 		return
@@ -1466,6 +1498,7 @@ func _on_boss_defeated(_boss_id: String) -> void:
 			hero.heal(RunData.max_hp * 0.30)
 		RunData.rerolls_left += 1
 		EventBus.emit_signal("hint_requested", "%s derrotado (Ciclo %d)! +30%% HP · +1 Reroll · Próximo em 3:00!" % [def_endless, _endless_cycle + 1], 4.5)
+		_update_combat_music()
 		if _choice_mode == "":
 			var has_kit_up: bool = false
 			for klv in RunData.kit_levels.values():
@@ -1487,6 +1520,7 @@ func _on_boss_defeated(_boss_id: String) -> void:
 			hero.heal(RunData.max_hp * 0.30)
 		RunData.rerolls_left += 1
 		EventBus.emit_signal("hint_requested", "%s derrotado! +30%% HP, +1 Reroll e Evolução de Kit!" % defeated_name, 4.0)
+		_update_combat_music()
 		if _choice_mode == "":
 			_open_boss_kit_choice()
 		return

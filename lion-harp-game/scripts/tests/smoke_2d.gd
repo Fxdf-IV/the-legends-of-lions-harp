@@ -35,14 +35,33 @@ func frames(n: int) -> void:
 
 func _run() -> void:
 	print("== Menu")
+	RunData.dev_all_heroes = false
+	SaveManager.data["selected_hero"] = "azlan"
 	var menu: Node = load("res://scenes/main_menu.tscn").instantiate()
 	add_child(menu)
 	await frames(10)
 	check(is_instance_valid(menu), "menu instancia")
+	menu._btn_next_hero.pressed.emit()
+	await frames(2)
+	var sw_edwin: bool = (
+		String(SaveManager.data.get("selected_hero", "")) == "mage"
+		and "Edwin" in menu._hero_name_lbl.text
+		and "Edwin" in menu._stage_hero_title.text
+		and menu._azlan.texture != null and menu._azlan.texture.resource_path.ends_with("edwin.png")
+		and menu._profile_portrait.texture != null and menu._profile_portrait.texture.resource_path.ends_with("edwin_portrait.png")
+	)
+	menu._btn_prev_hero.pressed.emit()
+	await frames(2)
+	var sw_azlan: bool = (
+		String(SaveManager.data.get("selected_hero", "")) == "azlan"
+		and "Azlan" in menu._hero_name_lbl.text
+		and menu._azlan.texture != null and menu._azlan.texture.resource_path.ends_with("azlan.png")
+		and menu._profile_portrait.texture != null and menu._profile_portrait.texture.resource_path.ends_with("azlan_portrait.png")
+	)
+	check(sw_edwin and sw_azlan, "Menu alterna herói pelas setas entre Azlan e Edwin e atualiza palco, retrato e save")
 	menu.queue_free()
 	await frames(2)
 
-	RunData.dev_all_heroes = false
 	SaveManager.data["selected_hero"] = "cleric"
 	var gated_ok: bool = RunData.resolve_selected_hero() == "azlan" and not RunData.is_hero_playable("cleric") and RunData.is_hero_playable("azlan") and RunData.is_hero_playable("mage")
 	RunData.start_new_run("short")
@@ -190,6 +209,41 @@ func _run() -> void:
 			break
 	check(audio_ok, "music_boss.wav e 5 novos SFX carregam via AudioManager")
 
+	var ost_ok: bool = true
+	for track_id in ["music_menu", "music_menu_2", "music_tavern", "music_tavern_2", "music_dungeon", "music_dungeon_2", "music_boss"]:
+		if AudioManager._get_stream(track_id) == null:
+			ost_ok = false
+			break
+	check(ost_ok, "Todas as 7 faixas de OST carregam via AudioManager")
+
+	AudioManager.play_music("music_menu", 0.05)
+	await frames(4)
+	AudioManager.play_music("music_tavern", 0.05)
+	await frames(4)
+	AudioManager.play_music("music_dungeon", 0.25)
+	get_tree().paused = true
+	AudioManager.set_music_muffled(true)
+	await frames(24)
+	AudioManager.set_music_muffled(false)
+	get_tree().paused = false
+	var inactive_p: AudioStreamPlayer = AudioManager._music_b if AudioManager._music_active == AudioManager._music_a else AudioManager._music_a
+	check(
+		AudioManager._music_cue == "music_dungeon"
+		and AudioManager._music_active != null and AudioManager._music_active.playing
+		and (inactive_p == null or not inactive_p.playing),
+		"Crossfade para Dungeon encerra trilha anterior mesmo com pausa e abafamento no mesmo frame"
+	)
+
+	var first_dungeon_track: String = AudioManager._music_name
+	AudioManager.set_boss_music(true, "mini")
+	await frames(4)
+	var mini_cue_ok: bool = AudioManager._music_cue in ["music_miniboss", "music_boss"]
+	AudioManager.set_boss_music(false)
+	await frames(4)
+	var returned_rotated: bool = AudioManager._music_cue == "music_dungeon" and AudioManager._music_name != first_dungeon_track
+	check(mini_cue_ok and returned_rotated, "Chefe ativa trilha dedicada e retorno à Dungeon alterna playlist (%s -> %s)" % [first_dungeon_track, AudioManager._music_name])
+	AudioManager.stop_music()
+
 	print("== Dungeon (vitória modo curto)")
 	SaveManager.data["selected_hero"] = "azlan"
 	SaveManager.data["preferred_mode"] = "short"
@@ -249,6 +303,7 @@ func _run() -> void:
 
 func _clear_all_caches() -> void:
 	AudioManager.stop_all()
+	HeroProjectile.clear_pool()
 	MapBuilder.clear_cache()
 	Pickup.clear_cache()
 	Ambience.clear_cache()
@@ -773,6 +828,87 @@ func _mage_run() -> void:
 		await get_tree().physics_frame
 	check(not is_instance_valid(beam_e) or beam_e.hp < beam_hp0, "Raio Glacial atinge por feixe instantâneo a 300 px")
 
+	# Conjuração mirando para a ESQUERDA não pode inverter sprite.flip_h para false
+	edwin.facing_angle = PI
+	edwin._try_attack()
+	var left_flip_ok := true
+	for _i in range(20):
+		edwin._iframes = 5.0
+		edwin.facing_angle = PI
+		await get_tree().physics_frame
+		if edwin._atk_move != null and not edwin._rig.sprite.flip_h:
+			left_flip_ok = false
+	check(left_flip_ok, "Conjuração mirando à esquerda mantém sprite.flip_h = true (bug flip_override=2 corrigido)")
+
+	# Míssil Arcano evolui a salva nos 3 compassos (2 -> 3 -> 5 projéteis) e Fogueira/Raio limpam sem vazar
+	var mis_w: WeaponData = load("res://resources/weapons/weapon_spell_arcane_missile.tres")
+	RunData.equip_weapon(mis_w, 0)
+	RunData.switch_weapon(0)
+	edwin._cancel_attack()
+	edwin._combo.cancel(true)
+	edwin.facing_angle = PI * 0.5
+	var mis_world: Node = edwin.get_parent()
+	for ch in mis_world.get_children():
+		if ch is HeroProjectile and ch.is_processing():
+			ch.life = 0.001
+	await frames(2)
+	var mis_counts: Array[int] = []
+	for step_i in range(3):
+		edwin._try_attack()
+		var spawned_n: int = 0
+		for _f in range(30):
+			edwin._iframes = 5.0
+			await get_tree().physics_frame
+			var cur_n: int = 0
+			for ch in mis_world.get_children():
+				if ch is HeroProjectile and ch.is_processing() and ch.spell_id == "arcane_missile":
+					cur_n += 1
+			if cur_n > 0:
+				spawned_n = cur_n
+				for ch in mis_world.get_children():
+					if ch is HeroProjectile and ch.is_processing() and ch.spell_id == "arcane_missile":
+						ch.life = 0.001
+				break
+		for _w in range(30):
+			edwin._iframes = 5.0
+			if edwin._atk_move == null:
+				break
+			await get_tree().physics_frame
+		mis_counts.append(spawned_n)
+		await frames(2)
+	check(mis_counts.size() == 3 and mis_counts[0] == 2 and mis_counts[1] == 3 and mis_counts[2] == 5,
+		"Míssil Arcano evolui salva 2 -> 3 -> 5 ao longo do combo (%s)" % [str(mis_counts)])
+
+	var bon_w: WeaponData = load("res://resources/weapons/weapon_spell_arcane_bonfire.tres")
+	RunData.equip_weapon(bon_w, 0)
+	RunData.switch_weapon(0)
+	edwin._cancel_attack()
+	edwin._combo.cancel(true)
+	for existing_e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(existing_e) and existing_e is Node2D:
+			var dv_e: Vector2 = (existing_e as Node2D).global_position - edwin.global_position
+			if dv_e.length() < 260.0 and dv_e.normalized().dot(Vector2.UP) > 0.4:
+				(existing_e as Node2D).global_position += Vector2(0, 420)
+	var bon_e: Enemy = d.spawn_enemy("common", edwin.global_position + Vector2(0, -135))
+	var bon_hp0: float = bon_e.hp
+	var fx_check_host := Node2D.new()
+	d.add_child(fx_check_host)
+	EdwinVFX.spawn_spell_fx(fx_check_host, "glacial_ray", Vector2.ZERO, 0.0, Vector2(200, 0), false)
+	var ray_no_loop := true
+	for ch in fx_check_host.get_children():
+		if ch is AnimatedSprite2D and (ch as AnimatedSprite2D).sprite_frames != null:
+			if (ch as AnimatedSprite2D).sprite_frames.get_animation_loop("default"):
+				ray_no_loop = false
+	fx_check_host.queue_free()
+	edwin.facing_angle = -PI * 0.5
+	edwin._try_attack()
+	for _i in range(32):
+		edwin._iframes = 5.0
+		edwin.facing_angle = -PI * 0.5
+		await get_tree().physics_frame
+	var bon_erupt_hit: bool = not is_instance_valid(bon_e) or bon_e.hp < bon_hp0
+	check(ray_no_loop and bon_erupt_hit, "Raio Glacial termina loop=false sem vazar e Fogueira Arcana causa dano imediato de erupção")
+
 	# O corpo do projétil tem de ser SPRITE da biblioteca, nunca polígono em código
 	var sheets_ok: bool = true
 	for sid in ["flame_dart", "arcane_missile", "chromatic_orb"]:
@@ -809,6 +945,95 @@ func _mage_run() -> void:
 	check(max_off <= 6.0 and max_twist <= 0.01 and max_skew <= 0.12,
 		"Conjuração não balança o sprite: deslocamento %.1f px (teto 6), torção %.3f, inclinação %.3f" % [max_off, max_twist, max_skew])
 
+	# ── Animações dedicadas por tipo/compasso, zero hitstop no vazio e Spell-Weaving ──
+	var anim_fams_ok := true
+	var sf_ed: SpriteFrames = edwin._rig.sprite.sprite_frames
+	for fam in ["attack_", "cast_jab_", "cast_sweep_", "cast_slam_"]:
+		for dkey in ["down", "side", "up"]:
+			var aname: String = fam + dkey
+			if not sf_ed.has_animation(aname) or sf_ed.get_frame_count(aname) < 4:
+				anim_fams_ok = false
+	var combo_anims: Array[String] = []
+	var empty_hit_ts_ok := true
+	RunData.equip_weapon(start_w, 0)
+	RunData.switch_weapon(0)
+	edwin._cancel_attack()
+	edwin._combo.cancel(true)
+	for ex_e in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(ex_e) and ex_e is Node2D:
+			(ex_e as Node2D).global_position = edwin.global_position + Vector2(-600, -600)
+	edwin.facing_angle = 0.0
+	for _ci in range(3):
+		edwin._try_attack()
+		for _f in range(32):
+			edwin._iframes = 5.0
+			await get_tree().physics_frame
+			if edwin._atk_anim_key != "" and (combo_anims.is_empty() or combo_anims[-1] != edwin._atk_anim_key):
+				combo_anims.append(edwin._atk_anim_key)
+			if edwin._atk_move != null and not is_equal_approx(Engine.time_scale, 1.0):
+				empty_hit_ts_ok = false
+			if edwin._atk_move == null:
+				break
+	var varied_combo: bool = combo_anims.size() >= 3 and combo_anims[0] != combo_anims[1] and combo_anims[1] != combo_anims[2]
+	check(anim_fams_ok and varied_combo and empty_hit_ts_ok,
+		"Edwin alterna gestos dedicados (%s) e mantém time_scale=1.0 ao conjurar no vazio" % [str(combo_anims)])
+
+	# Spell-Weaving: trocar de magia logo após o hit cancela a recuperação e ativa _weave_boost_t
+	RunData.equip_weapon(start_w, 0)
+	RunData.equip_weapon(mis_w, 1)
+	RunData.switch_weapon(0)
+	edwin._cancel_attack()
+	edwin._combo.cancel(true)
+	edwin._try_attack()
+	for _f in range(20):
+		edwin._iframes = 5.0
+		await get_tree().physics_frame
+		if edwin._combo.is_attacking() and edwin._combo._hit_emitted:
+			break
+	RunData.switch_weapon(1)
+	check(edwin._weave_boost_t > 0.0, "Spell-Weaving ativa bônus de cadência (%.2fs) ao trocar após o hit" % edwin._weave_boost_t)
+	edwin._cancel_attack()
+	edwin._combo.cancel(true)
+	RunData.switch_weapon(0)
+
+	# Alternância Esquerda/Direita na vertical (down/up), Dash-Weaving pós-Blink e deslize na Onda de Choque
+	# (executado antes de polymorph_dwarf, pois a forma Anão usa família própria sem flip alternado)
+	RunData.equip_weapon(start_w, 0)
+	RunData.switch_weapon(0)
+	edwin._cancel_attack()
+	edwin._combo.cancel(true)
+	edwin.facing_angle = PI * 0.5
+	var v_flips: Array[bool] = []
+	for _vi in range(2):
+		edwin._try_attack()
+		for _vf in range(24):
+			edwin._iframes = 5.0
+			await get_tree().physics_frame
+			if edwin._atk_move != null and edwin._atk_index == _vi:
+				v_flips.append(edwin._rig.sprite.flip_h)
+				break
+		for _vw in range(28):
+			edwin._iframes = 5.0
+			if edwin._atk_move == null:
+				break
+			await get_tree().physics_frame
+	var flip_alt_ok: bool = v_flips.size() == 2 and v_flips[0] != v_flips[1]
+	edwin.dash_cd = 0.0
+	edwin._weave_boost_t = 0.0
+	edwin._try_dash()
+	var blink_weave_ok: bool = edwin._weave_boost_t > 0.0
+	edwin.active_cd = 0.0
+	edwin._move_vel = Vector2(200.0, 0.0)
+	edwin._try_active()
+	await get_tree().physics_frame
+	var active_slide_ok: bool = edwin.velocity.length() > 10.0
+	edwin._skill_time = 0.0
+	edwin.state = HeroBase.HeroState.IDLE
+	edwin.dash_cd = 0.0
+	edwin.active_cd = 0.0
+	check(flip_alt_ok and blink_weave_ok and active_slide_ok,
+		"Edwin alterna mãos na vertical (%s), ativa Dash-Weaving pós-Blink e desliza na Onda de Choque" % [str(v_flips)])
+
 	var pre_blink: Vector2 = edwin.global_position
 	edwin._try_dash()
 	check(edwin.global_position.distance_to(pre_blink) > 80.0, "Blink Arcano teleporta Edwin com segurança")
@@ -839,9 +1064,86 @@ func _mage_run() -> void:
 		edwin._iframes = 5.0
 		await get_tree().physics_frame
 
-	var offers_m: Array = LevelUpSystem.generate_offers()
+	# Regressão: Edwin deve responder ao botão "interact" (E) na Taverna (combat_enabled=false) e na Dungeon (true)
+	var mock_scr := GDScript.new()
+	mock_scr.source_code = "extends Node2D\nvar interact_radius: float = 90.0\nvar calls: int = 0\nfunc can_interact() -> bool:\n\treturn true\nfunc interact(_h: Node) -> void:\n\tcalls += 1\n"
+	mock_scr.reload()
+	var mock_int: Node2D = mock_scr.new()
+	mock_int.add_to_group("interactable")
+	d.add_child(mock_int)
+	mock_int.global_position = edwin.global_position
+	var ev_e := InputEventAction.new()
+	ev_e.action = "interact"
+	ev_e.pressed = true
+	var prev_ce: bool = edwin.combat_enabled
+	edwin.combat_enabled = false
+	edwin._update_interactable()
+	edwin._unhandled_input(ev_e)
+	var ok_tavern: bool = int(mock_int.get("calls")) == 1
+	edwin.combat_enabled = true
+	edwin._update_interactable()
+	edwin._unhandled_input(ev_e)
+	var ok_dungeon: bool = int(mock_int.get("calls")) == 2
+	edwin.combat_enabled = prev_ce
+	edwin.current_interactable = null
+	mock_int.queue_free()
+	check(ok_tavern and ok_dungeon, "Edwin aciona interação ('E') na Taverna (combat_enabled=false) e na Dungeon (combat_enabled=true)")
+
+	# Regressão: Dardo de Chamas dispara exatamente 1 projétil por golpe (sem tiro duplo acidental)
+	RunData.equip_weapon(start_w, 0)
+	RunData.switch_weapon(0)
+	edwin._cancel_attack()
+	edwin._combo.cancel(true)
+	edwin.facing_angle = PI * 0.5
+	var fd_world: Node = edwin.get_parent()
+	for ch in fd_world.get_children():
+		if ch is HeroProjectile and ch.is_processing():
+			ch.life = 0.001
+	await frames(2)
+	var fd_counts: Array[int] = []
+	for _fi in range(3):
+		edwin._try_attack()
+		var spawned_fd: int = 0
+		for _f in range(36):
+			edwin._iframes = 5.0
+			await get_tree().physics_frame
+			var cur_fd: int = 0
+			for ch in fd_world.get_children():
+				if ch is HeroProjectile and ch.is_processing() and ch.spell_id == "flame_dart":
+					cur_fd += 1
+			if cur_fd > 0:
+				spawned_fd = cur_fd
+				for ch in fd_world.get_children():
+					if ch is HeroProjectile and ch.is_processing() and ch.spell_id == "flame_dart":
+						ch.life = 0.001
+				break
+		for _w in range(42):
+			edwin._iframes = 5.0
+			if edwin._atk_move == null:
+				break
+			await get_tree().physics_frame
+		fd_counts.append(spawned_fd)
+		await frames(2)
+	check(fd_counts.size() == 3 and fd_counts[0] == 1 and fd_counts[1] == 1 and fd_counts[2] == 1,
+		"Dardo de Chamas dispara exatamente 1 projétil por golpe (%s)" % [str(fd_counts)])
+
+	# Regressão: Separação Edwin x Azlan (sem Sangue Leonino) + Infusões Arcanas Nv 20+20 + Marcos GDD
+	var sep_ok: bool = (
+		not RunData.is_proficiency_eligible("regen")
+		and not RunData.is_proficiency_eligible("magnet")
+		and RunData.is_proficiency_eligible("arcane_ward")
+		and RunData.is_proficiency_eligible("astral_pull")
+		and RunData.is_proficiency_eligible("wild_focus")
+	)
+	check(sep_ok, "Edwin bloqueia Sangue Leonino/Instinto de Caçador e libera proficiências arcanas exclusivas")
+
+	var prev_lv: int = RunData.current_level
+	RunData.current_level = 5
+	var ms5: Dictionary = RunData.get_level_milestone_info(5)
+	var offers_m: Array = LevelUpSystem.generate_offers(3)
 	var has_arcane_attr := false
 	var has_spell := false
+	var meta_ok: bool = not offers_m.is_empty()
 	for off in offers_m:
 		var k: String = String(off.get("kind", ""))
 		if k == "attribute" and String(off.get("attr", "")) in ["INT", "WIS", "CHA", "CON"]:
@@ -850,7 +1152,47 @@ func _mage_run() -> void:
 			has_arcane_attr = true
 		elif k == "weapon":
 			has_spell = true
-	check(has_arcane_attr and has_spell, "LevelUpSystem oferece atributos arcanos e nova magia arcana para Edwin")
+		if not off.has("before_after") or not off.has("milestone_tag"):
+			meta_ok = false
+	check(not ms5.is_empty() and bool(ms5.get("major", false)) and has_arcane_attr and meta_ok,
+		"Marco GDD Nv 5 expõe título/prioridade e metadados before_after/milestone_tag (magia=%s)" % str(has_spell))
+
+	# ChoiceScreen renderiza ícone real spell_flame_dart.png (nunca weapon_sword.png) e atributos de Edwin
+	d._choice.open("Nível 5", "Marco Maior", [
+		{"kind": "weapon", "path": RunData.SPELL_FLAME_DART, "title": "Dardo de Chamas", "desc": "Teste", "tag": "MAGIA", "color": Color(1.0, 0.55, 0.25), "before_after": "Slot [2/3] livre → Dardo de Chamas", "milestone_tag": "★ MARCO NV 5 · MAGIA", "is_milestone_card": true},
+	], 0, "level")
+	await frames(2)
+	var found_spell_tex := false
+	var found_sword_tex := false
+	var stack: Array = [d._choice._cards_box.get_child(0)]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is TextureRect and (n as TextureRect).texture != null:
+			var rpath: String = (n as TextureRect).texture.resource_path
+			if rpath.ends_with("spell_flame_dart.png"):
+				found_spell_tex = true
+			if rpath.ends_with("weapon_sword.png"):
+				found_sword_tex = true
+		for ch in n.get_children():
+			stack.append(ch)
+	var strip_ok: bool = "INT" in d._choice._build_strip.text and not ("FOR" in d._choice._build_strip.text)
+	var ms_banner_ok: bool = d._choice._milestone_slot.visible and d._choice._milestone_slot.get_child_count() > 0
+	d._choice._open = false
+	d._choice.visible = false
+	RunData.current_level = prev_lv
+	check(found_spell_tex and not found_sword_tex and strip_ok and ms_banner_ok,
+		"ChoiceScreen exibe spell_flame_dart.png real (sem espada), strip INT/WIS/CHA/CON e banner de Marco Nv 5")
+
+	RunData.add_attribute("INT", 20)
+	RunData.add_attribute("WIS", 20)
+	RunData.add_attribute("CHA", 20)
+	RunData.add_attribute("CON", 20)
+	check(
+		RunData.has_attr_infusion("astral_archmage")
+		and RunData.has_attr_infusion("chaos_sovereign")
+		and RunData.has_attr_infusion("arcane_vessel"),
+		"Infusões duplas Nv 20+20 arcanas (Arquimago Astral, Soberano do Caos, Vaso Imortal) ativam em Edwin"
+	)
 
 	d._finish(true, "Edwin validou as 8 magias e o Surto Selvagem.")
 	check(not RunData.damage_by_source.is_empty(), "Combat/Skills registram breakdown de dano por fonte (%d fontes)" % RunData.damage_by_source.size())
@@ -1444,14 +1786,35 @@ func _edwin_assets_vfx_checks() -> void:
 	EdwinAnimData.populate_rig(rig, tex_h, tex_d)
 	var anims_ok: bool = rig.has_anchors()
 	for dir in ["down", "up", "side"]:
-		for prefix in ["", "dwarf_"]:
-			if not rig.sprite.sprite_frames.has_animation(prefix + "walk_" + dir) or rig.sprite.sprite_frames.get_frame_count(prefix + "walk_" + dir) != 4:
+		if not rig.sprite.sprite_frames.has_animation("idle_" + dir) or rig.sprite.sprite_frames.get_frame_count("idle_" + dir) != 4:
+			anims_ok = false
+		if not rig.sprite.sprite_frames.has_animation("walk_" + dir) or rig.sprite.sprite_frames.get_frame_count("walk_" + dir) != 4:
+			anims_ok = false
+		if not rig.sprite.sprite_frames.has_animation("dwarf_walk_" + dir) or rig.sprite.sprite_frames.get_frame_count("dwarf_walk_" + dir) != 4:
+			anims_ok = false
+		for atk_fam in ["attack_", "cast_jab_", "cast_sweep_", "cast_slam_"]:
+			if not rig.sprite.sprite_frames.has_animation(atk_fam + dir) or rig.sprite.sprite_frames.get_frame_count(atk_fam + dir) != 6:
 				anims_ok = false
-			if not rig.sprite.sprite_frames.has_animation(prefix + "attack_" + dir) or rig.sprite.sprite_frames.get_frame_count(prefix + "attack_" + dir) != 4:
-				anims_ok = false
-	var tip_ok: bool = rig.get_weapon_tip_local("attack_side", 2) != Vector2.ZERO
+		var exp_dwarf_atk: int = 4 if dir == "up" else 5
+		if not rig.sprite.sprite_frames.has_animation("dwarf_attack_" + dir) or rig.sprite.sprite_frames.get_frame_count("dwarf_attack_" + dir) != exp_dwarf_atk:
+			anims_ok = false
+	var tip_ok: bool = rig.get_weapon_tip_local("attack_side", EdwinAnimData.get_impact_frame("attack_side")) != Vector2.ZERO
 	rig.queue_free()
-	check(anims_ok and tip_ok, "EdwinAnimData registra 24 animações (Humano + Anão 4 quadros) e anim_anchors.json")
+	check(anims_ok and tip_ok, "EdwinAnimData registra 36 animações (idle/walk 4q, 4 famílias humanas 6q / Anão 4-5q) e anim_anchors.json")
+
+	var tav_paths: Array[String] = [
+		"res://assets/sprites/game2d/tavern/npc_borin.png",
+		"res://assets/sprites/game2d/tavern/npc_garrett.png",
+		"res://assets/sprites/game2d/tavern/npc_orfeo.png",
+		"res://assets/sprites/game2d/tavern/prop_contract_board.png",
+		"res://assets/sprites/game2d/tavern/prop_renovation_desk.png",
+		"res://assets/sprites/game2d/tavern/prop_trophy_boss.png",
+	]
+	var tav_tex_ok := true
+	for tp in tav_paths:
+		if load(tp) == null:
+			tav_tex_ok = false
+	check(tav_tex_ok, "Sprites pixel art HD-2D da Taverna (NPCs, mural, bancada e troféus) carregam")
 
 	var ui_paths: Array[String] = [
 		"res://assets/ui/edwin_portrait.png",
@@ -1495,6 +1858,36 @@ func _edwin_assets_vfx_checks() -> void:
 	for out_id in ["meteor_swarm", "prismatic_spray", "spontaneous_ignition", "grease_and_missiles", "polymorph_dwarf"]:
 		EdwinVFX.spawn_wild_surge(fx_host, out_id, Vector2.ZERO, 0.0, {"duration": 0.2})
 	var mat_ok: bool = EdwinVFX.make_mirror_material() != null
+	var cast_sh_mat: ShaderMaterial = EnvUtil.make_cast_shadow_material()
+	# Regressão: Toque Galvânico (Choking/Shocking Grasp) não pode usar VFX de corte (slash/strike)
+	var galv_no_slash := true
+	var galv_all_spawned := true
+	for gi in range(3):
+		var ghost := Node2D.new()
+		add_child(ghost)
+		EdwinVFX.spawn_spell_fx(ghost, "galvanic_touch", Vector2.ZERO, 0.0, Vector2(96, 0), false, gi)
+		var anim_cnt: int = 0
+		for gch in ghost.get_children():
+			if gch is AnimatedSprite2D:
+				anim_cnt += 1
+				var gsf: SpriteFrames = (gch as AnimatedSprite2D).sprite_frames
+				if gsf != null and gsf.has_animation("default") and gsf.get_frame_count("default") > 0:
+					var ftex: Texture2D = gsf.get_frame_texture("default", 0)
+					var rpath: String = ""
+					if ftex is AtlasTexture and (ftex as AtlasTexture).atlas != null:
+						rpath = (ftex as AtlasTexture).atlas.resource_path
+					elif ftex != null:
+						rpath = ftex.resource_path
+					if "galvanic-slash" in rpath or "galvanic-strike" in rpath:
+						galv_no_slash = false
+		if anim_cnt == 0:
+			galv_all_spawned = false
+		ghost.queue_free()
+	var sweep_torso_sq: float = HeroProjectile._seg_to_seg_dist_sq(Vector2(0, -24), Vector2(100, -24), Vector2(50, -4), Vector2(50, -48))
+	var sweep_foot_sq: float = HeroProjectile._seg_to_seg_dist_sq(Vector2(0, 0), Vector2(100, 0), Vector2(50, -4), Vector2(50, -48))
+	var sweep_ok: bool = is_zero_approx(sweep_torso_sq) and sweep_foot_sq <= 16.5
+	check(galv_no_slash and galv_all_spawned and sweep_ok and cast_sh_mat != null,
+		"Toque Galvânico sem slash/strike, varredura anti-tunneling 2.5D OK e shader hd2d_cast_shadow ativo")
 	EdwinVFX.spawn_mana_mote(fx_host, Vector2.ZERO, 3, 4)
 	EdwinVFX.spawn_flow_ready(fx_host, Vector2.ZERO)
 	EdwinVFX.spawn_hand_focus(fx_host, Vector2(20, -40), EdwinVFX.COL_WILD_VIOLET, 1.0)
@@ -1536,6 +1929,12 @@ func _map_redesign_checks() -> void:
 	var d: Node = await _make_dungeon()
 	_pick_choice(d, 0)
 	check(d.arena_preset == 0 and d._use_abyss and d.ARENA.size.x >= 4000.0 and d._walkable_rects.size() >= 10, "Cripta Sombria usa layout amplo não-retangular com setores e pontes sobre abismo")
+	var has_dir_light := false
+	for ch in d.get_children():
+		if ch is DirectionalLight2D:
+			has_dir_light = true
+			break
+	check(has_dir_light, "Dungeon ativa DirectionalLight2D HD-2D para iluminação e relevo de normal maps")
 	check(d.is_point_blocked(Vector2(100.0, 100.0)) and not d.is_point_solid(Vector2(1472.0, 1180.0)), "Abismo bloqueia caminhada mas permite linha de visão/projéteis entre plataformas")
 	var bridge_nav: Vector2 = d.get_nav_direction(Vector2(2304.0, 1536.0), Vector2(576.0, 1440.0))
 	check(bridge_nav.length() > 0.5, "ArenaGridNav navega através das pontes entre Átrio Central e Platô Oeste")

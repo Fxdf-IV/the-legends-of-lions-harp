@@ -1,8 +1,8 @@
 # scripts/systems/level_up_system.gd
 # Gera e aplica as 3 ofertas de level up do protótipo (GDD v3.0, seção 6.1):
-#   A) atributo FOR/DEX/CON (+2)        → fallback: proficiência
-#   B) arma faltante (Machado) ou proficiência
-#   C) infusão Fogo/Raio em arma identificada (até III) → fallback: proficiência distinta
+#   A) atributo do herói (+2/+3 em Ápice) → fallback: proficiência
+#   B) arma/magia faltante ou proficiência (ou Reforja em Mestre da Harpa)
+#   C) infusão elemental (até III), evolução de Kit nos marcos Lv 5/12 ou proficiência distinta
 # Nunca oferece item sem efeito. Ordem final embaralhada.
 class_name LevelUpSystem
 extends RefCounted
@@ -15,6 +15,12 @@ const ATTR_INFO: Dictionary = {
 	"WIS": {"name": "Sabedoria", "desc": "+2 WIS · mais repulsão, área da Onda, carga da Ultimate e alcance de coleta."},
 	"CHA": {"name": "Carisma", "desc": "+2 CHA · mais ouro, descontos no Mercador e chance de dobro de Fluxo Arcano."},
 }
+
+const FUSION_PAIRS: Array = [
+	{"id": "plasma", "name": "Plasma", "a": "fire", "b": "lightning"},
+	{"id": "frost_thunder", "name": "Gelo-Trovão", "a": "ice", "b": "lightning"},
+	{"id": "acid_venom", "name": "Veneno Ácido", "a": "poison", "b": "fire"},
+]
 
 
 static func _hero_attrs() -> Array:
@@ -29,16 +35,38 @@ static func _hero_attrs() -> Array:
 	return ["FOR", "DEX", "CON"]
 
 
-static func generate_offers() -> Array:
+static func generate_offers(count: int = 3) -> Array:
 	var offers: Array = []
 	var used_profs: Array = []
+	var milestone: Dictionary = RunData.get_level_milestone_info(RunData.current_level)
+	var m_focus: String = String(milestone.get("focus", ""))
+	var m_level: int = int(milestone.get("level", 0))
+	var target_count: int = maxi(1, count)
 
-	# A) Atributo
+	# A) Atributo (impulso +3 rumo ao Ápice nos marcos Lv 10 e Lv 15)
 	var attrs: Array = []
 	for a in _hero_attrs():
 		if RunData.get_attribute(a) < RunData.MAX_ATTRIBUTE:
 			attrs.append(a)
-	if not attrs.is_empty():
+	if m_focus == "apex" and not attrs.is_empty():
+		var best_attr: String = String(attrs[0])
+		var best_val: int = RunData.get_attribute(best_attr)
+		for a in attrs:
+			var v: int = RunData.get_attribute(String(a))
+			if v > best_val:
+				best_val = v
+				best_attr = String(a)
+		var amt: int = mini(3, RunData.MAX_ATTRIBUTE - best_val)
+		var next_val: int = best_val + amt
+		offers.append({
+			"kind": "attribute", "attr": best_attr, "amount": amt,
+			"title": "%s (%d → %d)" % [ATTR_INFO[best_attr]["name"], best_val, next_val],
+			"desc": "+%d %s (impulso de Ápice) · %s" % [amt, best_attr, String(ATTR_INFO[best_attr]["desc"]).substr(String(ATTR_INFO[best_attr]["desc"]).find("·") + 2)],
+			"tag": "ÁPICE +%d" % amt,
+			"color": Color(1.0, 0.84, 0.38),
+			"milestone_tag": "★ MARCO NV %d · ÁPICE" % m_level,
+		})
+	elif not attrs.is_empty():
 		if attrs.size() >= 2 and randf() < 0.35:
 			attrs.shuffle()
 			var attr_a: String = String(attrs[0])
@@ -55,69 +83,71 @@ static func generate_offers() -> Array:
 		else:
 			var attr: String = attrs.pick_random()
 			offers.append({
-				"kind": "attribute", "attr": attr,
+				"kind": "attribute", "attr": attr, "amount": 2,
 				"title": "%s (%d → %d)" % [ATTR_INFO[attr]["name"], RunData.get_attribute(attr), mini(RunData.get_attribute(attr) + 2, RunData.MAX_ATTRIBUTE)],
 				"desc": ATTR_INFO[attr]["desc"], "tag": "ATRIBUTO", "color": Color(0.95, 0.8, 0.45),
 			})
 	else:
-		_append_prof(offers, used_profs)
-
-	# B) Arma/Magia faltante ou proficiência
-	if RunData.hero_type == "mage" and RunData.first_empty_slot() >= 0:
-		var cand_spells: Array = []
-		for sd in RunData.EDWIN_SPELLS:
-			if not RunData.has_weapon_path(String(sd["path"])):
-				cand_spells.append(sd)
-		if not cand_spells.is_empty():
-			var pick_sp: Dictionary = cand_spells.pick_random()
-			offers.append({
-				"kind": "weapon", "path": String(pick_sp["path"]),
-				"title": String(pick_sp["title"]),
-				"desc": "Nova magia arcana: %s" % String(pick_sp["desc"]),
-				"tag": "MAGIA", "color": pick_sp["color"],
-			})
+		var kit_fallback: Dictionary = _pick_kit_upgrade_offer("", m_level == 10 or m_level == 15) if m_focus == "apex" else {}
+		if not kit_fallback.is_empty():
+			offers.append(kit_fallback)
 		else:
 			_append_prof(offers, used_profs)
-	elif RunData.hero_type == "rogue" and not RunData.has_weapon_type(WeaponData.WeaponType.BOW) and RunData.first_empty_slot() >= 0:
-		offers.append({
-			"kind": "weapon", "path": RunData.WEAPON_BOW,
-			"title": "Arco Curto",
-			"desc": "Nova arma à distância: flechas velozes e leque triplo no 3º disparo.",
-			"tag": "ARMA", "color": Color(0.85, 0.92, 0.52),
-		})
-	elif RunData.hero_type == "paladin" and not RunData.has_weapon_type(WeaponData.WeaponType.HAMMER) and RunData.first_empty_slot() >= 0:
-		offers.append({
-			"kind": "weapon", "path": RunData.WEAPON_HAMMER,
-			"title": "Martelo da Aurora",
-			"desc": "Nova arma pesada: esmagamento em área com atordoamento no 3º golpe.",
-			"tag": "ARMA", "color": Color(1.0, 0.72, 0.30),
-		})
-	elif RunData.hero_type == "cleric" and not RunData.has_weapon_type(WeaponData.WeaponType.ORB) and RunData.first_empty_slot() >= 0:
-		offers.append({
-			"kind": "weapon", "path": RunData.WEAPON_GUIDING_BOLT,
-			"title": "Raio Guiado",
-			"desc": "Nova magia sagrada: projétil luminoso de longo alcance com perfuração.",
-			"tag": "ARMA", "color": Color(0.7, 0.96, 1.0),
-		})
-	elif RunData.hero_type == "azlan" and not RunData.has_weapon_type(WeaponData.WeaponType.AXE) and RunData.first_empty_slot() >= 0:
-		offers.append({
-			"kind": "weapon", "path": RunData.WEAPON_AXE,
-			"title": "Machado Pesado",
-			"desc": "Nova arma: golpes lentos e pesados; o 3º golpe é um giro de 360°.",
-			"tag": "ARMA", "color": Color(1.0, 0.7, 0.4),
-		})
+
+	# B) Arma/Magia faltante, Reforja em Mestre da Harpa (Lv 12 com slots cheios) ou proficiência
+	var weapon_offer: Dictionary = _weapon_offer()
+	if not weapon_offer.is_empty():
+		if m_focus == "arsenal":
+			weapon_offer["milestone_tag"] = "★ MARCO NV %d · ARSENAL" % m_level
+		offers.append(weapon_offer)
+	elif m_focus == "mastery":
+		var reforge_offer: Dictionary = _reforge_offer(RunData.active_slot, "MARCO · REFORJA")
+		if not reforge_offer.is_empty():
+			reforge_offer["milestone_tag"] = "★ MARCO NV %d · REFORJA" % m_level
+			offers.append(reforge_offer)
+		else:
+			_append_prof(offers, used_profs)
 	else:
 		_append_prof(offers, used_profs)
 
-	# C) Infusão
-	var inf_offer: Dictionary = _infusion_offer()
-	if not inf_offer.is_empty():
-		offers.append(inf_offer)
-	else:
-		_append_prof(offers, used_profs)
+	# C) Marco de Kit (Lv 5), Convergência Elemental (Lv 8), Mestre da Harpa (Lv 12) ou Infusão padrão
+	var slot_c_done: bool = false
+	if m_focus == "kit":
+		var kit_off: Dictionary = _pick_kit_upgrade_offer("", false)
+		if not kit_off.is_empty():
+			kit_off["milestone_tag"] = "★ MARCO NV %d · KIT" % m_level
+			offers.append(kit_off)
+			slot_c_done = true
+	elif m_focus == "mastery":
+		var fusion_inf: Dictionary = _infusion_offer(true, true)
+		if not fusion_inf.is_empty():
+			offers.append(fusion_inf)
+			slot_c_done = true
+		else:
+			var kit_m: Dictionary = _pick_kit_upgrade_offer("", true)
+			if not kit_m.is_empty():
+				kit_m["milestone_tag"] = "★ MARCO NV %d · KIT" % m_level
+				offers.append(kit_m)
+				slot_c_done = true
 
-	# Garantia final: sempre 3 opções úteis
-	while offers.size() < 3:
+	if not slot_c_done:
+		var inf_offer: Dictionary = _infusion_offer(m_focus == "infusion", false)
+		if not inf_offer.is_empty():
+			if m_focus == "infusion" and String(inf_offer.get("milestone_tag", "")) == "":
+				inf_offer["milestone_tag"] = "★ MARCO NV %d · ELEMENTO" % m_level
+			offers.append(inf_offer)
+		elif m_focus == "apex":
+			var kit_ap: Dictionary = _pick_kit_upgrade_offer("", true)
+			if not kit_ap.is_empty():
+				kit_ap["milestone_tag"] = "★ MARCO NV %d · KIT" % m_level
+				offers.append(kit_ap)
+			else:
+				_append_prof(offers, used_profs)
+		else:
+			_append_prof(offers, used_profs)
+
+	# Garantia final: sempre `target_count` opções úteis
+	while offers.size() < target_count:
 		if not _append_prof(offers, used_profs):
 			break
 	var fillers: Array = [
@@ -126,11 +156,76 @@ static func generate_offers() -> Array:
 		{"kind": "heal", "title": "Pão de Taverna", "desc": "Recupera 35% do HP máximo.", "tag": "CONSUMÍVEL", "color": Color(0.5, 1.0, 0.6)},
 	]
 	var fi: int = 0
-	while offers.size() < 3 and fi < fillers.size():
-		offers.append(fillers[fi])
+	while offers.size() < target_count and fi < fillers.size():
+		offers.append((fillers[fi] as Dictionary).duplicate())
 		fi += 1
+
 	offers.shuffle()
-	return offers
+	var enriched: Array = []
+	for off in offers.slice(0, target_count):
+		enriched.append(_enrich_offer(off, milestone))
+	return enriched
+
+
+static func _weapon_offer() -> Dictionary:
+	if RunData.first_empty_slot() < 0:
+		return {}
+	if RunData.hero_type == "mage":
+		var cand_spells: Array = []
+		for sd in RunData.EDWIN_SPELLS:
+			if not RunData.has_weapon_path(String(sd["path"])):
+				cand_spells.append(sd)
+		if not cand_spells.is_empty():
+			var pick_sp: Dictionary = cand_spells.pick_random()
+			return {
+				"kind": "weapon", "path": String(pick_sp["path"]),
+				"title": String(pick_sp["title"]),
+				"desc": "Nova magia arcana: %s" % String(pick_sp["desc"]),
+				"tag": "MAGIA", "color": pick_sp["color"],
+			}
+		return {}
+	elif RunData.hero_type == "rogue" and not RunData.has_weapon_type(WeaponData.WeaponType.BOW):
+		return {
+			"kind": "weapon", "path": RunData.WEAPON_BOW,
+			"title": "Arco Curto",
+			"desc": "Nova arma à distância: flechas velozes e leque triplo no 3º disparo.",
+			"tag": "ARMA", "color": Color(0.85, 0.92, 0.52),
+		}
+	elif RunData.hero_type == "paladin" and not RunData.has_weapon_type(WeaponData.WeaponType.HAMMER):
+		return {
+			"kind": "weapon", "path": RunData.WEAPON_HAMMER,
+			"title": "Martelo da Aurora",
+			"desc": "Nova arma pesada: esmagamento em área com atordoamento no 3º golpe.",
+			"tag": "ARMA", "color": Color(1.0, 0.72, 0.30),
+		}
+	elif RunData.hero_type == "cleric" and not RunData.has_weapon_type(WeaponData.WeaponType.ORB):
+		return {
+			"kind": "weapon", "path": RunData.WEAPON_GUIDING_BOLT,
+			"title": "Raio Guiado",
+			"desc": "Nova magia sagrada: projétil luminoso de longo alcance com perfuração.",
+			"tag": "ARMA", "color": Color(0.7, 0.96, 1.0),
+		}
+	elif RunData.hero_type == "azlan" and not RunData.has_weapon_type(WeaponData.WeaponType.AXE):
+		return {
+			"kind": "weapon", "path": RunData.WEAPON_AXE,
+			"title": "Machado Pesado",
+			"desc": "Nova arma: golpes lentos e pesados; o 3º golpe é um giro de 360°.",
+			"tag": "ARMA", "color": Color(1.0, 0.7, 0.4),
+		}
+	return {}
+
+
+static func _reforge_offer(slot: int, tag: String) -> Dictionary:
+	var cur_w: WeaponData = RunData.get_weapon(slot)
+	var r_lv: int = int(RunData.slot_reforge_levels[slot]) if slot >= 0 and slot < RunData.slot_reforge_levels.size() else 0
+	if cur_w == null or r_lv >= 5:
+		return {}
+	return {
+		"kind": "weapon_reforge", "slot": slot,
+		"title": "Reforjar %s (+%d)" % [cur_w.weapon_name, r_lv + 1],
+		"desc": "+12%% de dano permanente nesta run para o slot %d." % (slot + 1),
+		"tag": tag, "color": Color(1.0, 0.78, 0.35),
+	}
 
 
 static func _append_prof(offers: Array, used: Array) -> bool:
@@ -154,8 +249,10 @@ static func _append_prof(offers: Array, used: Array) -> bool:
 	return true
 
 
-static func _infusion_offer() -> Dictionary:
-	var candidates: Array = []
+static func _infusion_offer(prefer_upgrade: bool = false, require_max_level: bool = false) -> Dictionary:
+	var upgrades: Array = []
+	var max_upgrades: Array = []
+	var fresh: Array = []
 	for slot in range(RunData.MAX_WEAPON_SLOTS):
 		var w: WeaponData = RunData.get_weapon(slot)
 		if w == null:
@@ -164,17 +261,29 @@ static func _infusion_offer() -> Dictionary:
 		if inf.is_empty():
 			for element in ["fire", "lightning", "ice", "poison"]:
 				if RunData.element_slot(element) < 0:
-					candidates.append({"slot": slot, "element": element, "level": 1})
+					fresh.append({"slot": slot, "element": element, "level": 1})
 		elif int(inf["level"]) < RunData.MAX_INFUSION_LEVEL:
+			var next_lv: int = int(inf["level"]) + 1
+			var up: Dictionary = {"slot": slot, "element": inf["element"], "level": next_lv}
+			upgrades.append(up)
+			if next_lv >= RunData.MAX_INFUSION_LEVEL:
+				max_upgrades.append(up)
+	var pool: Array = []
+	if require_max_level:
+		pool = max_upgrades
+	elif prefer_upgrade and not upgrades.is_empty():
+		pool = max_upgrades if not max_upgrades.is_empty() else upgrades
+	else:
+		pool.append_array(fresh)
+		for up in upgrades:
 			# Evoluções pesam o dobro: o caminho até Fusões Elite é perceptível
-			var up: Dictionary = {"slot": slot, "element": inf["element"], "level": int(inf["level"]) + 1}
-			candidates.append(up)
-			candidates.append(up)
-	if candidates.is_empty():
+			pool.append(up)
+			pool.append(up)
+	if pool.is_empty():
 		return {}
-	var c: Dictionary = candidates.pick_random()
+	var c: Dictionary = pool.pick_random()
 	var w2: WeaponData = RunData.get_weapon(int(c["slot"]))
-	var element: String = c["element"]
+	var element: String = String(c["element"])
 	var lvl: int = int(c["level"])
 	var desc: String = ""
 	match element:
@@ -195,7 +304,7 @@ static func _infusion_offer() -> Dictionary:
 			if lvl == RunData.MAX_INFUSION_LEVEL:
 				desc += " Máx: Veneno III + Fogo III = VENENO ÁCIDO (detona corrosão em área)."
 	return {
-		"kind": "infusion", "slot": int(c["slot"]), "element": element,
+		"kind": "infusion", "slot": int(c["slot"]), "element": element, "next_level": lvl,
 		"title": "Infusão de %s %s — %s" % [RunData.ELEMENT_NAMES[element], _roman(lvl), w2.weapon_name],
 		"desc": desc, "tag": "INFUSÃO", "color": RunData.ELEMENT_COLORS[element],
 	}
@@ -204,7 +313,7 @@ static func _infusion_offer() -> Dictionary:
 static func apply_offer(offer: Dictionary) -> void:
 	match String(offer.get("kind", "")):
 		"attribute":
-			RunData.add_attribute(offer["attr"], 2)
+			RunData.add_attribute(offer["attr"], int(offer.get("amount", 2)))
 		"attribute_split":
 			RunData.add_attribute(offer["attr_a"], 1)
 			RunData.add_attribute(offer["attr_b"], 1)
@@ -266,8 +375,11 @@ static func apply_offer(offer: Dictionary) -> void:
 		"lore_absorb":
 			RunData.hp = minf(RunData.hp + RunData.max_hp * 0.25, RunData.max_hp)
 			EventBus.emit_signal("hero_hp_changed", int(ceil(RunData.hp)), RunData.max_hp)
-			RunData.add_attribute("FOR", 1)
-			RunData.add_attribute("DEX", 1)
+			var primary_attrs: Array = _hero_attrs()
+			var a0: String = String(primary_attrs[0]) if primary_attrs.size() > 0 else "FOR"
+			var a1: String = String(primary_attrs[1]) if primary_attrs.size() > 1 else "DEX"
+			RunData.add_attribute(a0, 1)
+			RunData.add_attribute(a1, 1)
 			RunData.add_gold(20)
 		"weapon_reforge":
 			var r_slot: int = clampi(int(offer.get("slot", RunData.active_slot)), 0, RunData.MAX_WEAPON_SLOTS - 1)
@@ -358,15 +470,9 @@ static func generate_chest_offers() -> Array:
 			})
 	else:
 		# 3 slots cheios: oferece Reforja (+12% dano no slot ativo) e Transferência/Troca de Infusão
-		var cur_w: WeaponData = RunData.get_active_weapon()
-		var r_lv: int = int(RunData.slot_reforge_levels[RunData.active_slot]) if RunData.active_slot < RunData.slot_reforge_levels.size() else 0
-		if cur_w != null and r_lv < 5:
-			offers.append({
-				"kind": "weapon_reforge", "slot": RunData.active_slot,
-				"title": "Reforjar %s (+%d)" % [cur_w.weapon_name, r_lv + 1],
-				"desc": "+12%% de dano permanente nesta run para o slot %d." % (RunData.active_slot + 1),
-				"tag": "BAÚ · REFORJA", "color": Color(1.0, 0.78, 0.35),
-			})
+		var reforge_off: Dictionary = _reforge_offer(RunData.active_slot, "BAÚ · REFORJA")
+		if not reforge_off.is_empty():
+			offers.append(reforge_off)
 		var inf_slot: int = -1
 		var other_slot: int = -1
 		for si in range(RunData.MAX_WEAPON_SLOTS):
@@ -399,7 +505,7 @@ static func generate_chest_offers() -> Array:
 	if not attrs.is_empty():
 		var attr: String = attrs.pick_random()
 		offers.append({
-			"kind": "attribute", "attr": attr,
+			"kind": "attribute", "attr": attr, "amount": 2,
 			"title": "%s (%d → %d)" % [ATTR_INFO[attr]["name"], RunData.get_attribute(attr), mini(RunData.get_attribute(attr) + 2, RunData.MAX_ATTRIBUTE)],
 			"desc": ATTR_INFO[attr]["desc"], "tag": "BAÚ · ATRIBUTO", "color": Color(0.95, 0.8, 0.45),
 		})
@@ -419,14 +525,15 @@ static func generate_chest_offers() -> Array:
 		offers.append({"kind": "heal", "title": "Elixir Antigo", "desc": "Recupera 35% do HP máximo.", "tag": "BAÚ · CURA", "color": Color(0.5, 1.0, 0.6)})
 	if offers.size() < 3:
 		offers.append({"kind": "chest_bonus", "gold_amount": 35, "reroll_amount": 0, "title": "Cofre de Moedas (+35 Ouro)", "desc": "+35 de ouro extra para levar à taverna.", "tag": "BAÚ · OURO", "color": Color(1.0, 0.85, 0.3)})
-	return offers
+	var enriched: Array = []
+	for off in offers:
+		enriched.append(_enrich_offer(off))
+	return enriched
 
 
-static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
-	# GDD §7: derrota de chefe evolui habilidades do kit até Nível 3, priorizando diversidade.
-	var defs: Dictionary
+static func _kit_upgrade_defs() -> Dictionary:
 	if RunData.hero_type == "mage":
-		defs = {
+		return {
 			"dash": {
 				2: {"title": "Blink Arcano II", "desc": "Alcance do teleporte +20% e recarga reduzida (0,85 s)."},
 				3: {"title": "Blink Arcano III (Ruptura)", "desc": "EVOLUÇÃO MÁXIMA: Teleporte libera explosão rúnica na origem causando dano em área."},
@@ -441,7 +548,7 @@ static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 			},
 		}
 	elif RunData.hero_type == "rogue":
-		defs = {
+		return {
 			"dash": {
 				2: {"title": "Passo de Sombra II", "desc": "Dash 20% mais longo e recarga por carga reduzida (0,85 s)."},
 				3: {"title": "Passo de Sombra III (3 Cargas)", "desc": "EVOLUÇÃO MÁXIMA: Concede 3 cargas máximas de Passo de Sombra e recarga 0,7 s."},
@@ -456,7 +563,7 @@ static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 			},
 		}
 	elif RunData.hero_type == "paladin":
-		defs = {
+		return {
 			"dash": {
 				2: {"title": "Investida de Escudo II", "desc": "Recarga reduzida (1,15 s) e +25% dano ao esmagar contra paredes."},
 				3: {"title": "Investida de Escudo III (Bastião)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 0,90 s, +50% dano de impacto e atordoamento garantido."},
@@ -471,7 +578,7 @@ static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 			},
 		}
 	elif RunData.hero_type == "cleric":
-		defs = {
+		return {
 			"dash": {
 				2: {"title": "Passo Etéreo II", "desc": "Intangibilidade ampliada e recarga reduzida (0,96 s)."},
 				3: {"title": "Passo Etéreo III (Translúcido)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 0,78 s e escala superior com WIS."},
@@ -485,21 +592,50 @@ static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 				3: {"title": "Chama Guia III (Farol Divino)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,8 s, grande raio solar e sinergia contínua."},
 			},
 		}
-	else:
-		defs = {
-			"dash": {
-				2: {"title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor."},
-				3: {"title": "Passo do Predador III (Trilha Flamejante)", "desc": "EVOLUÇÃO MÁXIMA: Dash deixa rastro de fogo que queima inimigos atravessados e recarga 45% menor."},
-			},
-			"passive": {
-				2: {"title": "Maestria de Troca II", "desc": "Crítico da troca causa 2,5×, empurrão maior e +50% carga de ultimate."},
-				3: {"title": "Maestria de Troca III (Onda de Impacto)", "desc": "EVOLUÇÃO MÁXIMA: Crítico 3× e trocar de arma libera onda de choque dourada ao redor."},
-			},
-			"active": {
-				2: {"title": "Ponteiro de Ferro II", "desc": "Recarga 4,5 s, +50% de dano e Vulnerabilidade de 4 s."},
-				3: {"title": "Ponteiro de Ferro III (Lança Tempestuosa)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,5 s, golpe mais largo, 2× dano e Vulnerabilidade de 5 s."},
-			},
-		}
+	return {
+		"dash": {
+			2: {"title": "Passo do Predador II", "desc": "Dash 20% mais longo e recarga 30% menor."},
+			3: {"title": "Passo do Predador III (Trilha Flamejante)", "desc": "EVOLUÇÃO MÁXIMA: Dash deixa rastro de fogo que queima inimigos atravessados e recarga 45% menor."},
+		},
+		"passive": {
+			2: {"title": "Maestria de Troca II", "desc": "Crítico da troca causa 2,5×, empurrão maior e +50% carga de ultimate."},
+			3: {"title": "Maestria de Troca III (Onda de Impacto)", "desc": "EVOLUÇÃO MÁXIMA: Crítico 3× e trocar de arma libera onda de choque dourada ao redor."},
+		},
+		"active": {
+			2: {"title": "Ponteiro de Ferro II", "desc": "Recarga 4,5 s, +50% de dano e Vulnerabilidade de 4 s."},
+			3: {"title": "Ponteiro de Ferro III (Lança Tempestuosa)", "desc": "EVOLUÇÃO MÁXIMA: Recarga 3,5 s, golpe mais largo, 2× dano e Vulnerabilidade de 5 s."},
+		},
+	}
+
+
+static func _pick_kit_upgrade_offer(last_upgraded_key: String = "", prefer_tier3: bool = false) -> Dictionary:
+	var defs: Dictionary = _kit_upgrade_defs()
+	var colors := {"dash": Color(0.95, 0.8, 0.5), "passive": Color(1.0, 0.7, 0.35), "active": Color(1.0, 0.5, 0.35)}
+	var tags := {"dash": "KIT · DASH", "passive": "KIT · PASSIVA", "active": "KIT · ATIVA"}
+	var tier3_pool: Array = []
+	var pool: Array = []
+	for k in ["dash", "passive", "active"]:
+		var cur: int = int(RunData.kit_levels.get(k, 1))
+		if cur < RunData.MAX_KIT_LEVEL and k != last_upgraded_key:
+			var nxt: int = cur + 1
+			var d: Dictionary = defs[k][nxt]
+			var entry: Dictionary = {
+				"kind": "kit_upgrade", "key": k, "next_level": nxt,
+				"tag": tags[k], "title": d["title"], "desc": d["desc"], "color": colors[k],
+			}
+			pool.append(entry)
+			if nxt == RunData.MAX_KIT_LEVEL:
+				tier3_pool.append(entry)
+	if prefer_tier3 and not tier3_pool.is_empty():
+		return tier3_pool.pick_random()
+	if not pool.is_empty():
+		return pool.pick_random()
+	return {}
+
+
+static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
+	# GDD §7: derrota de chefe evolui habilidades do kit até Nível 3, priorizando diversidade.
+	var defs: Dictionary = _kit_upgrade_defs()
 	var colors := {"dash": Color(0.95, 0.8, 0.5), "passive": Color(1.0, 0.7, 0.35), "active": Color(1.0, 0.5, 0.35)}
 	var tags := {"dash": "KIT · DASH", "passive": "KIT · PASSIVA", "active": "KIT · ATIVA"}
 	var candidates: Array = []
@@ -532,7 +668,10 @@ static func generate_boss_kit_offers(last_upgraded_key: String = "") -> Array:
 			"desc": "+30 de ouro e +1 Reroll para o restante da incursão.",
 			"tag": "RECOMPENSA", "color": Color(1.0, 0.85, 0.35),
 		})
-	return candidates.slice(0, 3)
+	var enriched: Array = []
+	for off in candidates.slice(0, 3):
+		enriched.append(_enrich_offer(off))
+	return enriched
 
 
 static func generate_merchant_offers() -> Array:
@@ -552,10 +691,12 @@ static func generate_merchant_offers() -> Array:
 	else:
 		offers.append({"kind": "heal", "tag": "MERCADOR · CORTESIA", "title": "Água Fresca (Grátis)", "desc": "Recupera 35% do HP máximo.", "color": Color(0.5, 0.9, 0.7)})
 	if RunData.gold >= c2:
+		var might_title: String = ("Foco de Cristal Arcano (%d Ouro)" if RunData.hero_type == "mage" else "Pedra de Amolar Rara (%d Ouro)") % c2
+		var might_desc: String = "+15% de dano em todas as magias pelo resto desta run." if RunData.hero_type == "mage" else "+15% de dano em todas as armas pelo resto desta run."
 		offers.append({
 			"kind": "merchant_might", "cost": c2, "tag": "MERCADOR · %d OURO" % c2,
-			"title": "Pedra de Amolar Rara (%d Ouro)" % c2,
-			"desc": "+15% de dano em todas as armas pelo resto desta run.",
+			"title": might_title,
+			"desc": might_desc,
 			"color": Color(1.0, 0.72, 0.32),
 		})
 	else:
@@ -575,14 +716,28 @@ static func generate_merchant_offers() -> Array:
 			"color": Color(0.65, 0.85, 1.0),
 		})
 	else:
-		offers.append({"kind": "attribute", "attr": "FOR", "tag": "MERCADOR · TREINO", "title": "Lição Rápida (+2 FOR)", "desc": "+2 de Força imediato.", "color": Color(0.95, 0.8, 0.45)})
-	return offers
+		var lead_attr: String = String(_hero_attrs()[0])
+		var is_mage: bool = RunData.hero_type == "mage"
+		offers.append({
+			"kind": "attribute", "attr": lead_attr, "amount": 2,
+			"tag": "MERCADOR · %s" % ("ESTUDO" if is_mage else "TREINO"),
+			"title": ("Tomo Rápido (+2 %s)" if is_mage else "Lição Rápida (+2 %s)") % lead_attr,
+			"desc": "+2 de %s imediato." % String(ATTR_INFO[lead_attr]["name"]),
+			"color": Color(0.95, 0.8, 0.45),
+		})
+	var enriched: Array = []
+	for off in offers:
+		enriched.append(_enrich_offer(off))
+	return enriched
 
 
 static func generate_lore_offers(lore_def: Dictionary) -> Array:
 	var lore_title: String = String(lore_def.get("title", "Crônica Antiga"))
 	var lore_id: String = String(lore_def.get("id", ""))
-	return [
+	var primary_attrs: Array = _hero_attrs()
+	var a0: String = String(primary_attrs[0]) if primary_attrs.size() > 0 else "FOR"
+	var a1: String = String(primary_attrs[1]) if primary_attrs.size() > 1 else "DEX"
+	var raw_offers: Array = [
 		{
 			"kind": "lore_archive", "lore_id": lore_id,
 			"title": "Preservar na Crônica (%s)" % lore_title,
@@ -592,10 +747,211 @@ static func generate_lore_offers(lore_def: Dictionary) -> Array:
 		{
 			"kind": "lore_absorb",
 			"title": "Absorver Energia Ancestral",
-			"desc": "Recupera 25% do HP, concede +1 FOR/+1 DEX e +20 Ouro na run.",
+			"desc": "Recupera 25%% do HP, concede +1 %s/+1 %s e +20 Ouro na run." % [a0, a1],
 			"tag": "LORE · PODER", "color": Color(0.95, 0.8, 0.45),
 		},
 	]
+	var enriched: Array = []
+	for off in raw_offers:
+		enriched.append(_enrich_offer(off))
+	return enriched
+
+
+static func _attr_unlock_preview(attr: String, cur_val: int, next_val: int) -> Dictionary:
+	if cur_val >= RunData.MAX_ATTRIBUTE or next_val < RunData.MAX_ATTRIBUTE:
+		return {}
+	# Prioriza Fusões 20+20 se o atributo parceiro já estiver em 20
+	var dual_checks: Array = [
+		{"id": "astral_archmage", "a": "INT", "b": "WIS"},
+		{"id": "chaos_sovereign", "a": "INT", "b": "CHA"},
+		{"id": "arcane_vessel", "a": "WIS", "b": "CON"},
+		{"id": "blade_storm", "a": "FOR", "b": "DEX"},
+		{"id": "juggernaut", "a": "FOR", "b": "CON"},
+		{"id": "phantom_guard", "a": "DEX", "b": "CON"},
+	]
+	for dc in dual_checks:
+		var id: String = String(dc["id"])
+		if RunData.has_attr_infusion(id):
+			continue
+		var partner: String = ""
+		if attr == String(dc["a"]):
+			partner = String(dc["b"])
+		elif attr == String(dc["b"]):
+			partner = String(dc["a"])
+		if partner != "" and RunData.get_attribute(partner) >= RunData.MAX_ATTRIBUTE:
+			var d_info: Dictionary = RunData.ATTR_INFUSIONS.get(id, {})
+			return {"name": String(d_info.get("name", id)), "tag": "★ FUSÃO 20+20"}
+	var solo_map: Dictionary = {
+		"FOR": "apex_for", "DEX": "apex_dex", "CON": "apex_con",
+		"INT": "apex_int", "WIS": "apex_wis", "CHA": "apex_cha",
+	}
+	var s_id: String = String(solo_map.get(attr, ""))
+	if s_id != "" and not RunData.has_attr_infusion(s_id):
+		var s_info: Dictionary = RunData.ATTR_INFUSIONS.get(s_id, {})
+		return {"name": String(s_info.get("name", s_id)), "tag": "★ ÁPICE NV 20"}
+	return {}
+
+
+static func _kit_before_after(key: String, next_lv: int) -> String:
+	var cur_lv: int = int(RunData.kit_levels.get(key, 1))
+	if RunData.hero_type == "mage":
+		match key:
+			"dash":
+				return "Blink Nv %d → %d · %s" % [cur_lv, next_lv, "CD 1,10s → 0,85s" if next_lv == 2 else "Explosão rúnica na origem"]
+			"passive":
+				return "Fluxo Nv %d → %d · %s" % [cur_lv, next_lv, "Acúmulos 5 → 4" if next_lv == 2 else "-35% CD + Atordoa"]
+			"active":
+				return "Onda Nv %d → %d · %s" % [cur_lv, next_lv, "CD 5,2s → 4,2s · +25% dano" if next_lv == 2 else "CD 4,2s → 3,2s · Nova Astral"]
+	var meta: Dictionary = RunData.get_hero_meta()
+	var skill_name: String = String(meta.get(key, key.capitalize()))
+	return "%s Nv %d → %d" % [skill_name, cur_lv, next_lv]
+
+
+static func _enrich_offer(raw: Dictionary, milestone: Dictionary = {}) -> Dictionary:
+	var offer: Dictionary = raw.duplicate()
+	var kind: String = String(offer.get("kind", ""))
+	var m_tag: String = String(offer.get("milestone_tag", ""))
+	var before_after: String = String(offer.get("before_after", ""))
+
+	match kind:
+		"attribute":
+			var attr: String = String(offer.get("attr", ""))
+			var cur: int = RunData.get_attribute(attr)
+			var amt: int = int(offer.get("amount", 2))
+			var nxt: int = mini(cur + amt, RunData.MAX_ATTRIBUTE)
+			var unlock: Dictionary = _attr_unlock_preview(attr, cur, nxt)
+			if not unlock.is_empty():
+				before_after = "%s %d → %d · ★ ATIVA %s" % [attr, cur, nxt, String(unlock["name"]).to_upper()]
+				m_tag = String(unlock["tag"])
+			else:
+				var left: int = maxi(0, RunData.MAX_ATTRIBUTE - nxt)
+				before_after = "%s %d → %d · %s" % [attr, cur, nxt, "Ápice alcançado" if left == 0 else "Faltam %d p/ Ápice 20" % left]
+		"attribute_split":
+			var aa: String = String(offer.get("attr_a", ""))
+			var ab: String = String(offer.get("attr_b", ""))
+			var ca: int = RunData.get_attribute(aa)
+			var cb: int = RunData.get_attribute(ab)
+			var na: int = mini(ca + 1, RunData.MAX_ATTRIBUTE)
+			var nb: int = mini(cb + 1, RunData.MAX_ATTRIBUTE)
+			before_after = "%s %d → %d · %s %d → %d" % [aa, ca, na, ab, cb, nb]
+			var ua: Dictionary = _attr_unlock_preview(aa, ca, na)
+			var ub: Dictionary = _attr_unlock_preview(ab, cb, nb)
+			if not ua.is_empty():
+				before_after += " · ★ %s" % String(ua["name"]).to_upper()
+				m_tag = String(ua["tag"])
+			elif not ub.is_empty():
+				before_after += " · ★ %s" % String(ub["name"]).to_upper()
+				m_tag = String(ub["tag"])
+		"weapon":
+			var slot_idx: int = RunData.first_empty_slot()
+			var disp_slot: int = (slot_idx + 1) if slot_idx >= 0 else RunData.MAX_WEAPON_SLOTS
+			before_after = "Slot [%d/%d] livre → %s" % [disp_slot, RunData.MAX_WEAPON_SLOTS, String(offer.get("title", ""))]
+			if m_tag == "":
+				m_tag = "★ NOVO SLOT [%d/%d]" % [disp_slot, RunData.MAX_WEAPON_SLOTS]
+		"infusion":
+			var slot: int = int(offer.get("slot", 0))
+			var el: String = String(offer.get("element", ""))
+			var cur_inf: Dictionary = RunData.get_infusion(slot)
+			var cur_lv: int = int(cur_inf.get("level", 0)) if String(cur_inf.get("element", "")) == el else 0
+			var nxt_lv: int = int(offer.get("next_level", mini(cur_lv + 1, RunData.MAX_INFUSION_LEVEL)))
+			var el_name: String = String(RunData.ELEMENT_NAMES.get(el, el.capitalize()))
+			var ready_fusion: String = ""
+			var near_fusion: String = ""
+			var near_partner: String = ""
+			for fp in FUSION_PAIRS:
+				var fa: String = String(fp["a"])
+				var fb: String = String(fp["b"])
+				if el != fa and el != fb:
+					continue
+				var other_el: String = fb if el == fa else fa
+				var other_slot: int = RunData.element_slot(other_el)
+				if other_slot >= 0 and other_slot != slot:
+					var other_lv: int = int(RunData.get_infusion(other_slot).get("level", 0))
+					if nxt_lv >= RunData.MAX_INFUSION_LEVEL and other_lv >= RunData.MAX_INFUSION_LEVEL:
+						ready_fusion = String(fp["name"])
+						break
+					elif nxt_lv >= RunData.MAX_INFUSION_LEVEL:
+						near_fusion = String(fp["name"])
+						near_partner = String(RunData.ELEMENT_NAMES.get(other_el, other_el))
+			if ready_fusion != "":
+				before_after = "%s %s → %s · ★ ATIVA FUSÃO %s" % [el_name, _roman(maxi(cur_lv, 1)) if cur_lv > 0 else "0", _roman(nxt_lv), ready_fusion.to_upper()]
+				m_tag = "★ FUSÃO ELITE"
+			elif near_fusion != "":
+				before_after = "%s %s → %s · Falta %s III p/ %s" % [el_name, _roman(cur_lv) if cur_lv > 0 else "0", _roman(nxt_lv), near_partner, near_fusion]
+				m_tag = "★ FUSÃO PRONTA"
+			elif cur_lv == 0:
+				var w_inf: WeaponData = RunData.get_weapon(slot)
+				before_after = "%s: Sem infusão → %s I" % [w_inf.weapon_name if w_inf != null else "Slot %d" % (slot + 1), el_name]
+			elif nxt_lv >= RunData.MAX_INFUSION_LEVEL:
+				before_after = "%s %s → %s · Máximo (pronta p/ Fusão)" % [el_name, _roman(cur_lv), _roman(nxt_lv)]
+				m_tag = "★ FUSÃO PRONTA"
+			else:
+				before_after = "%s %s → %s · Faltam %d p/ Fusão" % [el_name, _roman(cur_lv), _roman(nxt_lv), RunData.MAX_INFUSION_LEVEL - nxt_lv]
+		"proficiency":
+			var pid: String = String(offer.get("id", ""))
+			var pdef: Dictionary = RunData.PROFICIENCIES.get(pid, {})
+			var pcur: int = RunData.get_proficiency(pid)
+			var pmax: int = int(pdef.get("max", 3))
+			before_after = "Maestria Nv %d → %d (máx %d)" % [pcur, pcur + 1, pmax]
+			if m_tag == "" and pcur + 1 >= pmax:
+				m_tag = "★ MAESTRIA MÁX"
+		"kit_upgrade":
+			var kkey: String = String(offer.get("key", ""))
+			var knxt: int = int(offer.get("next_level", mini(int(RunData.kit_levels.get(kkey, 1)) + 1, RunData.MAX_KIT_LEVEL)))
+			before_after = _kit_before_after(kkey, knxt)
+			if m_tag == "":
+				m_tag = "★ KIT NV III · MÁX" if knxt >= RunData.MAX_KIT_LEVEL else "★ KIT NV II"
+		"weapon_reforge":
+			var rs: int = clampi(int(offer.get("slot", RunData.active_slot)), 0, RunData.MAX_WEAPON_SLOTS - 1)
+			var rlv: int = int(RunData.slot_reforge_levels[rs])
+			before_after = "Reforja +%d → +%d · Dano +%d%% → +%d%%" % [rlv, rlv + 1, rlv * 12, (rlv + 1) * 12]
+		"swap_infusion":
+			before_after = "Infusão Slot %d ↔ Slot %d" % [int(offer.get("from_slot", 0)) + 1, int(offer.get("to_slot", 1)) + 1]
+		"heal":
+			var cur_hp: int = int(ceil(RunData.hp))
+			var new_hp: int = mini(RunData.max_hp, cur_hp + int(round(RunData.max_hp * 0.35)))
+			before_after = "HP %d → %d / %d" % [cur_hp, new_hp, RunData.max_hp]
+		"gold":
+			before_after = "Ouro %d → %d (+15)" % [RunData.gold, RunData.gold + 15]
+		"chest_bonus":
+			var ga: int = int(offer.get("gold_amount", 25))
+			var ra: int = int(offer.get("reroll_amount", 0))
+			if ra > 0:
+				before_after = "Ouro %d → %d · Rerolls %d → %d" % [RunData.gold, RunData.gold + ga, RunData.rerolls_left, RunData.rerolls_left + ra]
+			else:
+				before_after = "Ouro %d → %d (+%d)" % [RunData.gold, RunData.gold + ga, ga]
+		"merchant_heal":
+			var ch: int = int(offer.get("cost", 0))
+			var u0: int = int(round(RunData.ultimate_charge))
+			before_after = "HP %d → %d · Ult %d%% → %d%% · Ouro -%d" % [int(ceil(RunData.hp)), RunData.max_hp, u0, mini(100, u0 + 35), ch]
+		"merchant_might":
+			var cm: int = int(offer.get("cost", 0))
+			var b0: int = int(round(RunData.merchant_damage_bonus * 100.0))
+			before_after = "Dano +%d%% → +%d%% · Ouro -%d" % [b0, b0 + 15, cm]
+		"merchant_reroll":
+			var cr: int = int(offer.get("cost", 0))
+			before_after = "Rerolls %d → %d · Ouro -%d" % [RunData.rerolls_left, RunData.rerolls_left + 2, cr]
+		"merchant_crystal":
+			var cc: int = int(offer.get("cost", 0))
+			before_after = "Portal de Extração: Ativado · Ouro -%d" % cc
+			if m_tag == "":
+				m_tag = "★ EXTRAÇÃO"
+		"lore_archive":
+			before_after = "Crônica +1 · XP Taverna +25 · Rerolls %d → %d" % [RunData.rerolls_left, RunData.rerolls_left + 1]
+		"lore_absorb":
+			var pa: Array = _hero_attrs()
+			var la0: String = String(pa[0]) if pa.size() > 0 else "FOR"
+			var la1: String = String(pa[1]) if pa.size() > 1 else "DEX"
+			before_after = "%s +1 · %s +1 · HP +25%% · Ouro +20" % [la0, la1]
+
+	if m_tag == "" and not milestone.is_empty():
+		var m_lv: int = int(milestone.get("level", 0))
+		if String(milestone.get("focus", "")) == "infusion" and kind == "infusion":
+			m_tag = "★ MARCO NV %d · ELEMENTO" % m_lv
+	offer["before_after"] = before_after
+	offer["milestone_tag"] = m_tag
+	offer["is_milestone_card"] = m_tag != ""
+	return offer
 
 
 static func _roman(n: int) -> String:

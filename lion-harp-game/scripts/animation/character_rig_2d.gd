@@ -10,9 +10,11 @@ const DEFAULT_FALLBACK_H: float = 208.0
 
 var profile: CharacterAnimProfile
 var shadow: Sprite2D
+var cast_shadow: Sprite2D
 var body_pivot: Node2D
 var sprite: AnimatedSprite2D
 var entity_material: ShaderMaterial
+var _cast_shadow_mat: ShaderMaterial = null
 
 var facing_dir: String = "down"
 var facing_left: bool = false
@@ -25,6 +27,10 @@ var _anchors_base_dir: String = ""
 var _anim_offsets: Dictionary = {}
 var _anim_uv_bounds: Dictionary = {}
 var _anim_tips: Dictionary = {}
+var _anim_frame_sizes: Dictionary = {}
+var _anim_atlas_sizes: Dictionary = {}
+var _mat_cache: Dictionary = {}
+var _last_cs_uv_bounds: Vector2 = Vector2(-1.0, -1.0)
 
 # Molas amortecidas (semi-implícitas)
 var _squash: Vector2 = Vector2.ONE
@@ -71,11 +77,47 @@ func setup(p_profile: CharacterAnimProfile) -> void:
 	profile = p_profile if p_profile != null else CharacterAnimProfile.new()
 	if shadow != null and is_instance_valid(shadow):
 		shadow.queue_free()
+	if cast_shadow != null and is_instance_valid(cast_shadow):
+		cast_shadow.queue_free()
 	if body_pivot != null and is_instance_valid(body_pivot):
 		body_pivot.queue_free()
 
+	_anim_frame_sizes.clear()
+	_anim_atlas_sizes.clear()
+	_mat_cache.clear()
+	_last_cs_uv_bounds = Vector2(-1.0, -1.0)
+
 	shadow = EnvUtil.make_shadow(profile.shadow_radius, profile.shadow_alpha)
 	add_child(shadow)
+
+	cast_shadow = Sprite2D.new()
+	cast_shadow.z_index = -1
+	cast_shadow.centered = true
+	cast_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	const CAST_SHADOW_SHADER_PATH := "res://assets/shaders/hd2d_cast_shadow.gdshader"
+	if ResourceLoader.exists(CAST_SHADOW_SHADER_PATH):
+		var cs_shader: Shader = load(CAST_SHADOW_SHADER_PATH)
+		if cs_shader != null:
+			_cast_shadow_mat = ShaderMaterial.new()
+			_cast_shadow_mat.shader = cs_shader
+			_cast_shadow_mat.set_shader_parameter("shadow_color", Color(0.03, 0.02, 0.06, 0.42))
+			_cast_shadow_mat.set_shader_parameter("blur_px", 2.2)
+			_cast_shadow_mat.set_shader_parameter("frame_uv_bounds", Vector2(0.0, 1.0))
+			_last_cs_uv_bounds = Vector2(0.0, 1.0)
+			cast_shadow.material = _cast_shadow_mat
+			cast_shadow.modulate = Color.WHITE
+		else:
+			_cast_shadow_mat = null
+			cast_shadow.material = EnvUtil.unshaded_material()
+			cast_shadow.modulate = Color(0.03, 0.02, 0.06, 0.42)
+	else:
+		_cast_shadow_mat = null
+		cast_shadow.material = EnvUtil.unshaded_material()
+		cast_shadow.modulate = Color(0.03, 0.02, 0.06, 0.42)
+	cast_shadow.position = Vector2(-11.0, 4.0)
+	cast_shadow.scale = Vector2(profile.sprite_scale * 1.04, profile.sprite_scale * 0.46)
+	cast_shadow.skew = -0.58
+	add_child(cast_shadow)
 
 	body_pivot = Node2D.new()
 	add_child(body_pivot)
@@ -181,6 +223,8 @@ func _register_sheet_frames(anim_name: String, tex: Texture2D, tex_path: String,
 	_anim_offsets[anim_name] = offsets
 	_anim_uv_bounds[anim_name] = bounds
 	_anim_tips[anim_name] = tips
+	_anim_frame_sizes[anim_name] = Vector2(float(fw), float(fh))
+	_anim_atlas_sizes[anim_name] = Vector2(float(tex_w), float(tex_h))
 
 
 func _copy_anim_frames(dst_anim: String, src_anim: String, reverse: bool = false) -> void:
@@ -209,6 +253,10 @@ func _copy_anim_frames(dst_anim: String, src_anim: String, reverse: bool = false
 	_anim_offsets[dst_anim] = offsets
 	_anim_uv_bounds[dst_anim] = bounds
 	_anim_tips[dst_anim] = tips
+	if _anim_frame_sizes.has(src_anim):
+		_anim_frame_sizes[dst_anim] = _anim_frame_sizes[src_anim]
+	if _anim_atlas_sizes.has(src_anim):
+		_anim_atlas_sizes[dst_anim] = _anim_atlas_sizes[src_anim]
 
 
 func add_sheet_set(prefix: String, dir_path: String, walk_fps: float, atk_fps: float, fallback_tex: Texture2D, idle_down_override: Texture2D = null, cols: int = -1) -> void:
@@ -249,6 +297,10 @@ func add_sheet_set(prefix: String, dir_path: String, walk_fps: float, atk_fps: f
 				var iuv: Array[Vector2] = [w_uv[0] if w_uv.size() > 0 else Vector2(0.0, 1.0)]
 				_anim_offsets[idle_name] = ioff
 				_anim_uv_bounds[idle_name] = iuv
+				if _anim_frame_sizes.has(walk_name):
+					_anim_frame_sizes[idle_name] = _anim_frame_sizes[walk_name]
+				if _anim_atlas_sizes.has(walk_name):
+					_anim_atlas_sizes[idle_name] = _anim_atlas_sizes[walk_name]
 		elif fallback_tex != null:
 			_register_sheet_frames(walk_name, fallback_tex, fallback_tex.resource_path, 1)
 			var itex: Texture2D = idle_down_override if (dir == "down" and idle_down_override != null) else fallback_tex
@@ -269,6 +321,10 @@ func add_sheet_set(prefix: String, dir_path: String, walk_fps: float, atk_fps: f
 			var auv: Array[Vector2] = [w_uv2[0] if w_uv2.size() > 0 else Vector2(0.0, 1.0)]
 			_anim_offsets[atk_name] = aoff
 			_anim_uv_bounds[atk_name] = auv
+			if _anim_frame_sizes.has(walk_name):
+				_anim_frame_sizes[atk_name] = _anim_frame_sizes[walk_name]
+			if _anim_atlas_sizes.has(walk_name):
+				_anim_atlas_sizes[atk_name] = _anim_atlas_sizes[walk_name]
 		elif fallback_tex != null:
 			_register_sheet_frames(atk_name, fallback_tex, fallback_tex.resource_path, 1)
 
@@ -308,8 +364,13 @@ func sync_frame_anchor() -> void:
 	var sf: SpriteFrames = sprite.sprite_frames
 	if not sf.has_animation(anim) or sf.get_frame_count(anim) <= 0:
 		sprite.offset = Vector2(0.0, -DEFAULT_FALLBACK_H * 0.5)
+		if cast_shadow != null and is_instance_valid(cast_shadow):
+			cast_shadow.texture = null
 		if entity_material != null:
 			entity_material.set_shader_parameter("frame_uv_bounds", Vector2(0.0, 1.0))
+		if _cast_shadow_mat != null and _last_cs_uv_bounds != Vector2(0.0, 1.0):
+			_last_cs_uv_bounds = Vector2(0.0, 1.0)
+			_cast_shadow_mat.set_shader_parameter("frame_uv_bounds", Vector2(0.0, 1.0))
 		return
 
 	var idx: int = clampi(sprite.frame, 0, sf.get_frame_count(anim) - 1)
@@ -326,13 +387,21 @@ func sync_frame_anchor() -> void:
 		var cur_tex: Texture2D = sf.get_frame_texture(anim, idx)
 		sprite.offset = Vector2(0.0, -float(cur_tex.get_height()) * 0.5 if cur_tex != null else -DEFAULT_FALLBACK_H * 0.5)
 
+	if cast_shadow != null and is_instance_valid(cast_shadow):
+		cast_shadow.texture = sf.get_frame_texture(anim, idx)
+		cast_shadow.flip_h = sprite.flip_h
+		cast_shadow.offset = sprite.offset
+
+	var uv_b := Vector2(0.0, 1.0)
+	if _anim_uv_bounds.has(key):
+		var uvs: Array = _anim_uv_bounds[key]
+		if idx < uvs.size():
+			uv_b = uvs[idx]
 	if entity_material != null:
-		var uv_b := Vector2(0.0, 1.0)
-		if _anim_uv_bounds.has(key):
-			var uvs: Array = _anim_uv_bounds[key]
-			if idx < uvs.size():
-				uv_b = uvs[idx]
 		entity_material.set_shader_parameter("frame_uv_bounds", uv_b)
+	if _cast_shadow_mat != null and _last_cs_uv_bounds != uv_b:
+		_last_cs_uv_bounds = uv_b
+		_cast_shadow_mat.set_shader_parameter("frame_uv_bounds", uv_b)
 
 
 func get_weapon_tip_local(anim_name: String = "", frame_idx: int = -1, fallback: Vector2 = Vector2(40.0, -44.0)) -> Vector2:
@@ -487,7 +556,7 @@ func impact_frame_for(anim_name: String, total_frames: int) -> int:
 # `action_push` desloca a raiz na horizontal (entrar no golpe), `action_twist` gira o
 # tronco e `action_sway` mantém o balanço orgânico vivo DURANTE a ação — antes ele era
 # desligado justamente no quadro do golpe, deixando o corpo mecânico.
-func set_action_pose(anim_name: String, progress: float, hit_frac: float, move_cfg: Dictionary = {}, action_lean: float = 0.0, action_lift: float = 0.0, flip_override: int = -1, action_push: float = 0.0, action_twist: float = 0.0, action_sway: float = 0.0) -> void:
+func set_action_pose(anim_name: String, progress: float, hit_frac: float, move_cfg: Dictionary = {}, action_lean: float = 0.0, action_lift: float = 0.0, flip_override: int = -1, action_push: float = 0.0, action_twist: float = 0.0, action_sway: float = 0.0, chained: bool = false) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
 	sprite.flip_h = facing_left if flip_override < 0 else (flip_override == 1)
@@ -509,14 +578,16 @@ func set_action_pose(anim_name: String, progress: float, hit_frac: float, move_c
 			var hold_ratio: float = float(move_cfg.get("hold_ratio", 0.40))
 			if p < h:
 				var q: float = p / h
-				mf = clampi(int(pow(q, windup_pow) * float(k)), 0, k - 1)
+				var min_f: int = 1 if (chained and k >= 2) else 0
+				mf = clampi(min_f + int(pow(q, windup_pow) * float(k - min_f)), min_f, k - 1)
 			else:
 				var hold_end: float = h + (1.0 - h) * hold_ratio
 				if p < hold_end or k >= n - 1:
 					mf = k
 				else:
 					var r: float = (p - hold_end) / maxf(1.0 - hold_end, 0.01)
-					mf = clampi(k + 1 + int(r * float(n - 1 - k)), k + 1, n - 1)
+					var r_ease: float = 1.0 - pow(1.0 - r, 1.35)
+					mf = clampi(k + 1 + int(r_ease * float(n - 1 - k)), k + 1, n - 1)
 		if sprite.frame != mf:
 			sprite.frame = mf
 	sync_frame_anchor()
@@ -611,24 +682,28 @@ func tick(delta: float, is_moving: bool, is_action_active: bool, extra_scale: Ve
 		var lift_now: float = maxf(0.0, -body_pivot.position.y) if body_pivot != null else 0.0
 		var sh: float = 1.0 - clampf(lift_now / 42.0, 0.0, 0.35)
 		shadow.scale = Vector2(sh * extra_scale.x, sh * extra_scale.y)
+	if cast_shadow != null and is_instance_valid(cast_shadow):
+		var lift_cs: float = maxf(0.0, -body_pivot.position.y) if body_pivot != null else 0.0
+		var sh_cs: float = 1.0 - clampf(lift_cs / 52.0, 0.0, 0.30)
+		cast_shadow.scale = Vector2(profile.sprite_scale * 1.04 * sh_cs * extra_scale.x, profile.sprite_scale * 0.46 * sh_cs * extra_scale.y)
 
-	# Shader uniforms
+	# Shader uniforms (dirty-checked para evitar set_shader_parameter redundante em 60+ entidades)
 	if entity_material != null:
-		entity_material.set_shader_parameter("tint_color", tint)
-		entity_material.set_shader_parameter("outline_width", outline_w)
-		entity_material.set_shader_parameter("outline_color", outline_col)
-		entity_material.set_shader_parameter("rim_color", rim_col)
+		_set_mat_param(&"tint_color", tint)
+		_set_mat_param(&"outline_width", outline_w)
+		_set_mat_param(&"outline_color", outline_col)
+		_set_mat_param(&"rim_color", rim_col)
 
 		if _white_flash > 0.0:
 			var wf: float = (_white_flash / _white_flash_dur) * (1.0 if flashes_enabled else 0.45)
-			entity_material.set_shader_parameter("flash_amount", clampf(wf, 0.0, 1.0))
-			entity_material.set_shader_parameter("flash_color", Color(1.0, 0.97, 0.9, 1.0))
+			_set_mat_param(&"flash_amount", clampf(wf, 0.0, 1.0))
+			_set_mat_param(&"flash_color", Color(1.0, 0.97, 0.9, 1.0))
 		elif _hit_flash > 0.0:
 			var hf: float = clampf(_hit_flash / _hit_flash_dur, 0.0, 1.0) * (0.9 if flashes_enabled else 0.5)
-			entity_material.set_shader_parameter("flash_amount", hf)
-			entity_material.set_shader_parameter("flash_color", _hit_flash_color)
+			_set_mat_param(&"flash_amount", hf)
+			_set_mat_param(&"flash_color", _hit_flash_color)
 		else:
-			entity_material.set_shader_parameter("flash_amount", 0.0)
+			_set_mat_param(&"flash_amount", 0.0)
 
 		# Smear direcional no shader (convertido para espaço UV do atlas atual)
 		if _smear_t > 0.0:
@@ -638,42 +713,61 @@ func tick(delta: float, is_moving: bool, is_action_active: bool, extra_scale: Ve
 			var local_dir := Vector2(-_smear_world_dir.x if (sprite != null and sprite.flip_h) else _smear_world_dir.x, _smear_world_dir.y)
 			var sm_uv := Vector2(local_dir.x * _smear_px / maxf(tex_size.x, 1.0), local_dir.y * _smear_px / maxf(tex_size.y, 1.0))
 			entity_material.set_shader_parameter("smear_vec", sm_uv * sm_env)
-			entity_material.set_shader_parameter("smear_alpha", 0.72 * sm_env)
+			_set_mat_param(&"smear_alpha", 0.72 * sm_env)
 			entity_material.set_shader_parameter("smear_color", _smear_color)
 		else:
-			entity_material.set_shader_parameter("smear_alpha", 0.0)
+			_set_mat_param(&"smear_alpha", 0.0)
 
 		# Micro-sway acima da cintura — vale TAMBÉM durante a ação: é o que dá
 		# continuidade orgânica à capa e ao cabelo no meio da conjuração.
 		if _current_sway_px > 0.001:
 			var f_size := _current_frame_size()
 			var sw_uv: float = _current_sway_px / maxf(f_size.x, 1.0)
-			entity_material.set_shader_parameter("sway_amount", sw_uv)
+			_set_mat_param(&"sway_amount", sw_uv)
 			entity_material.set_shader_parameter("sway_phase", _walk_t)
 		else:
-			entity_material.set_shader_parameter("sway_amount", 0.0)
+			_set_mat_param(&"sway_amount", 0.0)
+
+
+func _set_mat_param(param: StringName, val: Variant) -> void:
+	if _mat_cache.has(param) and _mat_cache[param] == val:
+		return
+	_mat_cache[param] = val
+	entity_material.set_shader_parameter(param, val)
 
 
 func _current_frame_size() -> Vector2:
 	if sprite == null or sprite.sprite_frames == null:
 		return Vector2(160.0, 208.0)
+	var key: String = String(sprite.animation)
+	if _anim_frame_sizes.has(key):
+		return _anim_frame_sizes[key]
 	var sf: SpriteFrames = sprite.sprite_frames
 	if not sf.has_animation(sprite.animation) or sf.get_frame_count(sprite.animation) <= 0:
 		return Vector2(160.0, 208.0)
 	var ftex: Texture2D = sf.get_frame_texture(sprite.animation, clampi(sprite.frame, 0, sf.get_frame_count(sprite.animation) - 1))
-	return ftex.get_size() if ftex != null else Vector2(160.0, 208.0)
+	var sz: Vector2 = ftex.get_size() if ftex != null else Vector2(160.0, 208.0)
+	_anim_frame_sizes[key] = sz
+	return sz
 
 
 func _current_atlas_size() -> Vector2:
 	if sprite == null or sprite.sprite_frames == null:
 		return Vector2(1024.0, 208.0)
+	var key: String = String(sprite.animation)
+	if _anim_atlas_sizes.has(key):
+		return _anim_atlas_sizes[key]
 	var sf: SpriteFrames = sprite.sprite_frames
 	if not sf.has_animation(sprite.animation) or sf.get_frame_count(sprite.animation) <= 0:
 		return Vector2(1024.0, 208.0)
 	var ftex: Texture2D = sf.get_frame_texture(sprite.animation, clampi(sprite.frame, 0, sf.get_frame_count(sprite.animation) - 1))
+	var sz: Vector2
 	if ftex is AtlasTexture and (ftex as AtlasTexture).atlas != null:
-		return (ftex as AtlasTexture).atlas.get_size()
-	return ftex.get_size() if ftex != null else Vector2(256.0, 208.0)
+		sz = (ftex as AtlasTexture).atlas.get_size()
+	else:
+		sz = ftex.get_size() if ftex != null else Vector2(256.0, 208.0)
+	_anim_atlas_sizes[key] = sz
+	return sz
 
 
 func spawn_ghost(world_parent: Node, world_pos: Vector2, color: Color = Color(-1, 0, 0, 0), lifetime: float = 0.2, y_bias: float = -1.0) -> void:
@@ -706,9 +800,12 @@ func spawn_ghost(world_parent: Node, world_pos: Vector2, color: Color = Color(-1
 func play_death_fall(side: float, world_parent: Node, world_pos: Vector2, dust_color: Color, on_land: Callable = Callable()) -> void:
 	if _death_tween != null and _death_tween.is_valid():
 		_death_tween.kill()
+	if cast_shadow != null and is_instance_valid(cast_shadow):
+		cast_shadow.visible = false
 	sprite.speed_scale = 0.0
 	body_pivot.skew = 0.0
 	if entity_material != null:
+		_mat_cache.clear()
 		entity_material.set_shader_parameter("flash_amount", 1.0)
 		entity_material.set_shader_parameter("flash_color", Color(1.0, 0.97, 0.9, 1.0))
 		entity_material.set_shader_parameter("outline_width", 0.0)
@@ -750,6 +847,8 @@ func play_death_fall(side: float, world_parent: Node, world_pos: Vector2, dust_c
 func play_death_dissolve(edge_color: Color = Color(1.0, 0.45, 0.15, 1.0), duration: float = 0.35, on_done: Callable = Callable()) -> void:
 	if _death_tween != null and _death_tween.is_valid():
 		_death_tween.kill()
+	if cast_shadow != null and is_instance_valid(cast_shadow):
+		cast_shadow.visible = false
 	if sprite != null:
 		sprite.speed_scale = 0.0
 	if body_pivot != null:
@@ -758,6 +857,7 @@ func play_death_dissolve(edge_color: Color = Color(1.0, 0.45, 0.15, 1.0), durati
 		pop.tween_property(body_pivot, "scale", Vector2(0.92, 1.08), 0.08)
 		pop.tween_property(body_pivot, "scale", Vector2.ONE, 0.1)
 	if entity_material != null:
+		_mat_cache.clear()
 		entity_material.set_shader_parameter("smear_alpha", 0.0)
 		entity_material.set_shader_parameter("sway_amount", 0.0)
 		entity_material.set_shader_parameter("dissolve_edge_color", edge_color)

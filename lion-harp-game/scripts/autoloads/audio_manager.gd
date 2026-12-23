@@ -16,6 +16,14 @@ const PRIORITY_SFX: Array[String] = [
 	"boss_roar", "level_up", "explosion", "victory", "defeat", "purchase", "ui_confirm", "chest", "portal_open", "ground_slam", "ultimate",
 ]
 const UI_SFX: Array[String] = ["ui_click", "ui_confirm", "purchase", "level_up"]
+const MUSIC_PLAYLISTS: Dictionary = {
+	"music_menu": ["music_menu", "music_menu_2"],
+	"music_tavern": ["music_tavern", "music_tavern_2"],
+	"music_dungeon": ["music_dungeon", "music_dungeon_2"],
+	"music_miniboss": ["music_miniboss"],
+	"music_boss": ["music_boss"],
+	"music_final_boss": ["music_boss"],
+}
 
 var _pool: Array[AudioStreamPlayer] = []
 var _next: int = 0
@@ -29,8 +37,11 @@ var _variant_idx: Dictionary = {}
 var _music_a: AudioStreamPlayer = null
 var _music_b: AudioStreamPlayer = null
 var _music_active: AudioStreamPlayer = null
+var _music_cue: String = ""
 var _music_name: String = ""
-var _music_tw: Tween = null
+var _playlist_cursor: Dictionary = {}
+var _music_in_tw: Tween = null
+var _music_out_tw: Tween = null
 var _boss_tension: bool = false
 var _boss_enraged: bool = false
 var _muffled: bool = false
@@ -89,7 +100,7 @@ func _get_stream(sfx_name: String) -> AudioStream:
 	else:
 		push_warning("[AudioManager] Som ausente: %s" % wav_path)
 	if stream is AudioStreamOggVorbis and sfx_name.begins_with("music_"):
-		(stream as AudioStreamOggVorbis).loop = true
+		(stream as AudioStreamOggVorbis).loop = sfx_name in ["music_miniboss", "music_boss"]
 	_cache[sfx_name] = stream
 	return stream
 
@@ -163,38 +174,92 @@ func play_variant(base_name: String, count: int, volume: float = 1.0, pitch_vari
 		play_at(sfx_name, world_pos as Vector2, volume, pitch_variation)
 	else:
 		play(sfx_name, volume, pitch_variation)
+func _target_music_pitch() -> float:
+	if _boss_enraged:
+		return 1.12
+	return BOSS_PITCH if _boss_tension else 1.0
+
+
 func play_music(music_name: String, fade_sec: float = MUSIC_CROSSFADE_DEFAULT) -> void:
-	if _music_name == music_name and _music_active.playing:
+	if _music_cue == music_name and _music_active != null and _music_active.playing:
 		return
-	var stream: AudioStream = _get_stream(music_name)
+	var tracks: Array = MUSIC_PLAYLISTS.get(music_name, [music_name])
+	if tracks.is_empty():
+		return
+	var idx: int = int(_playlist_cursor.get(music_name, 0)) % tracks.size()
+	_playlist_cursor[music_name] = (idx + 1) % tracks.size()
+	var track_id: String = String(tracks[idx])
+	var stream: AudioStream = _get_stream(track_id)
+	if stream == null and idx != 0:
+		track_id = String(tracks[0])
+		stream = _get_stream(track_id)
 	if stream == null:
 		return
-	_music_name = music_name
+	_boss_enraged = false
+	_start_music_stream(music_name, track_id, stream, fade_sec)
+
+
+func _start_music_stream(cue_name: String, track_id: String, stream: AudioStream, fade_sec: float) -> void:
+	if _music_in_tw != null and is_instance_valid(_music_in_tw):
+		_music_in_tw.kill()
+	_music_in_tw = null
+	if _music_out_tw != null and is_instance_valid(_music_out_tw):
+		_music_out_tw.kill()
+	_music_out_tw = null
 	var incoming: AudioStreamPlayer = _music_b if _music_active == _music_a else _music_a
 	var outgoing: AudioStreamPlayer = _music_active
+	incoming.stop()
+	incoming.stream = null
+	_music_cue = cue_name
+	_music_name = track_id
+	_music_active = incoming
 	incoming.stream = stream
-	_boss_enraged = false
-	incoming.pitch_scale = BOSS_PITCH if _boss_tension else 1.0
+	incoming.pitch_scale = _target_music_pitch()
+	var target_db: float = _music_target_db()
+	if fade_sec <= 0.02:
+		if outgoing != null and outgoing != incoming:
+			outgoing.stop()
+			outgoing.stream = null
+			outgoing.volume_db = -80.0
+		incoming.volume_db = target_db
+		incoming.play()
+		return
 	incoming.volume_db = -80.0
 	incoming.play()
-	_music_active = incoming
-	var target_db: float = _music_target_db()
-	if _music_tw != null and is_instance_valid(_music_tw):
-		_music_tw.kill()
-	var tw: Tween = create_tween()
-	_music_tw = tw
-	tw.set_ignore_time_scale(true)
-	tw.set_parallel(true)
-	tw.tween_property(incoming, "volume_db", target_db, maxf(0.01, fade_sec))
+	_music_in_tw = create_tween()
+	_music_in_tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	_music_in_tw.set_ignore_time_scale(true)
+	_music_in_tw.tween_property(incoming, "volume_db", target_db, fade_sec)
 	if outgoing != null and outgoing != incoming and outgoing.playing:
-		tw.tween_property(outgoing, "volume_db", -80.0, maxf(0.01, fade_sec))
-		tw.chain().tween_callback(outgoing.stop)
+		_music_out_tw = create_tween()
+		_music_out_tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_music_out_tw.set_ignore_time_scale(true)
+		_music_out_tw.tween_property(outgoing, "volume_db", -80.0, fade_sec)
+		_music_out_tw.tween_callback(func():
+			if outgoing != _music_active:
+				outgoing.stop()
+				outgoing.stream = null
+		)
+	elif outgoing != null and outgoing != incoming:
+		outgoing.stop()
+		outgoing.stream = null
 
 
 func stop_music() -> void:
+	_music_cue = ""
 	_music_name = ""
-	_music_a.stop()
-	_music_b.stop()
+	if _music_in_tw != null and is_instance_valid(_music_in_tw):
+		_music_in_tw.kill()
+	_music_in_tw = null
+	if _music_out_tw != null and is_instance_valid(_music_out_tw):
+		_music_out_tw.kill()
+	_music_out_tw = null
+	if _music_a != null:
+		_music_a.stop()
+		_music_a.stream = null
+	if _music_b != null:
+		_music_b.stop()
+		_music_b.stream = null
 
 
 func _music_target_db() -> float:
@@ -214,48 +279,79 @@ func set_music_muffled(muffled: bool) -> void:
 	refresh_music_volume()
 
 
-func set_boss_music(active: bool) -> void:
-	var has_boss_track: bool = ResourceLoader.exists(SFX_DIR + "music_boss.ogg") or ResourceLoader.exists(SFX_DIR + "music_boss.wav")
-	if has_boss_track:
-		if active:
-			play_music("music_boss")
-		elif _music_name == "music_boss":
+func set_boss_music(active: bool, kind: String = "final") -> void:
+	if active:
+		var cue: String = "music_miniboss" if kind == "mini" else "music_boss"
+		if not ResourceLoader.exists(SFX_DIR + cue + ".ogg") and not ResourceLoader.exists(SFX_DIR + cue + ".wav"):
+			cue = "music_boss"
+		var has_track: bool = ResourceLoader.exists(SFX_DIR + cue + ".ogg") or ResourceLoader.exists(SFX_DIR + cue + ".wav")
+		if has_track:
+			_boss_tension = false
+			play_music(cue)
+			return
+	else:
+		if _music_cue in ["music_boss", "music_miniboss", "music_final_boss"]:
+			_boss_tension = false
 			play_music("music_dungeon")
-		return
+			return
 	# Sem faixa dedicada: só intensifica a música atual (pitch + leve ganho).
 	_boss_tension = active
 	if _music_active != null:
-		_music_active.pitch_scale = BOSS_PITCH if active else 1.0
+		_music_active.pitch_scale = _target_music_pitch()
 	refresh_music_volume()
 
 
 func set_boss_enraged(enabled: bool) -> void:
 	_boss_enraged = enabled
 	if _music_active != null:
-		_music_active.pitch_scale = 1.12 if enabled else 1.0
+		_music_active.pitch_scale = _target_music_pitch()
 
 
 func refresh_music_volume() -> void:
 	if _music_active == null or not is_inside_tree():
 		return
-	if _music_tw != null and is_instance_valid(_music_tw):
-		_music_tw.kill()
+	if _music_in_tw != null and is_instance_valid(_music_in_tw):
+		_music_in_tw.kill()
+	_music_in_tw = null
+	var inactive: AudioStreamPlayer = _music_b if _music_active == _music_a else _music_a
+	if inactive != null and inactive.playing and (_music_out_tw == null or not is_instance_valid(_music_out_tw) or not _music_out_tw.is_running()):
+		inactive.stop()
+		inactive.stream = null
+	if not _music_active.playing:
+		return
 	var tw: Tween = create_tween()
-	_music_tw = tw
+	_music_in_tw = tw
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(_music_active, "volume_db", _music_target_db(), 0.15)
 
 
 func _on_music_finished(player: AudioStreamPlayer) -> void:
-	if _music_name != "" and player == _music_active:
+	if _music_cue == "" or player != _music_active:
+		return
+	var tracks: Array = MUSIC_PLAYLISTS.get(_music_cue, [_music_cue])
+	if tracks.size() <= 1:
+		player.play()
+		return
+	var idx: int = int(_playlist_cursor.get(_music_cue, 0)) % tracks.size()
+	_playlist_cursor[_music_cue] = (idx + 1) % tracks.size()
+	var next_id: String = String(tracks[idx])
+	var next_stream: AudioStream = _get_stream(next_id)
+	if next_stream != null:
+		_start_music_stream(_music_cue, next_id, next_stream, MUSIC_CROSSFADE_DEFAULT)
+	else:
 		player.play()
 
 
 func stop_all() -> void:
+	_music_cue = ""
 	_music_name = ""
-	if _music_tw != null and is_instance_valid(_music_tw):
-		_music_tw.kill()
-		_music_tw = null
+	if _music_in_tw != null and is_instance_valid(_music_in_tw):
+		_music_in_tw.kill()
+	_music_in_tw = null
+	if _music_out_tw != null and is_instance_valid(_music_out_tw):
+		_music_out_tw.kill()
+	_music_out_tw = null
 	if _music_a != null:
 		_music_a.stop()
 		_music_a.stream = null

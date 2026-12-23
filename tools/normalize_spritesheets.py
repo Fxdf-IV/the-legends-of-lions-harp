@@ -55,14 +55,23 @@ AZLAN_WEAPON_TIPS = {
 }
 
 
-# Pontas de conjuração (mãos/centelhas) auditadas nas poses de impacto (frame 2) de Edwin
+# Pontas de conjuração (mãos/centelhas) auditadas nas poses de impacto de Edwin
 EDWIN_CAST_TIPS = {
-    "attack_down.png": {2: [0, -130]},
-    "attack_up.png": {2: [0, -154]},
-    "attack_side.png": {2: [56, -138]},
-    "dwarf/attack_down.png": {2: [0, -86]},
-    "dwarf/attack_up.png": {2: [0, -108]},
-    "dwarf/attack_side.png": {2: [78, -82]},
+    "attack_down.png": {2: [0, -96]},
+    "attack_up.png": {2: [0, -138]},
+    "attack_side.png": {2: [64, -112]},
+    "cast_jab_down.png": {2: [32, -88]},
+    "cast_jab_up.png": {2: [-24, -134]},
+    "cast_jab_side.png": {2: [70, -118]},
+    "cast_sweep_down.png": {3: [-48, -110]},
+    "cast_sweep_up.png": {3: [-42, -132]},
+    "cast_sweep_side.png": {3: [62, -114]},
+    "cast_slam_down.png": {3: [0, -54]},
+    "cast_slam_up.png": {3: [0, -76]},
+    "cast_slam_side.png": {3: [46, -42]},
+    "dwarf/attack_down.png": {3: [0, -78]},
+    "dwarf/attack_up.png": {2: [0, -88]},
+    "dwarf/attack_side.png": {3: [72, -84]},
 }
 
 
@@ -222,13 +231,15 @@ def estimate_weapon_tip(img: Image.Image, fx0: int, fw: int, h: int, ax: float, 
 
 def is_attack_sheet(rel_path: str) -> bool:
     name = os.path.basename(rel_path).lower()
-    return name.startswith("atk_") or name.startswith("attack_")
+    return name.startswith("atk_") or name.startswith("attack_") or name.startswith("cast_")
 
 
 def infer_cols(rel_path: str, w: int, h: int) -> int:
     name = os.path.basename(rel_path).lower()
     if "idle" in name and w <= 300:
         return 1
+    if h > 0 and w >= h * 2 and w % h == 0 and (w // h) in (4, 5, 6, 8):
+        return w // h
     if w >= 512 and w % 4 == 0:
         return 4
     if w <= 300:

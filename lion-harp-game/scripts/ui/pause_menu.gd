@@ -16,6 +16,8 @@ var _left_scroll: ScrollContainer
 var _left_body: VBoxContainer
 var _right_scroll: ScrollContainer
 var _right_body: VBoxContainer
+var _build_icons_box: VBoxContainer
+var _attrs_box: HFlowContainer
 
 
 func _ready() -> void:
@@ -83,9 +85,16 @@ func _ready() -> void:
 	vb3.add_child(_right_scroll)
 	_right_body = VBoxContainer.new()
 	_right_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_right_body.add_theme_constant_override("separation", 4)
+	_right_body.add_theme_constant_override("separation", 6)
 	_right_scroll.add_child(_right_body)
-	_build_label = UIKit.label("", 14, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
+	_attrs_box = HFlowContainer.new()
+	_attrs_box.add_theme_constant_override("h_separation", 5)
+	_attrs_box.add_theme_constant_override("v_separation", 4)
+	_right_body.add_child(_attrs_box)
+	_build_icons_box = VBoxContainer.new()
+	_build_icons_box.add_theme_constant_override("separation", 4)
+	_right_body.add_child(_build_icons_box)
+	_build_label = UIKit.label("", 13, UIKit.C_TEXT, HORIZONTAL_ALIGNMENT_LEFT, 0)
 	_build_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_right_body.add_child(_build_label)
 	visible = false
@@ -96,6 +105,7 @@ func open() -> void:
 	if _b_abandon != null:
 		_b_abandon.text = "Abandonar run (derrota)"
 	_controls_label.text = OptionsBuilder.controls_text()
+	_rebuild_visual_build()
 	_build_label.text = _build_sheet_text()
 	visible = true
 	UIKit.pop_in(_root)
@@ -103,6 +113,45 @@ func open() -> void:
 	UIKit.fit_modal_scroll.call_deferred(_right_scroll, _right_body, 430.0)
 	if _b_resume != null:
 		UIKit.safe_focus(_b_resume)
+
+
+func _rebuild_visual_build() -> void:
+	for c in _attrs_box.get_children():
+		c.queue_free()
+	for c in _build_icons_box.get_children():
+		c.queue_free()
+	var attr_keys: Array = ["INT", "WIS", "CHA", "CON"] if RunData.hero_type == "mage" else (["DEX", "FOR", "WIS", "CON"] if RunData.hero_type == "rogue" else (["FOR", "CON", "WIS", "DEX"] if RunData.hero_type == "paladin" else (["WIS", "CHA", "CON", "FOR"] if RunData.hero_type == "cleric" else ["FOR", "DEX", "CON"])))
+	for ak in attr_keys:
+		var val: int = RunData.get_attribute(ak)
+		var col: Color = UIKit.C_GOLD if val >= 20 else (UIKit.C_WARM if val >= 15 else UIKit.C_TEXT)
+		var border: Color = UIKit.C_GOLD if val >= 20 else (UIKit.C_WARM if val >= 15 else Color(UIKit.C_BRASS.r, UIKit.C_BRASS.g, UIKit.C_BRASS.b, 0.55))
+		var p := PanelContainer.new()
+		p.add_theme_stylebox_override("panel", UIKit.pill_box(Color(0.10, 0.08, 0.068, 0.94), border, 7, 2))
+		p.add_child(UIKit.label("%s %d/20%s" % [ak, val, " ★" if val >= 20 else ""], 11, col, HORIZONTAL_ALIGNMENT_CENTER, 1))
+		_attrs_box.add_child(p)
+	for i in range(RunData.MAX_WEAPON_SLOTS):
+		var w: WeaponData = RunData.get_weapon(i)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var med := UIKit.icon_medallion(UIKit.weapon_icon_tex(w) if w != null else null, 24, UIKit.C_BRASS, 3, Color(0.075, 0.06, 0.052, 0.94))
+		row.add_child(med)
+		var txt: String = "[%d] —" % (i + 1)
+		var col_w: Color = UIKit.C_MUTED
+		if w != null:
+			col_w = UIKit.C_TEXT
+			var inf: Dictionary = RunData.get_infusion(i)
+			var inf_text: String = ""
+			if not inf.is_empty():
+				var lv: int = int(inf["level"])
+				inf_text = " (%s %s)" % [RunData.ELEMENT_NAMES.get(inf["element"], inf["element"]), ["", "I", "II", "III"][clampi(lv, 0, 3)]]
+				col_w = RunData.ELEMENT_COLORS.get(String(inf["element"]), UIKit.C_TEXT)
+			txt = "[%d] %s%s" % [i + 1, w.weapon_name, inf_text]
+		var wl := UIKit.label(txt, 12, col_w, HORIZONTAL_ALIGNMENT_LEFT, 1)
+		wl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		wl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		wl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(wl)
+		_build_icons_box.add_child(row)
 
 
 func _build_sheet_text() -> String:

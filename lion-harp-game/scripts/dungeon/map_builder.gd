@@ -107,6 +107,18 @@ static func wall_block(ysort_parent: Node, rect: Rect2, top_tex: Texture2D, face
 	ao.z_as_relative = false
 	root.add_child(ao)
 
+	var wall_sh := Polygon2D.new()
+	wall_sh.polygon = PackedVector2Array([
+		Vector2(-10, 0),
+		Vector2(rect.size.x, 0),
+		Vector2(rect.size.x + 12, 22),
+		Vector2(2, 22),
+	])
+	wall_sh.color = Color(0.03, 0.02, 0.06, 0.24)
+	wall_sh.z_index = -3
+	wall_sh.z_as_relative = false
+	root.add_child(wall_sh)
+
 	var top_rect := Rect2(Vector2(0, -rect.size.y - face_h * 0.5), Vector2(rect.size.x, rect.size.y))
 	var top: Sprite2D = tiled_lit(root, top_tex, top_rect, top_mod, 0, 2.2)
 	top.z_as_relative = true
@@ -143,9 +155,17 @@ static func prop(ysort_parent: Node, pos: Vector2, texture: Texture2D, scale: fl
 	s.position = pos
 	ysort_parent.add_child(s)
 	if solid_radius > 0.0:
-		var sh: Sprite2D = EnvUtil.make_shadow(solid_radius * 1.35 / scale, 0.48)
+		var safe_s: float = maxf(scale, 0.01)
+		if texture != null:
+			var cs: Sprite2D = EnvUtil.make_prop_cast_shadow(texture, 1.0, 0.5, 0.36)
+			if cs != null:
+				cs.show_behind_parent = true
+				cs.position = Vector2(-11.0 / safe_s, 4.0 / safe_s)
+				cs.scale = Vector2(1.04, 0.46)
+				s.add_child(cs)
+		var sh: Sprite2D = EnvUtil.make_shadow(solid_radius * 1.35 / safe_s, 0.48)
 		s.add_child(sh)
-		solid_circle(s, Vector2.ZERO, solid_radius / scale)
+		solid_circle(s, Vector2.ZERO, solid_radius / safe_s)
 	if cast_shadow and solid_radius > 0.0:
 		var occ := LightOccluder2D.new()
 		var poly := OccluderPolygon2D.new()
