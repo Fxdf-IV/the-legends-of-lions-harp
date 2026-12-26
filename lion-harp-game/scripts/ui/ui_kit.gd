@@ -136,13 +136,14 @@ static func weapon_icon_tex(weapon: WeaponData) -> Texture2D:
 			1: "weapon_axe",
 			2: "weapon_spear",
 			3: "weapon_bow",
-			4: "weapon_crossbow",
-			5: "weapon_dagger",
+			4: "weapon_light_crossbow",
+			5: "weapon_twin_daggers",
 			6: "weapon_mace",
 			7: "weapon_hammer",
 			8: "weapon_staff",
 			9: "weapon_tome",
 			10: "weapon_orb",
+			11: "weapon_throwing_knives",
 		}
 		wkey = String(wtex_map.get(int(weapon.weapon_type), "weapon_sword"))
 		if RunData.hero_type == "cleric":

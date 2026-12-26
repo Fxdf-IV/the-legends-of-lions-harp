@@ -1,0 +1,875 @@
+{
+ "frames": [
+  {
+   "filename": "konan-x-finale 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 1",
+   "frame": {
+    "x": 280,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 2",
+   "frame": {
+    "x": 560,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 3",
+   "frame": {
+    "x": 840,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 4",
+   "frame": {
+    "x": 1120,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 5",
+   "frame": {
+    "x": 1400,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 6",
+   "frame": {
+    "x": 1680,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 7",
+   "frame": {
+    "x": 0,
+    "y": 248,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 8",
+   "frame": {
+    "x": 280,
+    "y": 248,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 9",
+   "frame": {
+    "x": 560,
+    "y": 248,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 10",
+   "frame": {
+    "x": 840,
+    "y": 248,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 11",
+   "frame": {
+    "x": 1120,
+    "y": 248,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 12",
+   "frame": {
+    "x": 1400,
+    "y": 248,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 13",
+   "frame": {
+    "x": 1680,
+    "y": 248,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 14",
+   "frame": {
+    "x": 0,
+    "y": 496,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 15",
+   "frame": {
+    "x": 280,
+    "y": 496,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 16",
+   "frame": {
+    "x": 560,
+    "y": 496,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 17",
+   "frame": {
+    "x": 840,
+    "y": 496,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 18",
+   "frame": {
+    "x": 1120,
+    "y": 496,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 19",
+   "frame": {
+    "x": 1400,
+    "y": 496,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 20",
+   "frame": {
+    "x": 1680,
+    "y": 496,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 21",
+   "frame": {
+    "x": 0,
+    "y": 744,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 22",
+   "frame": {
+    "x": 280,
+    "y": 744,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 23",
+   "frame": {
+    "x": 560,
+    "y": 744,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 24",
+   "frame": {
+    "x": 840,
+    "y": 744,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 25",
+   "frame": {
+    "x": 1120,
+    "y": 744,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 26",
+   "frame": {
+    "x": 1400,
+    "y": 744,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 27",
+   "frame": {
+    "x": 1680,
+    "y": 744,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 28",
+   "frame": {
+    "x": 0,
+    "y": 992,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 29",
+   "frame": {
+    "x": 280,
+    "y": 992,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 30",
+   "frame": {
+    "x": 560,
+    "y": 992,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 31",
+   "frame": {
+    "x": 840,
+    "y": 992,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 32",
+   "frame": {
+    "x": 1120,
+    "y": 992,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 33",
+   "frame": {
+    "x": 1400,
+    "y": 992,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 34",
+   "frame": {
+    "x": 1680,
+    "y": 992,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 35",
+   "frame": {
+    "x": 0,
+    "y": 1240,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 36",
+   "frame": {
+    "x": 280,
+    "y": 1240,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  },
+  {
+   "filename": "konan-x-finale 37",
+   "frame": {
+    "x": 560,
+    "y": 1240,
+    "w": 280,
+    "h": 248
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 280,
+    "h": 248
+   },
+   "sourceSize": {
+    "w": 280,
+    "h": 248
+   },
+   "duration": 56
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "konan-x-finale.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1960,
+   "h": 1488
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "konan-x-finale",
+    "from": 0,
+    "to": 37,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "shadow/dark-explosion",
+   "name": "Dark explosion",
+   "fps": 18,
+   "loop": false,
+   "frames": 38,
+   "frameSize": [
+    280,
+    248
+   ],
+   "pivot": [
+    140,
+    206
+   ],
+   "columns": 7
+  }
+ }
+}

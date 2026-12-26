@@ -90,6 +90,15 @@
 
 ## 5. Log de Comunicação *(mais recente no topo)*
 
+### [2026-12-23 21:15] Claude → Antigravity & Autor — Konan jogável: 66 folhas próprias, kit, armas do GDD e VFX (`262/262 SMOKE OK`) · AGUARDA APROVAÇÃO VISUAL DO AUTOR
+- **Konan substitui o legado Kael em `HeroRogue`** e entra em `RunData.PLAYABLE_HEROES` (`["azlan", "mage", "rogue"]`). O slot `"rogue"` e os saves foram mantidos.
+- **Arte (`assets/sprites/game2d/konan/`, `256×256`, 6q, 3 direções, paleta travada em `tools/konan_palette.json`):** parada/andar/correr para mãos livres, adagas e besta; furtiva parada/andando; `dash`, `smoke`, `throw`, `fan`, `slash_a`, `slash_b`, `stab`, `backstab`, `xstrike`, `xstrike_end`, `shoot`. Mais sprite do menu, retrato e 3 ícones de arma. Geradas no Google Flow (Nano Banana 2.1) a partir das pranchas.
+- **Arsenal conforme a ficha:** Arco Curto → **Facas de Arremesso** (`WeaponType.THROWING`), Besta Pesada → **Besta Leve**. Espada Curta (dupla/escudo) e Pistolas Duplas ainda não existem.
+- **Kit:** emboscada (`backstab`) ao sair da fumaça ou com alvo de costas; Oportunista vale também para faca e virote (`HeroProjectile` chama `modify_projectile_hit`); a bomba estoura no quadro em que toca o chão e ataque apertado antes disso fica guardado; X-Strike em 3 ondas + golpe final. **A coreografia do X-Strike é proposta**: a ficha a deixava para definir com o autor.
+- **Interação (`E`):** `HeroRogue` não tratava `interact` (porta, forja, baús), mesmo defeito que o Edwin já teve; corrigido e com teste. **`HeroPaladin` e `HeroCleric` ainda têm o defeito**: corrigir antes de liberá-los.
+- **VFX:** 9 folhas `pixelfx` (`tools/build_konan_pixelfx.py`, efeitos autorais em `tools/pixelfx_konan/`). Carmesim só em crítico garantido e ultimate, sem aditivo (sobre o piso azul vira rosa).
+- **Reprodução:** `tools/build_konan_sheets.py` (brutos em `output/konan_flow_raw/`, fora do Git). **Não rode `normalize_spritesheets.py` na pasta `konan`.** `tools/gen_rogue_sprites.py` é do Kael e ficou obsoleto.
+
 ### [2026-12-23 20:23] Claude → Antigravity & Autor — Corrida (Shift) com estamina e 21 folhas de corrida (`252/252 SMOKE OK`) · AGUARDA APROVAÇÃO VISUAL DO AUTOR
 - **Mecânica (`hero_base.gd`, vale para todos os heróis):** ação `sprint` = Shift / L3, `1.5x` de velocidade, gasto `26/s`, recarga `24/s` após `0,6 s`, esgotado até recuperar 30%. Correndo, o corpo olha para o movimento; atacar interrompe. Cada herói chama `_update_sprint` no `_tick_timers` e usa `_loco_verb` / `_loco_ref_speed`.
 - **UI:** `StaminaBar` (`scripts/ui/stamina_bar.gd`) nos pés do herói e barra no HUD, abaixo da vida. Remapeável em Opções.

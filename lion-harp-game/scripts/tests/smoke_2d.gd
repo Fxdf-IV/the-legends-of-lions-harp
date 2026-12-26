@@ -157,7 +157,7 @@ func _run() -> void:
 	check(tavern.hero is HeroMage, "Quarto do Herói alterna para Edwin (HeroMage) ao vivo")
 	tavern.select_hero("rogue")
 	await frames(2)
-	check(tavern.hero is HeroRogue, "Quarto do Herói alterna para Kael (HeroRogue) ao vivo")
+	check(tavern.hero is HeroRogue, "Quarto do Herói alterna para Konan (HeroRogue) ao vivo")
 	tavern.select_hero("paladin")
 	await frames(2)
 	check(tavern.hero is HeroPaladin, "Quarto do Herói alterna para Aldric (HeroPaladin) ao vivo")
@@ -268,7 +268,7 @@ func _run() -> void:
 	await _demo_04_and_stress_run()
 	print("== Demo 0.8 (2º Herói Lyra, Inimigos 4-quadros & Telemetria de Balanceamento)")
 	await _mage_run()
-	print("== Demo 0.9 (3º Herói Kael/Rogue, Stealth, Caravana & AzlanAnimData)")
+	print("== Demo 0.9 (3º Herói Konan/Rogue, Stealth, Caravana & AzlanAnimData)")
 	await _rogue_run()
 	print("== Demo 1.0 (4º Herói Aldric/Paladino, Escudo, 3 Biomas & Portal de Desafio)")
 	await _paladin_run()
@@ -1295,10 +1295,10 @@ func _rogue_run() -> void:
 	SaveManager.data["caravan_buff"] = "extra_reroll"
 	SaveManager.save_game()
 	var d: Node = await _make_dungeon()
-	check(d.hero is HeroRogue, "Dungeon instancia 3º herói Kael (HeroRogue)")
+	check(d.hero is HeroRogue, "Dungeon instancia 3º herói Konan (HeroRogue)")
 	var rogue: HeroRogue = d.hero as HeroRogue
 	var start_w: WeaponData = RunData.get_active_weapon()
-	check(start_w != null and start_w.weapon_name == "Adagas Duplas" and RunData.rerolls_left >= 3, "Kael inicia com Adagas Duplas e consome buff da Caravana (+2 Rerolls)")
+	check(start_w != null and start_w.weapon_name == "Adagas Duplas" and RunData.rerolls_left >= 3, "Konan inicia com Adagas Duplas e consome buff da Caravana (+2 Rerolls)")
 	_pick_choice(d, 0) # Passo de Sombra II
 	check(rogue.dash_charges == 2 and rogue.get_max_dash_charges() == 2, "Passo de Sombra inicia com 2 cargas")
 
@@ -1310,7 +1310,7 @@ func _rogue_run() -> void:
 	var e1: Enemy = d.spawn_enemy("common", rogue.global_position + Vector2(65, 0))
 	await frames(14)
 	rogue._try_active()
-	check(rogue.is_stealthed(), "Bomba de Fumaça ativa Stealth no Rogue")
+	check(rogue.is_stealthed(), "Bomba de Fumaça deixa a Konan furtiva")
 	await frames(4)
 	rogue.aim_locked = true
 	rogue.facing_angle = 0.0
@@ -1321,24 +1321,134 @@ func _rogue_run() -> void:
 		rogue._iframes = 5.0
 		await get_tree().physics_frame
 
+	check(not rogue.is_stealthed(), "Atacar encerra a furtividade da Konan")
+	await _konan_checks(d, rogue)
+
 	RunData.ultimate_charge = 100.0
 	rogue._try_ultimate()
-	check(rogue.is_ultimate_active() and rogue.is_invulnerable(), "X-Strike torna Kael inalvejável durante a ultimate")
+	check(rogue.is_ultimate_active() and rogue.is_invulnerable(), "X-Strike torna Konan inalvejável durante a ultimate")
 	for _u in range(30):
 		await get_tree().physics_frame
 
 	var offers_r: Array = LevelUpSystem.generate_offers()
 	var has_rogue_w := false
 	for off in offers_r:
-		if String(off.get("kind", "")) == "weapon" and "Arco" in String(off.get("title", "")):
+		if String(off.get("kind", "")) == "weapon" and "Facas" in String(off.get("title", "")):
 			has_rogue_w = true
-	check(has_rogue_w, "LevelUpSystem oferece Arco Curto para Kael")
+	check(has_rogue_w, "LevelUpSystem oferece Facas de Arremesso para Konan")
 	check(AzlanAnimData.IMPACT_FRAME.has("sword_atk_h"), "AzlanAnimData centraliza perfis de animação extraídos de HeroAzlan")
 
 	SaveManager.data["selected_hero"] = "azlan"
 	get_tree().paused = false
 	d.queue_free()
 	await frames(5)
+
+
+func _konan_checks(d: Node, k: HeroRogue) -> void:
+	# Toda animação tem folha própria de 6 quadros nas 3 direções (nada de cair no idle)
+	var missing: Array[String] = []
+	var fams: Array = KonanAnimData.LOCO_FPS.keys() + KonanAnimData.ACTIONS
+	for fam in fams:
+		for dir in KonanAnimData.DIRS:
+			var n: String = "%s_%s" % [fam, dir]
+			if not ResourceLoader.exists(KonanAnimData.SHEET_DIR + n + ".png") or k._sprite.sprite_frames.get_frame_count(n) != 6:
+				missing.append(n)
+	check(missing.is_empty(), "Konan tem as %d folhas próprias de 6 quadros%s" % [fams.size() * 3, "" if missing.is_empty() else " — faltam " + str(missing)])
+
+	# Cada passo do combo das 3 armas aponta para uma folha existente
+	var combo_ok := true
+	for wp in [RunData.WEAPON_DAGGER, RunData.WEAPON_KNIVES, RunData.WEAPON_CROSSBOW]:
+		var w: WeaponData = load(wp)
+		for mv in w.combo_moves:
+			combo_ok = combo_ok and KonanAnimData.ACTIONS.has(mv.body_animation) and KonanAnimData.attack_anim(mv, w, false) == mv.body_animation
+	check(combo_ok, "Todos os golpes de adaga, faca e besta usam folha própria da Konan")
+	check(
+		KonanAnimData.loco_prefix(load(RunData.WEAPON_DAGGER), false, false) == "dagger_"
+		and KonanAnimData.loco_prefix(load(RunData.WEAPON_CROSSBOW), false, false) == "xbow_"
+		and KonanAnimData.loco_prefix(load(RunData.WEAPON_KNIVES), false, false) == ""
+		and KonanAnimData.loco_prefix(load(RunData.WEAPON_DAGGER), true, false) == "stealth_",
+		"A pose de andar segue a arma na mão e a furtividade"
+	)
+
+	# Oportunista: pelas costas crita, de frente com HP parcial não
+	var e: Enemy = d.spawn_enemy("common", k.global_position + Vector2(50, 0))
+	await frames(3)
+	e.hp = e.max_hp * 0.5
+	e._facing_vec = Vector2.RIGHT
+	var back: bool = k._is_opportunist_crit(e, false)
+	e._facing_vec = Vector2.LEFT
+	var front: bool = k._is_opportunist_crit(e, false)
+	check(back and not front, "Oportunista garante crítico só pelas costas (HP parcial)")
+	e._facing_vec = Vector2.RIGHT
+	var mod: Dictionary = k.modify_projectile_hit(e, 10.0, false, false)
+	check(bool(mod["crit"]) and float(mod["damage"]) >= 20.0, "Faca e virote também acertam pelas costas")
+
+	# O disparo sai da mão mas segue a linha da mira: acerta quem está exatamente na direção apontada
+	var missed: Array[String] = []
+	var old_slot: int = RunData.active_slot
+	for wp in [RunData.WEAPON_KNIVES, RunData.WEAPON_CROSSBOW]:
+		for dv in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+			var w: WeaponData = load(wp)
+			e.position = k.global_position + dv * 110.0
+			e.hp = e.max_hp * 0.5
+			var hp0: float = e.hp
+			k._cancel_attack()
+			k._update_direction_25d(dv, true, true)
+			k._atk_anim = "throw" if wp == RunData.WEAPON_KNIVES else "shoot"
+			k._launch_projectiles(k.get_parent(), w, 0, 1.0, false, false, dv, Color.WHITE)
+			for _i in range(16):
+				e.position = k.global_position + dv * 110.0
+				await get_tree().physics_frame
+			if is_instance_valid(e) and e.hp >= hp0:
+				missed.append("%s %s" % [w.display_name if "display_name" in w else wp, dv])
+	RunData.active_slot = old_slot
+	check(missed.is_empty(), "Faca e virote acertam o alvo na linha da mira nas 4 direções%s" % ("" if missed.is_empty() else " — erraram " + str(missed)))
+
+	# Porta, forja, altar e baús: a tecla de interagir tem de responder com e sem combate liberado
+	var mock_scr := GDScript.new()
+	mock_scr.source_code = "extends Node2D\nvar interact_radius: float = 90.0\nvar calls: int = 0\nfunc can_interact() -> bool:\n\treturn true\nfunc interact(_h: Node) -> void:\n\tcalls += 1\n"
+	mock_scr.reload()
+	var mock: Node2D = mock_scr.new()
+	mock.add_to_group("interactable")
+	d.add_child(mock)
+	mock.global_position = k.global_position
+	var ev := InputEventAction.new()
+	ev.action = "interact"
+	ev.pressed = true
+	for ce in [false, true]:
+		k.combat_enabled = ce
+		k._update_interactable()
+		k._unhandled_input(ev)
+	check(int(mock.get("calls")) == 2, "Konan aciona interação ('E') com e sem combate (porta da dungeon, forja, baús)")
+	k.current_interactable = null
+	mock.remove_from_group("interactable")
+	mock.queue_free()
+
+	# Saindo da fumaça, a adaga vira execução
+	k._cancel_attack()
+	k.state = HeroBase.HeroState.IDLE
+	k.stealth_time = 1.0
+	k._try_attack()
+	check(k._atk_anim == "backstab", "Primeiro golpe saindo da fumaça é a execução pelas costas")
+	k._cancel_attack()
+	k.state = HeroBase.HeroState.IDLE
+	k.stealth_time = 0.0
+
+	# Bomba: o estouro vem no quadro em que a esfera toca o chão, uma vez só
+	e.position = k.global_position + Vector2(60, 0)
+	e.hp = e.max_hp
+	var hp0: float = e.hp
+	k.active_cd = 0.0
+	k._try_active()
+	var held: bool = e.hp == hp0
+	for _i in range(24):
+		k._iframes = 5.0
+		await get_tree().physics_frame
+	check(held and (not is_instance_valid(e) or e.dead or e.hp < hp0) and k._skill_popped, "Bomba de Fumaça estoura junto com o arremesso, não antes")
+	k.stealth_time = 0.0
+	if is_instance_valid(e) and not e.dead:
+		e.take_hit(99999.0, {})
+	await frames(2)
 
 
 func _paladin_run() -> void:
@@ -1760,7 +1870,7 @@ func _balance_telemetry_check() -> void:
 	var paths: Array = [
 		RunData.WEAPON_SWORD, RunData.WEAPON_AXE, RunData.WEAPON_SPEAR,
 		RunData.WEAPON_STAFF, RunData.WEAPON_TOME, RunData.WEAPON_ORB,
-		RunData.WEAPON_DAGGER, RunData.WEAPON_BOW, RunData.WEAPON_CROSSBOW,
+		RunData.WEAPON_DAGGER, RunData.WEAPON_KNIVES, RunData.WEAPON_CROSSBOW,
 		RunData.WEAPON_MACE, RunData.WEAPON_HAMMER, RunData.WEAPON_BASTION_SPEAR,
 		RunData.WEAPON_SACRED_FLAME, RunData.WEAPON_GUIDING_BOLT, RunData.WEAPON_RADIANT_MACE,
 		RunData.SPELL_FLAME_DART, RunData.SPELL_ARCANE_MISSILE, RunData.SPELL_CHROMATIC_ORB,

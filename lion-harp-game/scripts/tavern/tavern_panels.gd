@@ -352,7 +352,7 @@ static func _populate_compendium_tab(list_vb: VBoxContainer) -> void:
 	var arsenal_notes: Dictionary = {
 		"azlan": "FOR/DEX · Espada Longa, Machado Pesado, Lança",
 		"mage": "INT/WIS · 8 Magias Arcanas",
-		"rogue": "DEX/FOR · Adagas Duplas, Arco Curto, Besta Pesada",
+		"rogue": "DEX/FOR · Adagas Duplas, Facas de Arremesso, Besta Leve",
 		"paladin": "FOR/CON · Maça Sagrada, Martelo da Aurora, Lança do Bastião",
 		"cleric": "WIS/CHA · Chama Sagrada, Raio Guiado, Maça do Oráculo",
 	}
@@ -439,7 +439,7 @@ static func _build_hero_room_panel(tavern: Node, box: VBoxContainer) -> void:
 	var heroes: Array = [
 		["azlan", "Azlan — Leonino Fighter", "FOR / DEX · Espada, Machado, Lança · Passo do Predador · Forma Bestial", "azlan_portrait.png"],
 		["mage", "Edwin — Mago de Magia Selvagem", "INT / WIS · 8 Magias Arcanas · Blink Arcano · Surto de Magia Selvagem", "edwin_portrait.png"],
-		["rogue", "Kael — Assassino de Sombras", "DEX / FOR · Adagas, Arco, Besta · Passo de Sombra (2×) · X-Strike", "rogue.png"],
+		["rogue", "Konan — Elfa Assassina de Sombras", "DEX / FOR · Adagas, Facas, Besta Leve · Passo de Sombra (2×) · X-Strike", "konan_portrait.png"],
 		["paladin", "Aldric — Bastião Sagrado", "FOR / CON · Maça, Martelo, Lança · Investida de Escudo · Santuário Inviolável", "paladin.png"],
 		["cleric", "Elara — Oráculo de Luz", "WIS / CHA · Chama Sagrada, Raio Guiado, Maça · Passo Etéreo · Intervenção Divina", "cleric.png"],
 	]
