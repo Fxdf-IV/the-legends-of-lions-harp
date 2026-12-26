@@ -304,8 +304,11 @@ func _ready() -> void:
 		if _tex_portrait_raged == null:
 			_tex_portrait_raged = load(HeroAzlan.SPRITE_DIR + "azlan_raged.png")
 	else:
-		var portrait_file: String = "mage.png" if RunData.hero_type == "mage" else ("rogue.png" if RunData.hero_type == "rogue" else ("paladin.png" if RunData.hero_type == "paladin" else "cleric.png"))
-		if RunData.hero_type == "mage" and UIKit.ui_tex("edwin_portrait.png") != null:
+		var portrait_file: String = "mage.png" if RunData.hero_type == "mage" else ("konan.png" if RunData.hero_type == "rogue" else ("paladin.png" if RunData.hero_type == "paladin" else "cleric.png"))
+		if RunData.hero_type == "rogue" and UIKit.ui_tex("konan_portrait.png") != null:
+			_tex_portrait_normal = UIKit.ui_tex("konan_portrait.png")
+			_tex_portrait_raged = _tex_portrait_normal
+		elif RunData.hero_type == "mage" and UIKit.ui_tex("edwin_portrait.png") != null:
 			_tex_portrait_normal = UIKit.ui_tex("edwin_portrait.png")
 			_tex_portrait_raged = UIKit.ui_tex("edwin_portrait_dwarf.png") if UIKit.ui_tex("edwin_portrait_dwarf.png") != null else _tex_portrait_normal
 		else:
@@ -445,7 +448,7 @@ func _build() -> void:
 	var flow_b := _make_badge_pill(pills_flow, "star", "MANA 0/5", Color(0.08, 0.16, 0.26, 0.94), Color(0.45, 0.92, 1.0), Color(0.55, 0.94, 1.0))
 	_flow_pill = flow_b.pill
 	_flow_label = flow_b.label
-	_stealth_pill = _make_badge_pill(pills_flow, "dash", "STEALTH", Color(0.06, 0.22, 0.16, 0.94), Color(0.45, 0.95, 0.72), Color(0.55, 0.98, 0.76)).pill
+	_stealth_pill = _make_badge_pill(pills_flow, "dash", "FURTIVA", Color(0.09, 0.10, 0.13, 0.94), Color(0.61, 0.64, 0.69), Color(0.93, 0.95, 0.97)).pill
 	var chal_b := _make_badge_pill(pills_flow, "star", "DESAFIO", Color(0.18, 0.08, 0.26, 0.94), Color(0.88, 0.56, 1.0), Color(0.92, 0.68, 1.0))
 	_challenge_pill = chal_b.pill
 	_challenge_label = chal_b.label

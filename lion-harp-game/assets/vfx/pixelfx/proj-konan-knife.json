@@ -1,0 +1,435 @@
+{
+ "frames": [
+  {
+   "filename": "proj-konan-knife 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 1",
+   "frame": {
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 2",
+   "frame": {
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 3",
+   "frame": {
+    "x": 0,
+    "y": 32,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 4",
+   "frame": {
+    "x": 96,
+    "y": 32,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 5",
+   "frame": {
+    "x": 192,
+    "y": 32,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 6",
+   "frame": {
+    "x": 0,
+    "y": 64,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 7",
+   "frame": {
+    "x": 96,
+    "y": 64,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 8",
+   "frame": {
+    "x": 192,
+    "y": 64,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 9",
+   "frame": {
+    "x": 0,
+    "y": 96,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 10",
+   "frame": {
+    "x": 96,
+    "y": 96,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 11",
+   "frame": {
+    "x": 192,
+    "y": 96,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 12",
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 13",
+   "frame": {
+    "x": 96,
+    "y": 128,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 14",
+   "frame": {
+    "x": 192,
+    "y": 128,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 15",
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 16",
+   "frame": {
+    "x": 96,
+    "y": 160,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  },
+  {
+   "filename": "proj-konan-knife 17",
+   "frame": {
+    "x": 192,
+    "y": 160,
+    "w": 96,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 96,
+    "h": 32
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "proj-konan-knife.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 288,
+   "h": 192
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "proj-konan-knife",
+    "from": 0,
+    "to": 17,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "projectiles/konan-knife",
+   "name": "Konan knife",
+   "fps": 30,
+   "loop": true,
+   "frames": 18,
+   "frameSize": [
+    96,
+    32
+   ],
+   "pivot": [
+    78,
+    16
+   ],
+   "columns": 3
+  }
+ }
+}

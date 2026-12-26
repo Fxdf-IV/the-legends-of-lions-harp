@@ -1,6 +1,6 @@
 # Guia Oficial de Design de Personagem — Herói #03: KONAN
 
-> **Status (23/12/2026):** Concept art oficial (**3 pranchas**) e identidade visual canônica de **Konan** (*Elfa Assassina de Sombras* · slot `"rogue"` no GDD) **definidas junto ao autor**. Spritesheets HD-2D, substituição do placeholder legado *Kael* em `HeroRogue` e o design/animação especial da Ultimate **`X-Strike`** ficam para etapa futura dedicada (`RunData.PLAYABLE_HEROES` mantém `["azlan", "mage"]`).  
+> **Status (23/12/2026):** Concept art oficial (**3 pranchas**) e identidade visual canônica de **Konan** (*Elfa Assassina de Sombras* · slot `"rogue"` no GDD) **definidas junto ao autor**. Spritesheets HD-2D e kit **implementados** em `HeroRogue` (`RunData.PLAYABLE_HEROES = ["azlan", "mage", "rogue"]`), aguardando aprovação visual do autor — inclusive a coreografia proposta para a Ultimate **`X-Strike`**.  
 > **Padrão Visual Base:** segue a estrutura, traço e acabamento de [`GUIA_DESIGN_PERSONAGENS.md`](../GUIA_DESIGN_PERSONAGENS.md), em total consistência com **Azlan** ([`../referencias/azlan/`](../referencias/azlan/)) e **Edwin** ([`heroi_02_edwin.md`](heroi_02_edwin.md)).  
 > **Escopo:** Anatomia, proporções, estilo de renderização, paleta monocromática escura, postura furtiva (*Bomba de Fumaça*) e resumo do kit de *Rogue* **sem armas empunhadas** — o arsenal de combate e a coreografia/animação especial de *X-Strike* serão definidos em etapas posteriores.
 
@@ -109,12 +109,12 @@ Por decisão explícita do autor, Konan veste **apenas tons escuros sem nenhuma 
 
 ## 4. Kit de Gameplay no GDD v3.0 (Referência Vigente)
 
-> **Nota:** Nenhuma alteração foi feita em `lion-harp-game/` nesta entrega. O código legado de `HeroRogue` (*Kael*) continua suspenso e será alinhado à **Konan** em etapa futura.
+> **Implementação (23/12/2026):** Konan está jogável em `HeroRogue` (`scripts/heroes/hero_rogue.gd`, `konan_anim_data.gd`, `scripts/vfx/konan_vfx.gd`), com 66 folhas próprias e **Adagas Duplas**, **Facas de Arremesso** e **Besta Leve**. Aguarda aprovação visual do autor; a coreografia atual do *X-Strike* (3 cortes em X + golpe final) é proposta.
 
 | Slot | Nome | Mecânica & Escalonamento (GDD v3.0 §4.2 / §5.3) |
 |---|---|---|
 | **Atributos** | **Primários: `DEX` / `FOR`** | `FOR ↑` · `DEX ↑↑↑` · `CON —` · `INT —` · `WIS ↑` · `CHA —` |
-| **Arsenal (GDD §6.2)** | **6 Armas de `DEX` (3 slots em run)** | *Melee:* **Adagas Duplas**, **Espada Curta Dupla**, **Espada Curta/Escudo** · *Médio alcance:* **Facas de Arremesso**, **Besta Leve**, **Pistolas Duplas** *(divergência a conciliar futuramente: o código legado usava Arco Curto e Besta Pesada).* |
+| **Arsenal (GDD §6.2)** | **6 Armas de `DEX` (3 slots em run)** | *Melee:* **Adagas Duplas**, **Espada Curta Dupla**, **Espada Curta/Escudo** · *Médio alcance:* **Facas de Arremesso**, **Besta Leve**, **Pistolas Duplas** *(no jogo: Adagas Duplas, Facas de Arremesso e Besta Leve; as demais ainda não existem).* |
 | **Dash** | **Passo de Sombra** | Dash de longa distância com **2 cargas iniciais** (evolui até 3). Escala com `DEX` (distância e recarga). |
 | **Passiva** | **Oportunista** | **Crítico garantido** ao atacar **pelas costas** ou alvos com **HP cheio** (no código legado, também ao sair de *Stealth*). Escala com `+FOR; -DEX`. |
 | **Ativa** | **Bomba de Fumaça** | Dano em área + **invisibilidade (*Stealth*)** para Konan + lentidão/cegueira nos inimigos. Escala com `DEX`. |
