@@ -593,7 +593,7 @@ func select_hero(hero_id: String) -> void:
 		hero.queue_free()
 	hero = _spawn_selected_hero(pos)
 	hero.input_locked = was_locked
-	var hlabel: String = "Edwin (Mago Selvagem)" if hero_id == "mage" else ("Kael (Rogue)" if hero_id == "rogue" else ("Aldric (Paladino)" if hero_id == "paladin" else ("Elara (Clériga)" if hero_id == "cleric" else "Azlan (Leonino)")))
+	var hlabel: String = "Edwin (Mago Selvagem)" if hero_id == "mage" else ("Konan (Assassina)" if hero_id == "rogue" else ("Aldric (Paladino)" if hero_id == "paladin" else ("Elara (Clériga)" if hero_id == "cleric" else "Azlan (Leonino)")))
 	if _hero_badge_tex != null:
 		_hero_badge_tex.texture = _hero_portrait_tex(hero_id)
 	_show_hint("Herói selecionado: %s. Teste suas armas/skills no Boneco de Treino!" % hlabel)
@@ -604,6 +604,8 @@ func _hero_portrait_tex(hero_id: String) -> Texture2D:
 		var t_ed: Texture2D = UIKit.ui_tex("edwin_portrait.png")
 		if t_ed != null:
 			return t_ed
+	if hero_id == "rogue" and UIKit.ui_tex("konan_portrait.png") != null:
+		return UIKit.ui_tex("konan_portrait.png")
 	if hero_id == "azlan":
 		var t_az: Texture2D = UIKit.ui_tex("azlan_portrait.png")
 		if t_az != null:
@@ -778,7 +780,7 @@ func _talk_to_bard(_h: Node) -> void:
 	var cur_h: String = String(SaveManager.data.get("selected_hero", "azlan"))
 	var line: String
 	if cur_h == "rogue":
-		line = "Orfeo: Passos silenciosos nas sombras, Kael! Já compus baladas sobre suas adagas."
+		line = "Orfeo: Nem ouvi você entrar, Konan! Já compus uma balada sobre suas adagas — bem baixinha."
 	elif cur_h == "mage":
 		line = "Orfeo: As cordas da Harpa vibram com a Magia Selvagem de Edwin — só espero que ele não encolha no salão!"
 	elif cur_h == "paladin":

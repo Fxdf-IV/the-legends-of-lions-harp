@@ -8,7 +8,7 @@ const HERO_ORDER: Array[String] = ["azlan", "mage", "rogue", "paladin", "cleric"
 const HERO_KIT_SUMMARY: Dictionary = {
 	"azlan": "FOR / DEX · Espada, Machado e Lança · Forma Bestial",
 	"mage": "INT / WIS · 8 Magias Arcanas · Surto Selvagem",
-	"rogue": "DEX / FOR · Adagas, Arco e Besta · Passo de Sombra",
+	"rogue": "DEX / FOR · Adagas, Facas e Besta Leve · Passo de Sombra",
 	"paladin": "FOR / CON · Maça, Martelo e Lança · Santuário",
 	"cleric": "WIS / CHA · Chama Sagrada e Maça · Intervenção",
 }
@@ -536,7 +536,7 @@ func _refresh_progress_ui() -> void:
 	if _btn_next_hero != null:
 		_btn_next_hero.visible = can_switch
 	if _azlan != null:
-		var hero_sprite_name: String = "edwin" if h_id == "mage" else h_id
+		var hero_sprite_name: String = "edwin" if h_id == "mage" else ("konan" if h_id == "rogue" else h_id)
 		var h_tex: Texture2D = load("res://assets/sprites/game2d/%s.png" % hero_sprite_name)
 		_azlan.texture = h_tex
 		var target_h: float = 326.0
@@ -547,14 +547,14 @@ func _refresh_progress_ui() -> void:
 		_azlan.pivot_offset = Vector2(140.0, target_h - 8.0)
 	var is_mage: bool = (h_id == "mage")
 	if _azlan_halo != null:
-		var h_rgb := Color(0.61, 0.43, 1.0) if is_mage else Color(1.0, 0.56, 0.22)
+		var h_rgb := Color(0.61, 0.43, 1.0) if is_mage else (Color(0.62, 0.68, 0.82) if h_id == "rogue" else Color(1.0, 0.56, 0.22))
 		_azlan_halo.modulate = Color(h_rgb.r, h_rgb.g, h_rgb.b, _azlan_halo.modulate.a)
 	if _azlan_mat != null:
-		_azlan_mat.set_shader_parameter("rim_color", Color(0.78, 0.65, 1.0, 0.44) if is_mage else Color(1.0, 0.62, 0.24, 0.42))
+		_azlan_mat.set_shader_parameter("rim_color", Color(0.78, 0.65, 1.0, 0.44) if is_mage else (Color(0.80, 0.84, 0.92, 0.42) if h_id == "rogue" else Color(1.0, 0.62, 0.24, 0.42)))
 	if _stage_embers != null and _stage_embers.color_ramp != null:
 		var ramp: Gradient = _stage_embers.color_ramp
-		var c_a := Color(0.78, 0.65, 1.0, 0.85) if is_mage else Color(1.0, 0.78, 0.35, 0.85)
-		var c_b := Color(0.43, 0.27, 0.72, 0.85) if is_mage else Color(1.0, 0.32, 0.10, 0.85)
+		var c_a := Color(0.78, 0.65, 1.0, 0.85) if is_mage else (Color(0.80, 0.84, 0.90, 0.70) if h_id == "rogue" else Color(1.0, 0.78, 0.35, 0.85))
+		var c_b := Color(0.43, 0.27, 0.72, 0.85) if is_mage else (Color(0.64, 0.22, 0.27, 0.80) if h_id == "rogue" else Color(1.0, 0.32, 0.10, 0.85))
 		if ramp.get_point_count() >= 4:
 			ramp.set_color(0, Color(c_a.r, c_a.g, c_a.b, 0.0))
 			ramp.set_color(1, c_a)

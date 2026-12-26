@@ -37,8 +37,8 @@ const EDWIN_SPELLS: Array = [
 	{"id": "chill_touch", "path": SPELL_CHILL_TOUCH, "title": "Toque Gelado", "desc": "Garra gélido-necrótica de contato que puxa alvos, aplica Lentidão e Vulnerável.", "color": Color(0.45, 0.92, 0.78)},
 ]
 const WEAPON_DAGGER: String = "res://resources/weapons/weapon_twin_daggers_data.tres"
-const WEAPON_BOW: String = "res://resources/weapons/weapon_short_bow_data.tres"
-const WEAPON_CROSSBOW: String = "res://resources/weapons/weapon_heavy_crossbow_data.tres"
+const WEAPON_KNIVES: String = "res://resources/weapons/weapon_throwing_knives_data.tres"
+const WEAPON_CROSSBOW: String = "res://resources/weapons/weapon_light_crossbow_data.tres"
 const WEAPON_MACE: String = "res://resources/weapons/weapon_holy_mace_data.tres"
 const WEAPON_HAMMER: String = "res://resources/weapons/weapon_dawn_hammer_data.tres"
 const WEAPON_BASTION_SPEAR: String = "res://resources/weapons/weapon_bastion_spear_data.tres"
@@ -55,8 +55,8 @@ const PROFICIENCIES: Dictionary = {
 	"tomes": {"name": "Grimório Proibido", "desc": "+15% de dano com Cone de Brasas, Fogueira Arcana e Toque Gelado por nível.", "max": 3, "weapon": 9, "hero": "mage"},
 	"orbs": {"name": "Ressonância Selvagem", "desc": "+15% de dano com Míssil Arcano e Orbe Cromático por nível.", "max": 3, "weapon": 10, "hero": "mage"},
 	"daggers": {"name": "Sombra Ligeira", "desc": "+15% de dano com Adagas Duplas por nível.", "max": 3, "weapon": 5},
-	"bows": {"name": "Mira Certeira", "desc": "+15% de dano com o Arco Curto por nível.", "max": 3, "weapon": 3},
-	"crossbows": {"name": "Virote Perfurante", "desc": "+15% de dano com a Besta Pesada por nível.", "max": 3, "weapon": 4},
+	"knives": {"name": "Mão Certeira", "desc": "+15% de dano com as Facas de Arremesso por nível.", "max": 3, "weapon": 11},
+	"crossbows": {"name": "Virote Perfurante", "desc": "+15% de dano com a Besta Leve por nível.", "max": 3, "weapon": 4},
 	"maces": {"name": "Devoto da Luz", "desc": "+15% de dano com a Maça Sagrada por nível.", "max": 3, "weapon": 6, "hero": "paladin"},
 	"hammers": {"name": "Impacto da Aurora", "desc": "+15% de dano com o Martelo da Aurora por nível.", "max": 3, "weapon": 7},
 	"bastion_spears": {"name": "Falange Sagrada", "desc": "+15% de dano com a Lança do Bastião por nível.", "max": 3, "weapon": 2, "hero": "paladin"},
@@ -119,7 +119,7 @@ const LEVEL_MILESTONES: Dictionary = {
 const HERO_META: Dictionary = {
 	"azlan": {"name": "Azlan", "title": "Leonino Fighter", "dash": "Passo do Predador", "passive": "Maestria de Troca", "active": "Ponteiro de Ferro", "ult": "Desafiando a Morte", "portrait": "azlan.png"},
 	"mage": {"name": "Edwin", "title": "Mago de Magia Selvagem", "dash": "Blink Arcano", "passive": "Fluxo Arcano", "active": "Onda de Choque", "ult": "Surto de Magia Selvagem", "portrait": "edwin_portrait.png"},
-	"rogue": {"name": "Kael", "title": "Assassino de Sombras", "dash": "Passo de Sombra", "passive": "Oportunista", "active": "Bomba de Fumaça", "ult": "X-Strike", "portrait": "rogue.png"},
+	"rogue": {"name": "Konan", "title": "Elfa Assassina de Sombras", "dash": "Passo de Sombra", "passive": "Oportunista", "active": "Bomba de Fumaça", "ult": "X-Strike", "portrait": "konan_portrait.png"},
 	"paladin": {"name": "Aldric", "title": "Bastião Sagrado", "dash": "Investida de Escudo", "passive": "Aura Retributiva", "active": "Julgamento", "ult": "Santuário Inviolável", "portrait": "paladin.png"},
 	"cleric": {"name": "Elara", "title": "Oráculo de Luz", "dash": "Passo Etéreo", "passive": "Conduíte Divino", "active": "Chama Guia", "ult": "Intervenção Divina", "portrait": "cleric.png"},
 }
@@ -131,8 +131,8 @@ const DIFFICULTY_DEFS: Dictionary = {
 }
 
 
-# Heróis liberados na build jogável: Azlan e Edwin (Herói #02). Kael, Aldric e Elara ficam em espera.
-const PLAYABLE_HEROES: Array = ["azlan", "mage"]
+# Heróis liberados na build jogável: Azlan, Edwin (#02) e Konan (#03). Aldric e Elara ficam em espera.
+const PLAYABLE_HEROES: Array = ["azlan", "mage", "rogue"]
 # Ligado só pela suíte de QA, para continuar cobrindo o código dos heróis em espera.
 var dev_all_heroes: bool = false
 
@@ -630,7 +630,7 @@ func setup_tavern_practice() -> void:
 		equip_weapon(load(SPELL_CHROMATIC_ORB), 2)
 	elif hero_type == "rogue":
 		equip_weapon(load(WEAPON_DAGGER), 0)
-		equip_weapon(load(WEAPON_BOW), 1)
+		equip_weapon(load(WEAPON_KNIVES), 1)
 		equip_weapon(load(WEAPON_CROSSBOW), 2)
 	elif hero_type == "paladin":
 		equip_weapon(load(WEAPON_MACE), 0)

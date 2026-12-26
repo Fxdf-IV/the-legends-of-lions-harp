@@ -184,12 +184,12 @@ static func _weapon_offer() -> Dictionary:
 				"tag": "MAGIA", "color": pick_sp["color"],
 			}
 		return {}
-	elif RunData.hero_type == "rogue" and not RunData.has_weapon_type(WeaponData.WeaponType.BOW):
+	elif RunData.hero_type == "rogue" and not RunData.has_weapon_type(WeaponData.WeaponType.THROWING):
 		return {
-			"kind": "weapon", "path": RunData.WEAPON_BOW,
-			"title": "Arco Curto",
-			"desc": "Nova arma à distância: flechas velozes e leque triplo no 3º disparo.",
-			"tag": "ARMA", "color": Color(0.85, 0.92, 0.52),
+			"kind": "weapon", "path": RunData.WEAPON_KNIVES,
+			"title": "Facas de Arremesso",
+			"desc": "Nova arma à distância: facas velozes e leque triplo no 3º arremesso.",
+			"tag": "ARMA", "color": Color(0.80, 0.84, 0.90),
 		}
 	elif RunData.hero_type == "paladin" and not RunData.has_weapon_type(WeaponData.WeaponType.HAMMER):
 		return {
@@ -413,16 +413,16 @@ static func generate_chest_offers() -> Array:
 			if not RunData.has_weapon_type(WeaponData.WeaponType.CROSSBOW):
 				offers.append({
 					"kind": "weapon", "path": RunData.WEAPON_CROSSBOW,
-					"title": "Besta Pesada",
-					"desc": "Nova arma do baú: virotes perfurantes (atravessam 2 alvos) com alto crítico.",
+					"title": "Besta Leve",
+					"desc": "Nova arma do baú: virotes que atravessam o alvo; o 3º disparo perfura até 3.",
 					"tag": "BAÚ · ARMA", "color": Color(1.0, 0.58, 0.42),
 				})
-			elif not RunData.has_weapon_type(WeaponData.WeaponType.BOW):
+			elif not RunData.has_weapon_type(WeaponData.WeaponType.THROWING):
 				offers.append({
-					"kind": "weapon", "path": RunData.WEAPON_BOW,
-					"title": "Arco Curto",
-					"desc": "Nova arma do baú: flechas velozes e leque triplo.",
-					"tag": "BAÚ · ARMA", "color": Color(0.85, 0.92, 0.52),
+					"kind": "weapon", "path": RunData.WEAPON_KNIVES,
+					"title": "Facas de Arremesso",
+					"desc": "Nova arma do baú: facas velozes e leque triplo.",
+					"tag": "BAÚ · ARMA", "color": Color(0.80, 0.84, 0.90),
 				})
 		elif RunData.hero_type == "paladin":
 			if not RunData.has_weapon_type(WeaponData.WeaponType.SPEAR):
@@ -554,12 +554,12 @@ static func _kit_upgrade_defs() -> Dictionary:
 				3: {"title": "Passo de Sombra III (3 Cargas)", "desc": "EVOLUÇÃO MÁXIMA: Concede 3 cargas máximas de Passo de Sombra e recarga 0,7 s."},
 			},
 			"passive": {
-				2: {"title": "Oportunista II", "desc": "Críticos pelas costas ou em Stealth causam +25% de dano extra."},
+				2: {"title": "Oportunista II", "desc": "Críticos pelas costas ou saindo da furtividade causam +25% de dano extra."},
 				3: {"title": "Oportunista III (Execução)", "desc": "EVOLUÇÃO MÁXIMA: +45% de dano Oportunista e +80% carga de X-Strike por crítico."},
 			},
 			"active": {
 				2: {"title": "Bomba de Fumaça II", "desc": "Invisibilidade dura 3,2 s e recarga cai para 5,2 s."},
-				3: {"title": "Bomba de Fumaça III (Véu Negro)", "desc": "EVOLUÇÃO MÁXIMA: Stealth 3,8 s, raio 195 px e recarga de 4,0 s."},
+				3: {"title": "Bomba de Fumaça III (Véu Negro)", "desc": "EVOLUÇÃO MÁXIMA: furtividade por 3,8 s, raio 195 px e recarga de 4,0 s."},
 			},
 		}
 	elif RunData.hero_type == "paladin":

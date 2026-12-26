@@ -1263,11 +1263,11 @@ func _open_kit_choice() -> void:
 		_choice.open("Prepare-se, Edwin", "Escolha a melhoria inicial do seu kit arcano — ela define o ritmo da run.", _current_offers)
 	elif RunData.hero_type == "rogue":
 		_current_offers = [
-			{"tag": "DASH", "title": "Passo de Sombra II", "desc": "Dash 20% mais longo e recarga por carga reduzida (0,85 s).", "color": Color(0.55, 0.95, 0.72)},
-			{"tag": "PASSIVA", "title": "Oportunista II", "desc": "Críticos pelas costas, HP cheio ou Stealth causam +25% de dano extra.", "color": Color(0.95, 0.52, 0.56)},
-			{"tag": "ATIVA", "title": "Bomba de Fumaça II", "desc": "Stealth dura 3,2 s (+dano e lentidão), recarga cai para 5,2 s.", "color": Color(0.65, 0.92, 0.85)},
+			{"tag": "DASH", "title": "Passo de Sombra II", "desc": "Dash 20% mais longo e recarga por carga reduzida (0,85 s).", "color": Color(0.61, 0.66, 0.76)},
+			{"tag": "PASSIVA", "title": "Oportunista II", "desc": "Críticos pelas costas, HP cheio ou furtividade causam +25% de dano extra.", "color": Color(0.95, 0.52, 0.56)},
+			{"tag": "ATIVA", "title": "Bomba de Fumaça II", "desc": "Furtividade dura 3,2 s (+30% de dano), recarga cai para 5,2 s.", "color": Color(0.80, 0.84, 0.90)},
 		]
-		_choice.open("Prepare-se, Kael", "Escolha a melhoria inicial do seu kit furtivo — ela define sua abordagem.", _current_offers)
+		_choice.open("Prepare-se, Konan", "Escolha a melhoria inicial do seu kit furtivo — ela define sua abordagem.", _current_offers)
 	elif RunData.hero_type == "paladin":
 		_current_offers = [
 			{"tag": "DASH", "title": "Investida de Escudo II", "desc": "Recarga 1,15 s e +25% de dano ao esmagar inimigos contra paredes.", "color": Color(1.0, 0.88, 0.38)},

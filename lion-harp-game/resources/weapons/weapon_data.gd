@@ -15,7 +15,8 @@ enum WeaponType {
 	HAMMER,
 	STAFF,
 	TOME,
-	ORB
+	ORB,
+	THROWING
 }
 
 # Nome de exibição da arma (ex: "Espada Longa")

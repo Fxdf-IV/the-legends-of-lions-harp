@@ -165,7 +165,7 @@ func _build_sheet_text() -> String:
 		lines.append("INT %d · WIS %d · CHA %d · CON %d" % [RunData.get_attribute("INT"), RunData.get_attribute("WIS"), RunData.get_attribute("CHA"), RunData.get_attribute("CON")])
 		lines.append("Espaço: Blink Arcano · Q/RMB: Onda de Choque · R: Surto Selvagem")
 	elif is_rogue:
-		lines.append("Herói: Kael (Rogue)")
+		lines.append("Herói: Konan (Elfa Assassina de Sombras)")
 		lines.append("DEX %d · FOR %d · WIS %d · CON %d" % [RunData.get_attribute("DEX"), RunData.get_attribute("FOR"), RunData.get_attribute("WIS"), RunData.get_attribute("CON")])
 	elif is_paladin:
 		lines.append("Herói: Aldric (Paladino · Bastião Sagrado)")

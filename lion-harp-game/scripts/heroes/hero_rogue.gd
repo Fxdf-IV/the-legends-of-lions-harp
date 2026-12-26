@@ -1,24 +1,30 @@
 # scripts/heroes/hero_rogue.gd
-# Kael — Assassino de Sombras (3º herói jogável, GDD v3.0 §5):
-#   Dash     Passo de Sombra   — Espaço; dash longo com 2 cargas (3 no Nv 3), atravessa inimigos
-#   Passiva  Oportunista       — Crítico garantido pelas costas, contra HP cheio ou saindo de Stealth
-#   Ativa    Bomba de Fumaça   — Q / RMB; dano em área + lentidão/vulnerabilidade + Stealth (invisibilidade)
-#   Ultimate X-Strike          — R; inalvejável por 1,6 s executando 4 cortes cruzados em X de alto dano
+# Konan — Elfa Assassina de Sombras (Herói #03, GDD v3.0 §5 · docs/personagens/heroi_03_konan.md):
+#   Dash     Passo de Sombra   — Espaço; arrancada com 2 cargas (3 no Nv 3), atravessa inimigos
+#   Passiva  Oportunista       — Crítico garantido pelas costas, contra HP cheio ou saindo da furtividade
+#   Ativa    Bomba de Fumaça   — Q / RMB; dano em área + lentidão/vulnerabilidade + furtividade
+#   Ultimate X-Strike          — R; inalvejável por 1,6 s: três cortes em X e um encerramento
+# Folhas e perfis de golpe em KonanAnimData; efeitos em KonanVFX.
 class_name HeroRogue
 extends HeroBase
 
 const SPRITE_DIR: String = "res://assets/sprites/game2d/"
-const ROGUE_SHEET_DIR: String = "res://assets/sprites/game2d/rogue/"
-const SPRITE_SCALE: float = 0.5
-
 const DASH_SPEED: float = 900.0
 const DASH_TIME: float = 0.16
+const DASH_RECOVER: float = 0.16   # pouso derrapando; andar ou atacar interrompe
 const DASH_COOLDOWNS: Array = [1.05, 0.85, 0.70]
 const SWITCH_COOLDOWN: float = 0.18
 const ACTIVE_COOLDOWNS: Array = [6.5, 5.2, 4.0]
-const ACTIVE_TIME: float = 0.22
+const ACTIVE_TIME: float = 0.44
+const ACTIVE_POP: float = 0.17       # a esfera toca o chão e estoura
 const ULT_DURATION: float = 1.6
+const ULT_WAVE: float = 0.34         # cada corte em X
+const ULT_WAVES: int = 4             # três X + encerramento
+const ULT_HIT: float = 0.12          # do início do corte ao contato
+const ULT_FINALE_HIT: float = 0.24
+const ULT_REACH: float = 210.0
 const ULT_CHARGE_PER_CRIT: float = 4.5
+const ULT_CHARGE_PER_FLANK: float = 2.5
 const ULT_CHARGE_PER_KILL: float = 2.0
 
 var dash_cd: float = 0.0
@@ -32,11 +38,12 @@ var _dash_total_time: float = DASH_TIME
 var _dash_dir: Vector2 = Vector2.RIGHT
 var _ult_active: bool = false
 var _ult_time: float = 0.0
-var _ult_slash_step: int = 0
-var _ult_slash_t: float = 0.0
+var _ult_hits: int = 0
+var _dash_recover: float = 0.0
 var _skill_time: float = 0.0
+var _skill_popped: bool = true
+var _attack_queued: bool = false  # ataque apertado antes de a bomba sair da mão
 var _skill_dir: Vector2 = Vector2.RIGHT
-var _switch_flash: float = 0.0
 var _ghost_t: float = 0.0
 
 var _atk_move: ComboMove = null
@@ -44,8 +51,8 @@ var _atk_weapon: WeaponData = null
 var _atk_slot: int = 0
 var _atk_index: int = 0
 var _atk_facing: float = 0.0
-
-var _tex_default: Texture2D
+var _atk_anim: String = "slash_a"
+var _ambush_move: ComboMove = null
 
 
 func _ready() -> void:
@@ -57,49 +64,25 @@ func _ready() -> void:
 	EventBus.enemy_killed.connect(_on_enemy_killed)
 
 
-func _build_anim_profile() -> CharacterAnimProfile:
-	var p := CharacterAnimProfile.new()
-	p.sprite_scale = SPRITE_SCALE
-	p.shadow_radius = 21.0
-	p.shadow_alpha = 0.45
-	p.default_cols = 4
-	p.direction_mode = "3dir_25d"
-	p.walk_bob_amp = 2.6
-	p.walk_lean_amp = 0.11
-	p.backpedal_bob_amp = 2.1
-	p.backpedal_lean_amp = -0.05
-	p.idle_breath_amp = 0.016
-	p.idle_breath_speed = 3.2
-	p.idle_sway_px = 0.85
-	p.walk_sway_px = 1.2
-	p.turn_hysteresis = 0.12
-	p.spring_stiffness = 290.0
-	p.spring_damping = 21.0
-	p.step_dust_color = Color(0.75, 0.35, 0.42, 0.36)
-	p.ghost_color = Color(0.55, 0.95, 0.72, 0.45)
-	p.move_profiles = {
-		"rogue_attack": {
-			"windup_pow": 1.35, "hold_ratio": 0.28,
-			"squash_windup": Vector2(1.08, 0.93), "squash_impact": Vector2(1.22, 0.82),
-			"recoil_windup": -3.0, "recoil_impact": 8.0, "lean_impact": 0.12,
-			"smear_px": 18.0, "smear_dur": 0.075, "shudder": 0.0, "ghosts": 1,
-			"hitstop": 0.0, "cam_kick": 2.2, "zoom_punch": 0.0, "impact_dust": 0,
-		},
-	}
-	return p
-
-
 func _build_nodes() -> void:
-	_tex_default = load(SPRITE_DIR + "rogue.png")
-	_anim_profile = _build_anim_profile()
+	_anim_profile = KonanAnimData.build_anim_profile()
 	_rig = CharacterRig2D.new()
 	add_child(_rig)
 	_rig.setup(_anim_profile)
-	_rig.add_sheet_set("rogue_", ROGUE_SHEET_DIR, 12.0, 13.0, _tex_default, _tex_default, 4)
+	KonanAnimData.populate_rig(_rig)
 	_rig.step_triggered.connect(_on_step_triggered)
 	_bind_rig_aliases()
-	_sprite.play("rogue_idle_down")
+	_sprite.play("idle_down")
 	_rig.sync_frame_anchor()
+
+	# Execução pelas costas: golpe próprio, fora do combo, para o salto ter tempo de ler
+	_ambush_move = ComboMove.new()
+	_ambush_move.body_animation = "backstab"
+	_ambush_move.duration = 0.46
+	_ambush_move.damage_frame = 11
+	_ambush_move.can_cancel_after_frame = 20
+	_ambush_move.movement_impulse = Vector2(62, 0)
+	_ambush_move.damage_multiplier = 1.9
 
 	_combo.move_started.connect(_on_move_started)
 	_combo.move_hit.connect(_on_move_hit)
@@ -153,7 +136,13 @@ func reduce_skill_cooldowns(sec: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if input_locked or state == HeroState.DEAD or not combat_enabled:
+	if input_locked or state == HeroState.DEAD:
+		return
+	if event.is_action_pressed("interact") and current_interactable != null and is_instance_valid(current_interactable):
+		current_interactable.interact(self)
+		get_viewport().set_input_as_handled()
+		return
+	if not combat_enabled:
 		return
 	if event.is_action_pressed("dash"):
 		_try_dash()
@@ -196,7 +185,9 @@ func _physics_process(delta: float) -> void:
 		is_backpedaling = false
 		state = HeroState.DASHING
 	elif _skill_time > 0.0:
-		velocity = Vector2.ZERO
+		# Planta os pés até a esfera estourar; depois já escorrega para dentro da fumaça
+		_move_vel = move_in.limit_length(1.0) * move_speed * (0.55 if _skill_popped else 0.0)
+		velocity = _move_vel
 		is_backpedaling = false
 	else:
 		var spd: float = move_speed * get_sprint_mult() * RunData.get_move_speed_mult() * (1.22 if is_stealthed() else 1.0)
@@ -229,7 +220,7 @@ func _tick_timers(delta: float) -> void:
 	_iframes = maxf(0.0, _iframes - delta)
 	active_cd = maxf(0.0, active_cd - delta)
 	_switch_cd = maxf(0.0, _switch_cd - delta)
-	_switch_flash = maxf(0.0, _switch_flash - delta)
+	_dash_recover = maxf(0.0, _dash_recover - delta)
 	stealth_time = maxf(0.0, stealth_time - delta)
 
 	# Recarga de cargas do Passo de Sombra
@@ -246,17 +237,23 @@ func _tick_timers(delta: float) -> void:
 		_dash_time -= delta
 		if _dash_time <= 0.0:
 			state = HeroState.IDLE
+			_dash_recover = DASH_RECOVER
 	if _skill_time > 0.0:
 		_skill_time -= delta
+		if not _skill_popped and ACTIVE_TIME - _skill_time >= ACTIVE_POP:
+			_skill_popped = true
+			_detonate_smoke_bomb()
 		if _skill_time <= 0.0:
 			state = HeroState.IDLE
+		elif _skill_popped and _attack_queued:
+			_attack_queued = false
+			_try_attack()
 	if _ult_active:
 		_ult_time -= delta
-		_ult_slash_t -= delta
-		if _ult_slash_t <= 0.0 and _ult_slash_step < 4:
-			_ult_slash_t = 0.34
-			_execute_x_strike_wave(_ult_slash_step)
-			_ult_slash_step += 1
+		var ult_t: float = ULT_DURATION - _ult_time
+		while _ult_hits < ULT_WAVES and ult_t >= float(_ult_hits) * ULT_WAVE + (ULT_HIT if _ult_hits < ULT_WAVES - 1 else ULT_FINALE_HIT):
+			_execute_x_strike_wave(_ult_hits)
+			_ult_hits += 1
 		if _ult_time <= 0.0:
 			_end_ultimate()
 
@@ -268,64 +265,107 @@ func _animate(delta: float) -> void:
 	var is_skill: bool = state == HeroState.SKILL
 	var dashing: bool = state == HeroState.DASHING
 	var moving: bool = state == HeroState.MOVING
+	var landing: bool = _dash_recover > 0.0 and not moving and not is_atk and not is_skill and not dashing and not _ult_active
 
 	if is_atk:
 		_update_direction_25d(Vector2.from_angle(_atk_facing), true, true)
 	elif is_skill:
 		_update_direction_25d(_skill_dir, true, true)
+	elif dashing or landing:
+		_update_direction_25d(_dash_dir, true, true)
+	elif _ult_active:
+		_update_direction_25d(Vector2.from_angle(facing_angle), true, false)
 	elif combat_enabled:
-		if dashing:
-			_update_direction_25d(_dash_dir, true, true)
-		else:
-			_update_direction_25d(_loco_facing_vec(), true, false)
-	elif moving or dashing:
+		_update_direction_25d(_loco_facing_vec(), true, false)
+	elif moving:
 		_update_direction_25d(velocity, false, false)
 
-	var action_active: bool = is_atk or is_skill or dashing
+	var action_active: bool = is_atk or is_skill or dashing or landing or _ult_active
 	_rig.check_locomotion_transition(moving, action_active)
 	_rig.check_turn_pop(action_active)
 
-	var m_cfg: Dictionary = _anim_profile.move_profiles.get("rogue_attack", {})
 	if is_atk:
-		_rig.set_action_pose("rogue_attack_" + _facing_dir, _combo.get_move_progress(), _combo.get_hit_frac(), m_cfg, cos(_atk_facing) * 0.05, 0.0, -1)
+		var pr: float = _combo.get_move_progress()
+		var hf: float = _combo.get_hit_frac()
+		_rig.set_action_pose("%s_%s" % [_atk_anim, _facing_dir], pr, hf, _move_cfg(_atk_anim),
+			cos(_atk_facing) * float(_move_cfg(_atk_anim).get("lean_impact", 0.05)) * _strike_curve(pr, hf))
 	elif is_skill:
-		_rig.set_action_pose("rogue_attack_" + _facing_dir, 1.0 - _skill_time / ACTIVE_TIME, 0.3, m_cfg, 0.0, 2.0, -1)
+		_rig.set_action_pose("smoke_" + _facing_dir, 1.0 - _skill_time / ACTIVE_TIME, ACTIVE_POP / ACTIVE_TIME, _move_cfg("smoke"))
 	elif dashing:
-		_rig.set_manual_frame("rogue_walk_" + _facing_dir, 1, 2.0, _dash_dir.x * 0.2, -1)
+		# A arrancada ocupa os quadros 0–3; o pouso (4–5) fica para depois do deslocamento
+		var dp: float = 1.0 - _dash_time / maxf(_dash_total_time, 0.01)
+		_rig.set_manual_frame("dash_" + _facing_dir, clampi(int(dp * 4.0), 0, 3), 2.0 * sin(dp * PI))
 		_ghost_t -= delta
 		if _ghost_t <= 0.0:
-			_ghost_t = 0.025
-			_rig.spawn_ghost(get_parent(), global_position, Color(0.45, 0.92, 0.72, 0.45), 0.18, -1.0)
+			_ghost_t = 0.03
+			_rig.spawn_ghost(get_parent(), global_position, Color(0.42, 0.47, 0.58, 0.42), 0.22, -1.0)
+	elif landing:
+		_rig.set_manual_frame("dash_" + _facing_dir, 4 if _dash_recover > DASH_RECOVER * 0.5 else 5)
+	elif _ult_active:
+		_animate_ultimate(delta)
 	else:
-		var loco_anim: String = "rogue_" + _loco_verb(moving) + _facing_dir
+		var pfx: String = KonanAnimData.loco_prefix(RunData.get_active_weapon(), is_stealthed(), is_sprinting)
+		var loco_anim: String = pfx + _loco_verb(moving) + _facing_dir
 		var spd_ratio: float = clampf(velocity.length() / _loco_ref_speed(), 0.75, 1.45)
-		_rig.set_locomotion(loco_anim, spd_ratio, moving, is_backpedaling, velocity, move_speed, 1.25 if is_stealthed() else 1.0, -1)
+		_rig.set_locomotion(loco_anim, spd_ratio, moving, is_backpedaling, velocity, move_speed, 1.0, -1)
 
 	var tint := Color.WHITE
 	if is_stealthed():
-		tint = Color(0.68, 0.92, 0.85, 0.48)
+		tint = Color(0.62, 0.68, 0.82, 0.46)
 	elif dashing:
-		tint = Color(1.3, 1.5, 1.4, 0.82)
-	elif _iframes > 0.0 and int(_iframes * 20.0) % 2 == 0:
+		tint = Color(0.62, 0.68, 0.80, 0.72)
+	elif _iframes > 0.0 and not _ult_active and not landing and int(_iframes * 20.0) % 2 == 0:
 		tint = Color(1, 1, 1, 0.55)
 
+	# Carmesim só na ultimate; na furtividade, um fio frio de luar mantém a leitura
 	var outline_w: float = 0.0
-	var outline_col := Color(0.45, 0.95, 0.72, 0.9)
-	var rim_col := Color(0.45, 0.95, 0.72, 0.0)
+	var outline_col := Color(0.61, 0.64, 0.69, 0.0)
+	var rim_col := Color(0.61, 0.64, 0.69, 0.0)
 	var pulse_t: float = Time.get_ticks_msec() * 0.001
 	if _ult_active:
-		outline_w = 1.6
-		outline_col = Color(1.0, 0.35, 0.45, 0.95)
-		rim_col = Color(1.0, 0.38, 0.48, 0.35 + 0.15 * sin(pulse_t * 11.0))
-	elif is_stealthed():
 		outline_w = 1.2
-		outline_col = Color(0.45, 0.96, 0.74, 0.85)
-		rim_col = Color(0.45, 0.96, 0.74, 0.30 + 0.12 * sin(pulse_t * 9.0))
+		outline_col = Color(0.79, 0.36, 0.40, 0.85)
+		rim_col = Color(0.79, 0.36, 0.40, 0.30 + 0.12 * sin(pulse_t * 11.0))
+	elif is_stealthed():
+		# Pulsa mais rápido quando a furtividade está acabando
+		var beat: float = 14.0 if stealth_time < 0.7 else 5.0
+		outline_w = 1.0
+		outline_col = Color(0.61, 0.66, 0.76, 0.55 + 0.2 * sin(pulse_t * beat))
+		rim_col = Color(0.61, 0.66, 0.76, 0.16)
 
 	var flashes_on: bool = bool(SaveManager.get_setting("flashes"))
 	_rig.tick(delta, moving, action_active, Vector2.ONE, tint, outline_w, outline_col, rim_col, flashes_on, 1.3 if _ult_active else 1.0)
 	if combat_enabled or _ult_active or is_stealthed():
 		queue_redraw()
+
+
+func _move_cfg(anim: String) -> Dictionary:
+	return _anim_profile.move_profiles.get(anim, {})
+
+
+# Peso do corpo no golpe: recua um pouco na preparação, entra no contato e devolve.
+func _strike_curve(progress: float, hit_frac: float) -> float:
+	if progress < hit_frac:
+		return -0.4 * sin(progress / maxf(hit_frac, 0.01) * PI * 0.5)
+	var r: float = clampf((progress - hit_frac) / maxf(1.0 - hit_frac, 0.01), 0.0, 1.0)
+	return pow(1.0 - r, 1.6)
+
+
+func _animate_ultimate(delta: float) -> void:
+	var t: float = ULT_DURATION - _ult_time
+	var wave: int = mini(int(t / ULT_WAVE), ULT_WAVES - 1)
+	var wt: float = t - float(wave) * ULT_WAVE
+	if wave < ULT_WAVES - 1:
+		# Os cortes alternam de lado: o corpo gira de um X para o outro
+		var flip: bool = _facing_left != (wave % 2 == 1) if _facing_dir != "side" else _facing_left
+		_rig.set_action_pose("xstrike_" + _facing_dir, wt / ULT_WAVE, ULT_HIT / ULT_WAVE, _move_cfg("xstrike"), 0.0, 0.0, 1 if flip else 0)
+	else:
+		var dur: float = ULT_DURATION - ULT_WAVE * float(ULT_WAVES - 1)
+		_rig.set_action_pose("xstrike_end_" + _facing_dir, wt / dur, ULT_FINALE_HIT / dur, _move_cfg("xstrike_end"))
+	_ghost_t -= delta
+	if _ghost_t <= 0.0 and wave < ULT_WAVES - 1:
+		_ghost_t = 0.055
+		_rig.spawn_ghost(get_parent(), global_position, Color(0.60, 0.26, 0.31, 0.40), 0.24, -1.0)
 
 
 func _draw() -> void:
@@ -335,18 +375,36 @@ func _draw() -> void:
 		var back_base: Vector2 = Vector2(0, 4) + back_dir * 20.0
 		draw_line(back_base - back_dir * 7.0 + back_side * 8.0, back_base + back_dir * 7.0, Color(1.0, 0.65, 0.3, 0.72), 2.5)
 		draw_line(back_base - back_dir * 7.0 - back_side * 8.0, back_base + back_dir * 7.0, Color(1.0, 0.65, 0.3, 0.72), 2.5)
-	if is_stealthed():
-		draw_arc(Vector2.ZERO, 26.0, 0.0, TAU, 24, Color(0.45, 0.95, 0.72, 0.45), 2.2)
 
 
-# ─── Combate (Adagas + Arco + Besta + Oportunista) ──────────────────────────
+# ─── Combate (Adagas + Facas + Besta Leve + Oportunista) ──────────────────────────
 func _try_attack() -> void:
-	if state == HeroState.DASHING or state == HeroState.SKILL or _ult_active:
+	if state == HeroState.DASHING or _ult_active:
 		return
+	if state == HeroState.SKILL:
+		if not _skill_popped:
+			_attack_queued = true
+			return
+		_skill_time = 0.0  # fumaça no ar: o golpe corta a recuperação do arremesso
+		state = HeroState.IDLE
 	var weapon: WeaponData = RunData.get_active_weapon()
 	if weapon == null or weapon.combo_moves.is_empty():
 		return
+	if not _combo.is_attacking() and weapon.weapon_type == WeaponData.WeaponType.DAGGER and _can_ambush(weapon):
+		_combo.cancel()
+		_combo._start_move(_ambush_move, weapon, 0, maxf(0.2, RunData.get_attack_speed_mult()))
+		return
 	_combo.request_attack(weapon, RunData.get_attack_speed_mult())
+
+
+# Emboscada: saindo da fumaça, ou com um alvo de costas ao alcance das adagas.
+func _can_ambush(weapon: WeaponData) -> bool:
+	if is_stealthed():
+		return true
+	for e in Combat.enemies_in_arc(get_tree(), global_position, facing_angle, deg_to_rad(90.0), weapon.reach):
+		if _is_behind(e):
+			return true
+	return false
 
 
 func _on_move_started(move: ComboMove, weapon: WeaponData, index: int, _duration: float) -> void:
@@ -355,10 +413,27 @@ func _on_move_started(move: ComboMove, weapon: WeaponData, index: int, _duration
 	_atk_slot = RunData.active_slot
 	_atk_index = index
 	_atk_facing = facing_angle
+	_atk_anim = KonanAnimData.attack_anim(move, weapon, move == _ambush_move)
+	_dash_recover = 0.0
 	state = HeroState.ATTACKING
+	var aim: Vector2 = Vector2.from_angle(_atk_facing)
 	if move.movement_impulse.length_squared() > 0.0:
-		_impulse += Vector2.from_angle(_atk_facing) * move.movement_impulse.x * 2.2
+		_impulse += aim * move.movement_impulse.x * 3.2
+	var cfg: Dictionary = _move_cfg(_atk_anim)
+	if _rig != null:
+		_rig.impulse_squash(cfg.get("squash_windup", Vector2(0.95, 1.05)))
+		_rig.impulse_recoil(aim * float(cfg.get("recoil_windup", -2.0)))
 	AudioManager.play("swing", 0.4, 0.2)
+
+
+func _is_behind(enemy: Node) -> bool:
+	if enemy == null or not is_instance_valid(enemy):
+		return false
+	var e_fv: Variant = enemy.get("_facing_vec")
+	if e_fv is Vector2 and (e_fv as Vector2).length_squared() > 0.01:
+		var from_e: Vector2 = (global_position - (enemy as Node2D).global_position).normalized()
+		return from_e.dot((e_fv as Vector2).normalized()) < -0.35
+	return false
 
 
 func _is_opportunist_crit(enemy: Node, was_stealthed: bool) -> bool:
@@ -366,16 +441,33 @@ func _is_opportunist_crit(enemy: Node, was_stealthed: bool) -> bool:
 		return true
 	if enemy == null or not is_instance_valid(enemy):
 		return false
-	var hp_now: float = float(enemy.get("hp"))
-	var hp_max: float = maxf(1.0, float(enemy.get("max_hp")))
-	if hp_now >= hp_max * 0.95:
+	if float(enemy.get("hp")) >= maxf(1.0, float(enemy.get("max_hp"))) * 0.95:
 		return true
-	var e_fv: Variant = enemy.get("_facing_vec")
-	if e_fv is Vector2:
-		var from_e: Vector2 = (global_position - (enemy as Node2D).global_position).normalized()
-		if from_e.dot((e_fv as Vector2).normalized()) < -0.35:
-			return true
-	return false
+	return _is_behind(enemy)
+
+
+# Oportunista escala com FOR (principal) e DEX (menor), por cima do nível da passiva.
+func get_opportunist_mult() -> float:
+	var lv: int = clampi(int(RunData.kit_levels.get("passive", 1)), 1, 3)
+	var base: float = 1.0 if lv == 1 else (1.25 if lv == 2 else 1.45)
+	return base + float(RunData.get_attribute("FOR")) * 0.010 + float(RunData.get_attribute("DEX")) * 0.004
+
+
+func _charge_from_crit(opportunist: bool) -> void:
+	var gain: float = ULT_CHARGE_PER_CRIT + (ULT_CHARGE_PER_FLANK if opportunist else 0.0)
+	_add_ult_charge(gain * (1.8 if int(RunData.kit_levels.get("passive", 1)) >= 3 else 1.0))
+
+
+# Chamado por HeroProjectile no contato: faca e virote também acertam pelas costas.
+func modify_projectile_hit(enemy: Node, dmg: float, crit: bool, ambush: bool) -> Dictionary:
+	var opp: bool = _is_opportunist_crit(enemy, ambush)
+	if opp:
+		dmg *= get_opportunist_mult() * (1.0 if crit else 2.0)
+		crit = true
+		KonanVFX.opportunist_hit(get_parent(), (enemy as Node2D).global_position, ambush)
+	if crit:
+		_charge_from_crit(opp)
+	return {"damage": dmg, "crit": crit}
 
 
 func _on_move_hit(move: ComboMove, weapon: WeaponData, index: int) -> void:
@@ -385,49 +477,82 @@ func _on_move_hit(move: ComboMove, weapon: WeaponData, index: int) -> void:
 	if world == null:
 		return
 	var was_stealth: bool = is_stealthed()
-	if was_stealth:
-		stealth_time = 0.0
+	stealth_time = 0.0
 
-	var pas_lv: int = clampi(int(RunData.kit_levels.get("passive", 1)), 1, 3)
-	var opp_mult: float = 1.0 if pas_lv == 1 else (1.25 if pas_lv == 2 else 1.45)
 	var base_dmg: float = Combat.base_weapon_damage(weapon, move.damage_multiplier)
 	var base_crit: bool = randf() < (RunData.get_crit_chance() + 0.05)
 	var dir: Vector2 = Vector2.from_angle(_atk_facing)
-	var origin: Vector2 = global_position + ATTACK_ORIGIN
+	var cfg: Dictionary = _move_cfg(_atk_anim)
 	var inf: Dictionary = RunData.get_infusion(_atk_slot)
-	var col: Color = RunData.ELEMENT_COLORS.get(String(inf.get("element", "")), weapon.accent_color)
+	var element: String = String(inf.get("element", ""))
+	if _rig != null:
+		_rig.impulse_squash(cfg.get("squash_impact", Vector2(1.08, 0.93)))
+		_rig.impulse_recoil(dir * float(cfg.get("recoil_impact", 3.0)))
+		_rig.trigger_smear(dir, float(cfg.get("smear_px", 14.0)), float(cfg.get("smear_dur", 0.08)), KonanVFX.COL_STEEL)
+	kick_camera(dir * float(cfg.get("cam_kick", 1.5)))
 
 	if weapon.weapon_type == WeaponData.WeaponType.DAGGER:
-		var targets: Array = Combat.enemies_in_arc(get_tree(), global_position, _atk_facing, deg_to_rad(115.0), weapon.reach)
-		SlashFX.spawn(world, origin + dir * 32.0, "swing_horizontal" if index % 2 == 0 else "swing_vertical", _atk_facing, deg_to_rad(115.0), weapon.reach, col)
-		var any_crit := false
-		for e in targets:
-			if not is_instance_valid(e) or bool(e.get("dead")):
-				continue
-			var opp: bool = _is_opportunist_crit(e, was_stealth)
-			var is_crit: bool = base_crit or opp
-			var mult: float = (2.0 if is_crit else 1.0) * (opp_mult if opp else 1.0)
-			if is_crit:
-				any_crit = true
-			var away: Vector2 = ((e as Node2D).global_position - global_position).normalized()
-			Combat.hit_with_weapon(self, e, base_dmg * mult, _atk_slot, is_crit, away * weapon.knockback)
-		if any_crit:
-			_add_ult_charge(ULT_CHARGE_PER_CRIT * (1.8 if pas_lv >= 3 else 1.0))
-		if not targets.is_empty():
-			AudioManager.play_at("crit" if any_crit else "hit", global_position, 0.55, 0.14)
+		_strike_daggers(world, weapon, base_dmg, base_crit, was_stealth, dir, cfg, RunData.ELEMENT_COLORS.get(element, KonanVFX.COL_STEEL))
 	else:
-		var is_xbow: bool = weapon.weapon_type == WeaponData.WeaponType.CROSSBOW
-		var is_crit_r: bool = base_crit or was_stealth
-		var mult_r: float = (2.0 if is_crit_r else 1.0) * (opp_mult if was_stealth else 1.0)
-		var count: int = 3 if (not is_xbow and index == 2) else 1
-		for i in range(count):
-			var off_a: float = (float(i) - float(count - 1) * 0.5) * 0.16
-			HeroProjectile.spawn(world, origin + dir * 22.0, dir.rotated(off_a), 760.0 if is_xbow else 650.0, base_dmg * mult_r * (0.75 if count > 1 else 1.0), _atk_slot, self, {
-				"crit": is_crit_r, "pierce": 2 if is_xbow else 0, "color": col, "knockback": weapon.knockback, "radius": 8.0, "life": 1.1,
-			})
-		if is_crit_r:
-			_add_ult_charge(ULT_CHARGE_PER_CRIT)
-		AudioManager.play_at("thrust" if is_xbow else "swing", origin, 0.45, 0.15)
+		_launch_projectiles(world, weapon, index, base_dmg, base_crit, was_stealth, dir, RunData.ELEMENT_COLORS.get(element, KonanVFX.COL_STEEL))
+
+
+func _strike_daggers(world: Node, weapon: WeaponData, base_dmg: float, base_crit: bool, was_stealth: bool, dir: Vector2, cfg: Dictionary, col: Color) -> void:
+	var fx_pos: Vector2 = global_position + ATTACK_ORIGIN + dir * 14.0
+	match _atk_anim:
+		"stab":
+			KonanVFX.flurry(world, fx_pos, _atk_facing, weapon.reach, col)
+		"slash_b":
+			KonanVFX.slash(world, fx_pos, _atk_facing, weapon.reach, true, col)
+		_:
+			KonanVFX.slash(world, fx_pos, _atk_facing, weapon.reach, false, col)
+	var any_hit := false
+	var any_crit := false
+	var any_opp := false
+	for e in Combat.enemies_in_arc(get_tree(), global_position, _atk_facing, deg_to_rad(115.0), weapon.reach):
+		if not is_instance_valid(e) or bool(e.get("dead")):
+			continue
+		var opp: bool = _is_opportunist_crit(e, was_stealth)
+		var is_crit: bool = base_crit or opp
+		var e_pos: Vector2 = (e as Node2D).global_position
+		if opp:
+			KonanVFX.opportunist_hit(world, e_pos, _atk_anim == "backstab")
+		any_hit = true
+		any_crit = any_crit or is_crit
+		any_opp = any_opp or opp
+		var mult: float = (2.0 if is_crit else 1.0) * (get_opportunist_mult() if opp else 1.0)
+		Combat.hit_with_weapon(self, e, base_dmg * mult, _atk_slot, is_crit, (e_pos - global_position).normalized() * weapon.knockback)
+	if any_crit:
+		_charge_from_crit(any_opp)
+	if any_hit:
+		AudioManager.play_at("crit" if any_crit else "hit", global_position, 0.55, 0.14)
+		GameManager.hitstop(float(cfg.get("hitstop", 0.03)) * (1.25 if any_crit else 1.0))
+		add_shake(3.4 if any_crit else 1.6)
+
+
+func _launch_projectiles(world: Node, weapon: WeaponData, index: int, base_dmg: float, base_crit: bool, was_stealth: bool, dir: Vector2, col: Color) -> void:
+	var is_xbow: bool = weapon.weapon_type == WeaponData.WeaponType.CROSSBOW
+	var is_finisher: bool = index == weapon.combo_moves.size() - 1
+	var crit_r: bool = base_crit or was_stealth
+	var count: int = 3 if (is_finisher and not is_xbow) else 1
+	var pierce: int = (3 if is_finisher else 1) if is_xbow else 0
+	var anim: String = "%s_%s" % [_atk_anim, _facing_dir]
+	var from: Vector2 = global_position + ATTACK_ORIGIN + dir * 22.0
+	if _rig != null:
+		from = _rig.to_global(_rig.get_weapon_tip_local(anim, int(KonanAnimData.IMPACT_FRAME.get(_atk_anim, 3)), ATTACK_ORIGIN + Vector2(absf(dir.x), dir.y) * 22.0))
+		# De frente e de costas o braço abre para o lado: o disparo volta para a linha da mira,
+		# senão passa ao lado do alvo que está exatamente onde o jogador apontou.
+		var line: Vector2 = global_position + ATTACK_ORIGIN
+		var side: Vector2 = dir.orthogonal()
+		var max_side: float = lerpf(22.0, 12.0, absf(dir.y))
+		from = line + dir * maxf((from - line).dot(dir), 10.0) + side * clampf((from - line).dot(side), -max_side, max_side)
+	for i in range(count):
+		var off_a: float = (float(i) - float(count - 1) * 0.5) * 0.17
+		HeroProjectile.spawn(world, from, dir.rotated(off_a), 880.0 if is_xbow else 720.0, base_dmg * (2.0 if crit_r else 1.0) * (0.75 if count > 1 else 1.0), _atk_slot, self, {
+			"crit": crit_r, "ambush": was_stealth, "pierce": pierce, "color": col, "knockback": weapon.knockback, "radius": 8.0, "life": 1.1,
+			"sheet": "proj-konan-bolt" if is_xbow else "proj-konan-knife", "body_scale": 1.25 if is_xbow else 1.15,
+		})
+	AudioManager.play_at("thrust" if is_xbow else "swing", from, 0.5, 0.15)
 
 
 func _on_move_finished() -> void:
@@ -451,6 +576,10 @@ func _try_dash() -> void:
 	if dir == Vector2.ZERO:
 		dir = Vector2.from_angle(facing_angle)
 	_cancel_attack()
+	if not _skill_popped:
+		_skill_popped = true
+		_detonate_smoke_bomb()
+	_skill_time = 0.0
 	dash_charges -= 1
 	if dash_cd <= 0.0:
 		dash_cd = get_dash_cooldown_max()
@@ -462,38 +591,50 @@ func _try_dash() -> void:
 	state = HeroState.DASHING
 	AudioManager.play("dash", 0.72, 0.1)
 	if get_parent() != null:
-		PixelFX.spawn(get_parent(), "dash-dust", global_position, {"scale": Vector2(0.7, 0.7), "modulate": Color(0.55, 0.95, 0.75, 0.75), "speed_scale": 1.9, "z_index": 3})
+		KonanVFX.shadow_step(get_parent(), global_position, _dash_dir)
+	if _rig != null:
+		_rig.impulse_squash(Vector2(1.12, 0.90))
+		_rig.trigger_smear(_dash_dir, 22.0, _dash_total_time, KonanVFX.COL_SHADOW)
 
 
 func _try_active() -> void:
-	if active_cd > 0.0 or state == HeroState.DASHING or state == HeroState.DEAD:
+	if active_cd > 0.0 or _ult_active or state == HeroState.DASHING or state == HeroState.DEAD:
 		return
 	_cancel_attack()
 	state = HeroState.SKILL
 	_skill_time = ACTIVE_TIME
+	_skill_popped = false
+	_attack_queued = false
+	_dash_recover = 0.0
 	_skill_dir = Vector2.from_angle(facing_angle)
 	active_cd = get_active_cooldown_max()
 
 	var lv: int = clampi(int(RunData.kit_levels.get("active", 1)), 1, 3)
 	stealth_time = 2.5 if lv < 2 else (3.2 if lv == 2 else 3.8)
+	AudioManager.play("swing", 0.45, 0.1)
+	EventBus.emit_signal("hint_requested", "BOMBA DE FUMAÇA! Furtiva por %.1f s (próximo golpe = Crítico Oportunista)." % stealth_time, 2.5)
+
+
+func _detonate_smoke_bomb() -> void:
+	var lv: int = clampi(int(RunData.kit_levels.get("active", 1)), 1, 3)
 	var radius: float = 155.0 if lv < 3 else 195.0
 	var dmg: float = (20.0 + float(RunData.get_attribute("DEX")) * 2.2) * RunData.get_forge_damage_mult() * (1.3 if lv >= 2 else 1.0)
 	if get_parent() != null:
-		BurstFX.spawn(get_parent(), global_position + Vector2(0, -18), Color(0.45, 0.88, 0.68), radius, 22, true, 0.48)
+		KonanVFX.smoke_bomb(get_parent(), global_position, radius)
 	AudioManager.play_at("explosion", global_position, 0.65, 0.15)
+	add_shake(3.5)
 
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(e) or bool(e.get("dead")):
 			continue
 		if (e as Node2D).global_position.distance_to(global_position) <= radius + float(e.get("radius")):
-			var dealt: float = e.take_hit(dmg, {"color": Color(0.55, 0.95, 0.75)})
+			var dealt: float = e.take_hit(dmg, {"color": Color(0.80, 0.83, 0.88)})
 			RunData.record_damage("Bomba de Fumaça", dealt)
 			RunData.active_skill_hits += 1
 			if e.has_method("apply_chill"):
 				e.apply_chill(0.45, 3.0)
 			if e.has_method("apply_vulnerable"):
 				e.apply_vulnerable(3.5)
-	EventBus.emit_signal("hint_requested", "BOMBA DE FUMAÇA! Furtivo por %.1f s (próximo golpe = Crítico Oportunista)." % stealth_time, 2.5)
 
 
 func _try_switch(slot: int) -> void:
@@ -514,7 +655,6 @@ func _on_weapon_switched(_from_slot: int, _to_slot: int) -> void:
 	if not combat_enabled:
 		return
 	_cancel_attack()
-	_switch_flash = 0.18
 	AudioManager.play("switch", 0.5, 0.08)
 
 
@@ -535,28 +675,42 @@ func _try_ultimate() -> void:
 	_cancel_attack()
 	_ult_active = true
 	_ult_time = ULT_DURATION
-	_ult_slash_step = 0
-	_ult_slash_t = 0.04
+	_ult_hits = 0
+	_dash_recover = 0.0
+	_skill_time = 0.0
+	_skill_popped = true
+	if state == HeroState.SKILL:
+		state = HeroState.IDLE
 	RunData.ultimate_charge = 0.0
 	EventBus.emit_signal("ultimate_charge_changed", 0.0)
 	AudioManager.play("ultimate", 0.95, 0.0)
 	add_shake(8.0)
 	EventBus.emit_signal("ultimate_activated")
-	EventBus.emit_signal("hint_requested", "X-STRIKE! Inalvejável desferindo cortes cruzados em área!", 2.5)
+	EventBus.emit_signal("hint_requested", "X-STRIKE! Inalvejável, retalhando tudo em volta!", 2.5)
 
 
 func _execute_x_strike_wave(step_idx: int) -> void:
 	var world: Node = get_parent()
 	if world == null:
 		return
-	var ang: float = facing_angle + (PI * 0.25 if step_idx % 2 == 0 else -PI * 0.25)
-	var dmg: float = (34.0 + float(RunData.get_attribute("DEX")) * 2.8 + float(RunData.get_attribute("FOR")) * 1.4) * RunData.get_forge_damage_mult()
-	SlashFX.spawn(world, global_position + ATTACK_ORIGIN, "swing_horizontal", ang, deg_to_rad(180.0), 195.0, Color(1.0, 0.38, 0.48))
-	BurstFX.spawn(world, global_position + Vector2(0, -24), Color(1.0, 0.42, 0.52), 185.0, 14, true, 0.28)
-	AudioManager.play_at("crit", global_position, 0.65, 0.14)
-	for e in Combat.enemies_in_arc(get_tree(), global_position, 0.0, TAU, 210.0):
-		var dealt: float = e.take_hit(dmg, {"crit": true, "color": Color(1.0, 0.45, 0.55)})
+	var finale: bool = step_idx == ULT_WAVES - 1
+	var dmg: float = (34.0 + float(RunData.get_attribute("DEX")) * 2.8 + float(RunData.get_attribute("FOR")) * 1.4) * RunData.get_forge_damage_mult() * (1.6 if finale else 0.8)
+	if finale:
+		KonanVFX.x_finale(world, global_position)
+	else:
+		KonanVFX.x_strike(world, global_position + ATTACK_ORIGIN, step_idx, ULT_REACH)
+	AudioManager.play_at("explosion" if finale else "crit", global_position, 0.7, 0.14)
+	add_shake(9.0 if finale else 4.5)
+	if _rig != null:
+		_rig.impulse_squash(Vector2(1.12, 0.89))
+	var any_hit := false
+	for e in Combat.enemies_in_arc(get_tree(), global_position, 0.0, TAU, ULT_REACH):
+		var away: Vector2 = ((e as Node2D).global_position - global_position).normalized()
+		var dealt: float = e.take_hit(dmg, {"crit": true, "color": KonanVFX.COL_CRIMSON.lightened(0.2), "knockback": away * (220.0 if finale else 40.0)})
 		RunData.record_damage("X-Strike", dealt)
+		any_hit = true
+	if any_hit:
+		GameManager.hitstop(0.07 if finale else 0.03)
 
 
 func _end_ultimate() -> void:

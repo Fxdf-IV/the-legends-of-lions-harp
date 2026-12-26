@@ -5,43 +5,43 @@
 
 [sub_resource type="Resource" id="move_0"]
 script = ExtResource("2_combo_move")
-body_animation = "dagger_slash_1"
+body_animation = "slash_a"
 weapon_animation = "dagger/attack_1"
-duration = 0.25
-damage_frame = 4
+duration = 0.31
+damage_frame = 6
 movement_impulse = Vector2(18, 0)
-can_cancel_after_frame = 8
-damage_multiplier = 0.9
+can_cancel_after_frame = 11
+damage_multiplier = 1.05
 
 [sub_resource type="Resource" id="move_1"]
 script = ExtResource("2_combo_move")
-body_animation = "dagger_slash_2"
+body_animation = "slash_b"
 weapon_animation = "dagger/attack_2"
-duration = 0.24
-damage_frame = 4
+duration = 0.31
+damage_frame = 6
 movement_impulse = Vector2(18, 0)
-can_cancel_after_frame = 8
-damage_multiplier = 0.95
+can_cancel_after_frame = 11
+damage_multiplier = 1.1
 
 [sub_resource type="Resource" id="move_2"]
 script = ExtResource("2_combo_move")
-body_animation = "dagger_slash_3"
+body_animation = "slash_a"
 weapon_animation = "dagger/attack_3"
-duration = 0.26
-damage_frame = 5
+duration = 0.3
+damage_frame = 6
 movement_impulse = Vector2(22, 0)
-can_cancel_after_frame = 9
-damage_multiplier = 1.05
+can_cancel_after_frame = 11
+damage_multiplier = 1.2
 
 [sub_resource type="Resource" id="move_3"]
 script = ExtResource("2_combo_move")
-body_animation = "dagger_finisher"
+body_animation = "stab"
 weapon_animation = "dagger/attack_4"
-duration = 0.34
-damage_frame = 6
+duration = 0.42
+damage_frame = 8
 movement_impulse = Vector2(46, 0)
-can_cancel_after_frame = 14
-damage_multiplier = 1.45
+can_cancel_after_frame = 17
+damage_multiplier = 1.75
 
 [resource]
 script = ExtResource("1_weapon_data")
@@ -55,5 +55,5 @@ primary_attr = "DEX"
 secondary_attr = "FOR"
 reach = 92.0
 knockback = 95.0
-accent_color = Color(0.58, 0.96, 0.68, 1)
+accent_color = Color(0.80, 0.84, 0.90, 1)
 proficiency_id = "daggers"

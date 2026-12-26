@@ -47,6 +47,7 @@ var life: float = 1.4
 var homing: float = 0.0
 var effect: String = ""
 var spell_id: String = ""
+var ambush: bool = false   # disparado de dentro da furtividade (Oportunista)
 var color: Color = Color(0.45, 0.88, 1.0)
 var _hit_ids: Dictionary = {}
 
@@ -88,6 +89,7 @@ static func spawn(
 	pr.homing = maxf(0.0, float(opts.get("homing", 0.0)))
 	pr.effect = String(opts.get("effect", ""))
 	pr.spell_id = String(opts.get("spell_id", ""))
+	pr.ambush = bool(opts.get("ambush", false))
 	pr.color = opts.get("color", Color(0.45, 0.88, 1.0))
 	pr._hit_ids.clear()
 	pr._attach_body(opts)
@@ -184,15 +186,21 @@ func _apply_direct_hit(enemy: Node, mult: float) -> void:
 	if enemy == null or not is_instance_valid(enemy) or bool(enemy.get("dead")):
 		return
 	var h: Node2D = hero_ref if is_instance_valid(hero_ref) else self
-	Combat.hit_with_weapon(h, enemy, damage * mult, slot, crit, dir * knockback)
-	if crit:
+	var dmg: float = damage * mult
+	var is_crit: bool = crit
+	if h.has_method("modify_projectile_hit"):
+		var mod: Dictionary = h.modify_projectile_hit(enemy, dmg, is_crit, ambush)
+		dmg = float(mod["damage"])
+		is_crit = bool(mod["crit"])
+	Combat.hit_with_weapon(h, enemy, dmg, slot, is_crit, dir * knockback)
+	if is_crit:
 		AudioManager.play_at("crit", global_position, 0.70, 0.06)
 	elif effect in ["chill", "chill_vuln"]:
 		AudioManager.play_at("ice_hit", global_position, 0.56, 0.10)
 	else:
 		AudioManager.play_variant("hit", 3, 0.54, 0.09)
 	if is_instance_valid(hero_ref) and hero_ref.has_method("add_shake"):
-		hero_ref.add_shake(2.6 if crit else 1.3)
+		hero_ref.add_shake(2.6 if is_crit else 1.3)
 	if not is_instance_valid(enemy) or bool(enemy.get("dead")):
 		return
 	match effect:

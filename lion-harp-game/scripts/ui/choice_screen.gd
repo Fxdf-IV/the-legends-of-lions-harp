@@ -510,7 +510,7 @@ func _make_icon_badge(opt: Dictionary, accent: Color) -> Control:
 				icon_key = "dash"
 			"regen":
 				icon_key = "shrine"
-			"blades", "axes", "polearms", "daggers", "bows", "crossbows":
+			"blades", "axes", "polearms", "daggers", "knives", "crossbows":
 				icon_key = "crit"
 			_:
 				icon_key = "star"
